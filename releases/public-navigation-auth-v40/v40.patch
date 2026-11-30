@@ -1,0 +1,1316 @@
+--- a/products/harness-platform/native/web/podmasterye-public-calculator.js
++++ b/products/harness-platform/native/web/podmasterye-public-calculator.js
+@@ -1,310 +1,396 @@
+-/* One mounted public calculator; the server is the only arithmetic authority. */
++/* One mounted calculator, one server arithmetic contract, independent input and scenario drafts. */
+ 'use strict';
+ (()=>{
+- const KEYS={calculator:'pm-public-cost-draft-v1',profit:'pm-public-profit-draft-v1'};
+- const FIELDS={calculator:['product_name','sale_price','minutes','hourly_rate'],profit:['revenue','cost','expenses']};
+- const q=s=>document.querySelector(s),memory={};let current=null;
+- const el=(tag,value)=>{const e=document.createElement(tag);if(value!==undefined)e.textContent=value;return e;};
++ const KEYS={calculator:'pm-public-cost-draft-v1',profit:'pm-public-profit-draft-v1',handoff:'pm-public-cost-handoff-v1'};
++ const COST_FIELDS=['product_name','sale_price','minutes','hourly_rate'];
++ const UNIT_FIELDS=['units','unit_price','unit_cost','commission_percent','delivery_unit','packing_unit','other_unit','advertising','fixed_expenses','taxes'];
++ const PERIOD_FIELDS=['revenue','cost','expenses'],PROFIT_FIELDS=[...UNIT_FIELDS,...PERIOD_FIELDS];
++ const memory=Object.create(null),scenarioMemory=Object.create(null);let current=null;
++ const q=s=>document.querySelector(s),copy=v=>JSON.parse(JSON.stringify(v));
++ const el=(tag,value)=>{const n=document.createElement(tag);if(value!==undefined)n.textContent=value;return n;};
+  function load(panel){
+-  if(memory[panel])return memory[panel];
+-  try{const v=JSON.parse(sessionStorage.getItem(KEYS[panel])||'null');if(v&&typeof v==='object')return v;}catch{}
++  if(Object.hasOwn(memory,panel))return memory[panel];
++  try{const v=JSON.parse(sessionStorage.getItem(KEYS[panel])||'null');if(v&&typeof v==='object')return memory[panel]=v;}catch{}
+   return null;
+  }
+  function store(panel,v){memory[panel]=v;try{sessionStorage.setItem(KEYS[panel],JSON.stringify(v));}catch{}}
++ function takeHandoff(){const value=load('handoff');memory.handoff=null;try{sessionStorage.removeItem(KEYS.handoff);}catch{}return value;}
+  function rememberSave(calculation,id){try{sessionStorage.setItem('pm-calc-pending',JSON.stringify({requestId:id,calculation}));return true;}catch{return false;}}
++ const apiPost=(api,url,a,signal)=>api(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(a),signal});
+  function makeTable(host,rows){
+-  const table=el('table'),thead=el('thead'),tr=el('tr');
+-  tr.append(el('th','Показатель'),el('th','Значение'));thead.append(tr);table.append(thead);
+-  const tbody=el('tbody');
+-  for(const [k,v,suffix] of rows){const r=el('tr');r.append(el('td',k),el('td',v==null?'—':v+suffix));tbody.append(r);}
+-  table.append(tbody);host.replaceChildren(table);
+- }
+- // A slider is a second view of the exact, named input. It never changes the
+- // request schema. Expanding a range never clamps a manually entered amount.
+- const maxFor=key=>key==='commission_percent'?100:key==='units'||key==='quantity'||key==='pack_quantity'?1000000000:key==='minutes'?525600:999999999999.99;
++  const table=el('table'),head=el('thead'),tr=el('tr');tr.append(el('th','Показатель'),el('th','Значение'));head.append(tr);table.append(head);
++  const body=el('tbody');for(const [k,v,suffix] of rows){const r=el('tr');r.append(el('td',k),el('td',v==null?'—':v+suffix));body.append(r);}
++  table.append(body);host.replaceChildren(table);
++ }
++ const format=v=>String(v).replace(/\B(?=(\d{3})+(?!\d)\.)/g,'\u202f').replace('.',',');
++ const rub=v=>v==null?'—':format(v)+' ₽',pct=v=>v==null?'—':format(v)+'%';
++ const maxFor=key=>key==='commission_percent'?100:['units','quantity','pack_quantity'].includes(key)?1000000000:key==='minutes'?525600:999999999999.99;
+  const precision=range=>(range.step.split('.')[1]||'').length;
+- function sliderSync(host){
+-  for(const wrap of host.querySelectorAll('.pm-slider-field')){
+-   const exact=wrap.querySelector('.pm-slider-exact'),range=wrap.querySelector('[data-range-for]');
+-   if(!exact||!range)continue;
+-   const raw=exact.value.replace(',','.'),n=Number(raw),digits=precision(range),cap=maxFor(exact.name);
+-   const valid=raw!==''&&/^\d+(?:\.\d+)?$/.test(raw)&&(!raw.includes('.')||raw.split('.')[1].length<=digits)&&Number.isFinite(n)&&n>=0&&n<=cap;
+-   const floor=exact.name==='quantity'||exact.name==='pack_quantity'?Number(range.step):0;
+-   range.min=String(floor);
+-   const base=Number(range.dataset.rangeBase);
+-   if(valid&&n>Number(range.max))range.max=String(Math.min(cap,Math.ceil(n/base)*base));
+-   range.value=String(valid?Math.max(floor,n):floor);
+-   range.disabled=false;
+-   range.setAttribute('aria-valuetext',valid?exact.value+(range.dataset.unit?' '+range.dataset.unit:''):'Не задано');
+-   const f=Number(range.max)-floor;
+-   range.style.setProperty('--pm-fill',((f>0?100*(Number(range.value)-floor)/f:0))+'%');
+-   wrap.querySelector('[data-range-max]').textContent=String(range.max)+(range.dataset.unit?' '+range.dataset.unit:'');
+-   wrap.querySelector('.pm-slider-scale>span').textContent=String(floor);
+-  }
+- }
+- function sliderInput(event){
+-  const range=event.target.closest?.('input[data-range-for]');
+-  if(!range)return false;
+-  const wrap=range.closest('.pm-slider-field'),exact=wrap.querySelector('.pm-slider-exact');
+-  // Avoid exponent notation and binary floating point artefacts in API payloads.
+-  const decimals=precision(range);
+-  exact.value=Number(range.value).toFixed(decimals).replace(/(\.\d*?[1-9])0+$|\.0+$/,'$1');
+-  return true;
+- }
++ // A drag may produce events faster than a server round trip. Keep one
++ // in-flight request and coalesce to the newest pending parameters. Intermediate
++ // server results remain visible, explicitly pending, until the final result.
++ function liveQueue(run,busy,markPending){
++  let timer=null,dirty=false;
++  function arm(){
++   if(!dirty||busy()||timer!==null)return;
++   timer=setTimeout(()=>{timer=null;if(dirty&&!busy()){dirty=false;void run();}},80);
++  }
++  return {
++   change(){dirty=true;markPending();arm();},
++   clear(){clearTimeout(timer);timer=null;dirty=false;},
++   waiting:()=>dirty,
++   idle(){arm();}
++  };
++ }
++
++ // Scenario drafts never replace the baseline. Only known numeric input paths
++ // can be overridden, and each resulting payload is checked by the existing API.
++ function scopeKey(panel,base){return panel==='profit'?(base.mode==='units'?'profit-units':'profit-period'):'calculator';}
++ function scenarioRecord(panel,base){
++  const key=scopeKey(panel,base),signature=JSON.stringify(base);let value=scenarioMemory[key];
++  if(!value){try{value=JSON.parse(sessionStorage.getItem('pm-calc-scenario-v1-'+key)||'null');}catch{}}
++  if(!value||value.signature!==signature||!value.overrides||typeof value.overrides!=='object'||Array.isArray(value.overrides))
++    value={signature,overrides:{}};
++  scenarioMemory[key]=value;return {key,value};
++ }
++ function saveScenario(record){
++  scenarioMemory[record.key]=record.value;
++  try{sessionStorage.setItem('pm-calc-scenario-v1-'+record.key,JSON.stringify(record.value));}catch{}
++ }
++ function effective(panel,base){
++  const result=copy(base),overrides=scenarioRecord(panel,base).value.overrides;
++  const fields=panel==='calculator'?COST_FIELDS.slice(1):base.mode==='units'?UNIT_FIELDS:PERIOD_FIELDS;
++  for(const key of fields)if(typeof overrides[key]==='string')result[key]=overrides[key];
++  if(panel==='calculator'&&Array.isArray(result.items)){
++   result.items.forEach((item,i)=>{for(const key of ['pack_quantity','price','quantity']){
++    const value=overrides['items.'+i+'.'+key];if(typeof value==='string')item[key]=value;
++   }});
++  }
++  return result;
++ }
++ function costDraft(){const base=load('calculator');return base?effective('calculator',base):null;}
++
++ // One result-only scenario editor, used by both calculators. Rebuild only
++ // when the actual input form changes; never destroy a range during a drag.
++ function scenarioEditor(root,form,panel,changed){
++  const host=root.querySelector('#calc-scenario'),fields=root.querySelector('#calc-scenario-fields');
++  const refs=new Map();let base=null,record=null;
++  function sync(ref){
++   const {exact,range,maxLabel,minLabel}=ref,key=range.dataset.rangeFor;
++   const raw=exact.value.replace(',','.'),n=Number(raw),digits=precision(range),cap=maxFor(key);
++   const floor=['quantity','pack_quantity'].includes(key)?Number(range.step):0;
++   const valid=raw!==''&&/^\d+(?:\.\d+)?$/.test(raw)&&(!raw.includes('.')||raw.split('.')[1].length<=digits)&&Number.isFinite(n)&&n>=floor&&n<=cap;
++   range.min=String(floor);const initial=Number(range.dataset.rangeBase);
++   if(valid&&n>Number(range.max))range.max=String(Math.min(cap,Math.ceil(n/initial)*initial));
++   range.value=String(valid?n:floor);range.setAttribute('aria-valuetext',valid?exact.value+(range.dataset.unit?' '+range.dataset.unit:''):'Некорректное значение');
++   const span=Number(range.max)-floor;range.style.setProperty('--pm-fill',(span>0?100*(Number(range.value)-floor)/span:0)+'%');
++   minLabel.textContent=String(floor);maxLabel.textContent=range.max+(range.dataset.unit?' '+range.dataset.unit:'');
++  }
++  function put(path,value){
++   if(!record||!refs.has(path)||typeof value!=='string')return;
++   const ref=refs.get(path);
++   ref.exact.value=value;record.value.overrides[path]=value;saveScenario(record);sync(ref);changed();
++  }
++  function build(){
++   fields.replaceChildren();refs.clear();
++   const materials=new Map();
++   const actual=effective(panel,base);
++   for(const input of form.querySelectorAll('input[data-scenario-label]')){
++    if(input.matches(':disabled'))continue;
++    const item=input.closest('.calc-line'),index=item?[...item.parentElement.children].indexOf(item):-1;
++    const key=input.name,path=index<0?key:'items.'+index+'.'+key,value=index<0?actual[key]:actual.items[index][key];
++    const wrap=el('div');wrap.className='pm-slider-field';wrap.dataset.sliderField=key;wrap.dataset.scenarioPath=path;
++    const label=el('label');label.className='pm-slider-label';label.append(el('span',input.dataset.scenarioLabel));
++    const exact=el('input');exact.className='pm-slider-exact';exact.inputMode=input.inputMode;exact.dataset.exactFor=key;exact.value=value;label.append(exact);
++    const track=el('div');track.className='pm-slider-track';
++    const range=el('input');range.type='range';range.min='0';range.max=input.dataset.scenarioBase;range.step=input.dataset.scenarioStep;
++    range.dataset.rangeFor=key;range.dataset.rangeBase=input.dataset.scenarioBase;range.dataset.unit=input.dataset.scenarioUnit;
++    range.setAttribute('aria-label',input.dataset.scenarioLabel+', ползунок сценария');
++    const marker=el('span');marker.className='pm-slider-marker';marker.hidden=true;marker.setAttribute('aria-hidden','true');track.append(range,marker);
++    const scale=el('div');scale.className='pm-slider-scale';const minLabel=el('span'),maxLabel=el('span');maxLabel.dataset.rangeMax='';scale.append(minLabel,maxLabel);
++    wrap.append(label,track,scale);
++    let threshold=null,minimum=null;
++    if(input.dataset.scenarioThreshold==='true'){
++     const k=key==='units'?'units':'price',row=el('div');row.className='pm-slider-threshold';
++     const text=el('span',key==='units'?'Безубыточность: ':'Минимальная цена: ');
++     threshold=el('strong','—');threshold.id='profit-be-'+k;text.append(threshold);
++     minimum=el('button','Подставить минимум');minimum.type='button';minimum.className='secondary pm-use-minimum';minimum.dataset.useMinimum=k;minimum.disabled=true;
++     row.append(text,minimum);wrap.append(row);
++    }
++    const ref={exact,range,marker,threshold,minimum,minLabel,maxLabel};refs.set(path,ref);sync(ref);
++    exact.addEventListener('input',()=>put(path,exact.value));
++    range.addEventListener('input',()=>{
++     const value=Number(range.value).toFixed(precision(range)).replace(/(\.\d*?[1-9])0+$|\.0+$/,'$1');
++     put(path,value);
++    });
++    if(index<0)fields.append(wrap);
++    else{
++     if(!materials.has(index)){
++      const group=el('details');group.dataset.scenarioMaterial=String(index);group.open=index===0;
++      group.append(el('summary',actual.items[index].name+' · '+actual.items[index].unit));
++      const list=el('div');list.className='pm-slider-list';group.append(list);materials.set(index,{group,list});
++     }
++     materials.get(index).list.append(wrap);
++    }
++   }
++   if(materials.size){
++    fields.append(el('h3','Материалы'));
++    for(const {group} of materials.values())fields.append(group);
++   }
++  }
++  function refresh(next){
++   const signature=JSON.stringify(next);
++   if(base&&record.value.signature===signature&&record.key===scopeKey(panel,next))return false;
++   base=copy(next);record=scenarioRecord(panel,base);host.hidden=true;refs.clear();fields.replaceChildren();
++   saveScenario(record);return true;
++  }
++  function reveal(){if(!refs.size)build();host.hidden=false;}
++  function reset(notify=true){
++   if(!record)return;
++   record.value.overrides={};saveScenario(record);
++   const a=effective(panel,base);
++   for(const [path,ref] of refs){
++    const parts=path.split('.');
++    ref.exact.value=parts.length===1?a[path]:a.items[Number(parts[1])][parts[2]];sync(ref);
++   }
++   if(notify)changed();
++  }
++  root.querySelector('#calc-scenario-reset').onclick=()=>reset();
++  function showKpis(r,pending=false){
++   host.dataset.pending=String(pending);
++   const labels=panel==='calculator'?['Себестоимость','Прибыль']:['Прибыль','Маржа'];
++   const values=panel==='calculator'?[rub(r?.full_cost_rub),rub(r?.profit_rub)]:[rub(r?.profit_rub),pct(r?.margin_percent)];
++   ['first','second'].forEach((key,i)=>{
++    host.querySelector('[data-scenario-kpi-label="'+key+'"]').textContent=labels[i];
++    host.querySelector('[data-scenario-kpi="'+key+'"]').textContent=values[i];
++   });
++  }
++  return {refresh,reveal,put,reset,showKpis,hasOverrides:()=>!!record&&Object.keys(record.value.overrides).length>0,field:key=>refs.get(key),payload:()=>effective(panel,base),host};
++ }
++
+  function mountProfit(root,api){
+-  const unitKeys=['units','unit_price','unit_cost','commission_percent','delivery_unit','packing_unit','other_unit','advertising','fixed_expenses','taxes'];
+-  const periodKeys=['revenue','cost','expenses'],keys=unitKeys.concat(periodKeys);
+   const form=root.querySelector('#calc-form'),result=root.querySelector('#calc-result'),status=root.querySelector('#calc-status'),summary=root.querySelector('#profit-summary');
+   const find=s=>root.querySelector(s),saved=load('profit');
+-  // Keep the exact decimal strings produced by the server, including very large sums.
+-  const format=v=>String(v).replace(/\B(?=(\d{3})+(?!\d)\.)/g,'\u202f').replace('.',',');
+-  const rub=v=>v==null?'—':format(v)+' ₽';
+-  const pct=v=>v==null?'—':format(v)+'%';
+-  let active=true,generation=0,timer=null,request=null,importRequest=null,mode='units',latest=null;
++  let active=true,generation=0,timer=null,request=null,importRequest=null,mode='units',latest=null,source=saved?.source||null;
++  const scenario=scenarioEditor(root,form,'profit',()=>schedule(true));
++  const pump=liveQueue(calculate,()=>!!request||!!importRequest,markPending);
++  function markPending(){
++   summary.dataset.pending='true';result.dataset.pending='true';
++   scenario.showKpis(latest,true);thresholds(latest,true);status.textContent='Пересчитываем…';
++  }
+   function payload(){
+-   const a=Object.fromEntries((mode==='units'?unitKeys:periodKeys).map(k=>[k,form.elements[k].value]));
++   const a=Object.fromEntries((mode==='units'?UNIT_FIELDS:PERIOD_FIELDS).map(k=>[k,form.elements[k].value]));
+    return mode==='units'?{mode:'units',...a}:a;
+   }
+-  function persist(){store('profit',{mode,...Object.fromEntries(keys.map(k=>[k,form.elements[k].value]))});}
++  function sourceView(){
++   const n=find('#profit-cost-source');
++   if(source&&(typeof source.name!=='string'||source.amount!==form.elements.unit_cost.value))source=null;
++   n.hidden=!source;n.textContent=source?'Из расчёта «'+source.name+'»: '+rub(source.amount)+'/шт. Материалы и труд уже включены. Повторный импорт обновляет это значение.':'';
++  }
++  function persist(){sourceView();store('profit',{mode,...Object.fromEntries(PROFIT_FIELDS.map(k=>[k,form.elements[k].value])),source});}
+   function thresholds(r,pending=false){
+-   const quick=find('.pm-profit-quick');quick.dataset.pending=String(pending);
+-   find('#profit-be-note').textContent=pending?'Пересчитываем безубыточность…':r&&r.break_even_units===null?'При текущей цене и удельных расходах объём продаж не обеспечит безубыточность. Измените цену или расходы.':'Меняйте цену и объём продаж. Минимальные значения рассчитаны при неизменных затратах и комиссии.';
+-   for(const [key,field,value,suffix] of [['units','units',r?.break_even_units,' шт.'],['price','unit_price',r?.break_even_price_rub,' ₽']]){
+-    const wrap=form.elements[field].closest('.pm-slider-field'),range=wrap.querySelector('[data-range-for]'),marker=wrap.querySelector('.pm-slider-marker'),b=find('[data-use-minimum="'+key+'"]');
+-    find('#profit-be-'+key).textContent=value==null?'—':(key==='price'?rub(value):String(value)+suffix);
+-    const n=Number(value),usable=value!=null&&Number.isFinite(n)&&n>=0&&n<=maxFor(field);
+-    b.disabled=pending||!usable;
+-    marker.hidden=!usable||n>Number(range.max)||n<Number(range.min);
+-    if(!marker.hidden)marker.style.left=100*(n-Number(range.min))/(Number(range.max)-Number(range.min))+'%';
++   scenario.host.dataset.pending=String(pending);
++   for(const [key,value,suffix] of [['units',r?.break_even_units,' шт.'],['unit_price',r?.break_even_price_rub,' ₽']]){
++    const ref=scenario.field(key);if(!ref||!ref.threshold)continue;
++    ref.threshold.textContent=value==null?'—':key==='unit_price'?rub(value):String(value)+suffix;
++    const n=Number(value),usable=value!=null&&Number.isFinite(n)&&n>=0&&n<=maxFor(key);
++    ref.minimum.disabled=pending||!usable;
++    ref.marker.hidden=!usable||n>Number(ref.range.max)||n<Number(ref.range.min);
++    if(!ref.marker.hidden)ref.marker.style.left=100*(n-Number(ref.range.min))/(Number(ref.range.max)-Number(ref.range.min))+'%';
++    ref.minimum.onclick=()=>{if(!ref.minimum.disabled&&latest)scenario.put(key,String(value));};
+    }
+   }
+   function paint(r){
+-   latest=r;summary.dataset.pending='false';result.dataset.pending='false';thresholds(r);
++   latest=r;summary.dataset.pending='false';result.dataset.pending='false';
++   if(r||scenario.hasOverrides())scenario.reveal();scenario.showKpis(r);thresholds(r);
+    const set=(id,v)=>{find('#'+id).textContent=v;};
+    set('profit-main-value',rub(r?.profit_rub));set('profit-summary-revenue',rub(r?.revenue_rub));set('profit-summary-cost',rub(r?.total_cost_rub));set('profit-summary-margin',pct(r?.margin_percent));
+-   set('profit-summary-extra-label',mode==='units'?'Прибыль на штуку':'Рентабельность затрат');
+-   set('profit-summary-extra',mode==='units'?rub(r?.unit_profit_rub):pct(r?.return_on_cost_percent));
++   set('profit-summary-extra-label',mode==='units'?'Прибыль на штуку':'Рентабельность затрат');set('profit-summary-extra',mode==='units'?rub(r?.unit_profit_rub):pct(r?.return_on_cost_percent));
+    summary.dataset.sign=!r?'neutral':Number(r.profit_rub)>0?'positive':Number(r.profit_rub)<0?'negative':'neutral';
+-   const revenue=Number(r?.revenue_rub||0),cost=Number(r?.total_cost_rub||0),profit=Number(r?.profit_rub||0);
+-   const max=Math.max(revenue,cost),bar=find('#profit-bar'),caption=find('#profit-bar-caption');
+-   bar.hidden=caption.hidden=!r||max<=0;
++   const revenue=Number(r?.revenue_rub||0),cost=Number(r?.total_cost_rub||0),profit=Number(r?.profit_rub||0),max=Math.max(revenue,cost);
++   const bar=find('#profit-bar'),caption=find('#profit-bar-caption');bar.hidden=caption.hidden=!r||max<=0;
+    if(!bar.hidden){
+-    find('#profit-bar-cost').style.width=(cost/max*100)+'%';
+-    find('#profit-bar-gain').style.width=(Math.max(0,profit)/max*100)+'%';
++    find('#profit-bar-cost').style.width=(cost/max*100)+'%';find('#profit-bar-gain').style.width=(Math.max(0,profit)/max*100)+'%';
+     caption.textContent=profit<0?'Затраты превышают выручку на '+rub(r.profit_rub.replace(/^-/ ,'')):'Распределение выручки: затраты '+rub(r.total_cost_rub)+' · прибыль '+rub(r.profit_rub);
+    }
+   }
+   function invalidate(keep=false,preserveTimer=false){
+    generation++;
+    if(!preserveTimer){clearTimeout(timer);timer=null;}
+-   request?.abort();request=null;importRequest?.abort();importRequest=null;
+-   find('#profit-import-cost').disabled=false;
+-   if(keep&&latest){
+-    summary.dataset.pending='true';result.dataset.pending='true';thresholds(latest,true);
+-    status.textContent='Пересчитываем…';
+-   }else{result.replaceChildren();status.textContent='';paint(null);}
++   request?.abort();request=null;importRequest?.abort();importRequest=null;find('#profit-import-cost').disabled=false;
++   if(keep&&latest){summary.dataset.pending='true';result.dataset.pending='true';scenario.showKpis(latest,true);thresholds(latest,true);status.textContent='Пересчитываем…';}
++   else{result.replaceChildren();status.textContent='';paint(null);}
+    return generation;
+   }
+   function selectMode(m){
+    if(!['units','period'].includes(m))return false;
+-   mode=m;
+-   for(const f of form.querySelectorAll('[data-profit-fields]'))f.disabled=f.hidden=f.dataset.profitFields!==m;
+-   for(const b of root.querySelectorAll('[data-profit-mode]'))b.setAttribute('aria-pressed',String(b.dataset.profitMode===m));
+-   return true;
++   mode=m;for(const f of form.querySelectorAll('[data-profit-fields]'))f.disabled=f.hidden=f.dataset.profitFields!==m;
++   for(const b of root.querySelectorAll('[data-profit-mode]'))b.setAttribute('aria-pressed',String(b.dataset.profitMode===m));return true;
+   }
+   function schedule(rapid=false){
+-   sliderSync(form);persist();
+-   const valid=form.checkValidity();
+-   invalidate(valid,rapid&&valid);
+-   if(valid&&timer===null)timer=setTimeout(()=>{timer=null;void calculate();},rapid?110:180);
++   const changed=scenario.refresh(payload());persist();const valid=form.checkValidity();
++   if(rapid&&valid&&!changed&&!importRequest){clearTimeout(timer);timer=null;pump.change();return;}
++   pump.clear();invalidate(valid&&!changed);
++   if(valid)timer=setTimeout(()=>{timer=null;void calculate();},180);
+   }
+   function detail(r){
+    makeTable(result,mode==='units'?[
+     ['Выручка',r.revenue_rub,' ₽'],['Себестоимость продаж',r.cost_rub,' ₽'],['Валовая прибыль',r.gross_profit_rub,' ₽'],
+-    ['Комиссия и эквайринг',r.commission_rub,' ₽'],['Доставка',r.delivery_rub,' ₽'],['Упаковка',r.packing_rub,' ₽'],
+-    ['Другие расходы на изделия',r.other_variable_rub,' ₽'],['Маржинальный доход',r.contribution_rub,' ₽'],
+-    ['Реклама',r.advertising_rub,' ₽'],['Постоянные расходы',r.fixed_expenses_rub,' ₽'],['Налоги',r.taxes_rub,' ₽'],
+-    ['Общие затраты',r.total_cost_rub,' ₽'],['Прибыль по введённым данным',r.profit_rub,' ₽'],
+-    ['Прибыль на штуку',r.unit_profit_rub,' ₽'],['Маржа',r.margin_percent,'%'],['Рентабельность затрат',r.return_on_cost_percent,'%'],
+-    ['Минимальный объём продаж',r.break_even_units,' шт.'],['Минимальная цена при заданном объёме',r.break_even_price_rub,' ₽']
+-   ]:[
+-    ['Валовая прибыль',r.gross_profit_rub,' ₽'],['Общие затраты',r.total_cost_rub,' ₽'],
+-    ['Прибыль по введённым данным',r.profit_rub,' ₽'],['Маржа',r.margin_percent,'%'],['Рентабельность затрат',r.return_on_cost_percent,'%']
+-   ]);
+-
++    ['Комиссия и эквайринг',r.commission_rub,' ₽'],['Доставка',r.delivery_rub,' ₽'],['Упаковка',r.packing_rub,' ₽'],['Другие расходы на изделия',r.other_variable_rub,' ₽'],
++    ['Маржинальный доход',r.contribution_rub,' ₽'],['Реклама',r.advertising_rub,' ₽'],['Постоянные расходы',r.fixed_expenses_rub,' ₽'],['Налоги',r.taxes_rub,' ₽'],
++    ['Общие затраты',r.total_cost_rub,' ₽'],['Прибыль по введённым данным',r.profit_rub,' ₽'],['Прибыль на штуку',r.unit_profit_rub,' ₽'],
++    ['Маржа',r.margin_percent,'%'],['Рентабельность затрат',r.return_on_cost_percent,'%'],['Минимальный объём продаж',r.break_even_units,' шт.'],
++    ['Минимальная цена при заданном объёме',r.break_even_price_rub,' ₽']
++   ]:[['Валовая прибыль',r.gross_profit_rub,' ₽'],['Общие затраты',r.total_cost_rub,' ₽'],['Прибыль по введённым данным',r.profit_rub,' ₽'],['Маржа',r.margin_percent,'%'],['Рентабельность затрат',r.return_on_cost_percent,'%']]);
+   }
+   async function calculate(){
+    if(!active)return false;
+-   sliderSync(form);persist();
+-   const valid=form.checkValidity(),n=invalidate(valid);
++   pump.clear();scenario.refresh(payload());persist();const valid=form.checkValidity(),n=invalidate(valid);
+    if(!valid){status.textContent='Заполните обязательные поля.';return false;}
+    const c=new AbortController();request=c;status.textContent='Выполняем расчёт…';
+    try{
+-    const r=await api('/api/calculator/profit',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload()),signal:c.signal});
++    const r=await apiPost(api,'/api/calculator/profit',scenario.payload(),c.signal);
+     if(!active||n!==generation||c.signal.aborted)return false;
+-    paint(r);detail(r);status.textContent='Расчёт выполнен без ИИ. Монеты не расходуются.';return true;
+-   }catch(e){if(active&&n===generation&&!c.signal.aborted){result.replaceChildren();paint(null);status.textContent=e.message;}return false;}
++    paint(r);detail(r);status.textContent='Расчёт выполнен без ИИ. Монеты не расходуются.';
++    if(pump.waiting()){markPending();return false;}return true;
++   }catch(e){if(active&&n===generation&&!c.signal.aborted){result.replaceChildren();paint(null);status.textContent=e.message;if(pump.waiting())markPending();}return false;}
++   finally{if(request===c){request=null;if(active)pump.idle();}}
++  }
++  // Both transfer directions and the chat action use this one import path.
++  // The source is a calculation, not a price asserted by the browser.
++  async function importCost(a=costDraft()){
++   if(!a){status.textContent='Сначала заполните калькулятор себестоимости по ссылке выше.';return false;}
++   pump.clear();const n=invalidate(),c=new AbortController();importRequest=c;
++   const button=find('#profit-import-cost');button.disabled=true;status.textContent='Проверяем расчёт себестоимости…';
++   try{
++    const r=await apiPost(api,'/api/calculator',a,c.signal);
++    if(!active||n!==generation||c.signal.aborted)return false;
++    if(typeof r.full_cost_rub!=='string'||!/^\d{1,12}\.\d{2}$/.test(r.full_cost_rub)||Number(r.full_cost_rub)>maxFor('unit_cost'))throw Error('Себестоимость вне допустимого диапазона калькулятора прибыли.');
++    form.elements.unit_cost.value=r.full_cost_rub;
++    source={name:r.name,amount:r.full_cost_rub};selectMode('units');importRequest=null;
++    scenario.refresh(payload());persist();
++    if(form.checkValidity())await calculate();
++    else status.textContent='Себестоимость перенесена. Заполните цену продажи для расчёта прибыли.';
++    return true;
++   }catch(e){if(active&&n===generation&&!c.signal.aborted)status.textContent='Проверьте калькулятор себестоимости: '+e.message;return false;}
++   finally{if(importRequest===c)importRequest=null;if(active&&n===generation){button.disabled=false;pump.idle();}}
+   }
+   for(const b of root.querySelectorAll('[data-profit-mode]'))b.onclick=()=>{invalidate();selectMode(b.dataset.profitMode);schedule();};
+-  for(const b of root.querySelectorAll('[data-use-minimum]'))b.onclick=()=>{
+-   if(b.disabled||!latest)return;
+-   const units=b.dataset.useMinimum==='units',key=units?'units':'unit_price',v=units?latest.break_even_units:latest.break_even_price_rub;
+-   if(v==null||Number(v)>maxFor(key))return;
+-   form.elements[key].value=v;schedule();void calculate();
++  form.oninput=()=>schedule();form.onsubmit=e=>{e.preventDefault();void calculate();};
++  find('#profit-example').onclick=()=>{
++   selectMode('units');source=null;
++   const a={units:'100',unit_price:'500',unit_cost:'180',commission_percent:'10',delivery_unit:'40',packing_unit:'10',other_unit:'0',advertising:'2000',fixed_expenses:'3000',taxes:'0'};
++   for(const [k,v] of Object.entries(a))form.elements[k].value=v;
++   scenario.refresh(payload());scenario.reset(false);void calculate();
+   };
+-  form.oninput=e=>schedule(sliderInput(e));
+-  form.onchange=e=>{if(e.target.matches('input[data-range-for]'))void calculate();};
+-  form.onsubmit=e=>{e.preventDefault();void calculate();};
+-  find('#profit-example').onclick=()=>{
+-   selectMode('units');
+-   const example={units:'100',unit_price:'500',unit_cost:'180',commission_percent:'10',delivery_unit:'40',packing_unit:'10',other_unit:'0',advertising:'2000',fixed_expenses:'3000',taxes:'0'};
+-   for(const [k,v] of Object.entries(example))form.elements[k].value=v;
+-   void calculate();
+-  };
+-  find('#profit-import-cost').onclick=async()=>{
+-   const a=load('calculator');if(!a){status.textContent='Сначала заполните калькулятор себестоимости.';return;}
+-   const n=invalidate(),c=new AbortController();importRequest=c;
+-   const b=find('#profit-import-cost');b.disabled=true;status.textContent='Проверяем расчёт себестоимости…';
+-   try{
+-    const r=await api('/api/calculator',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(a),signal:c.signal});
+-    if(!active||n!==generation||c.signal.aborted)return;
+-    if(typeof r.full_cost_rub!=='string')throw Error('Себестоимость недоступна.');
+-    form.elements.unit_cost.value=r.full_cost_rub;
+-    // Restore result only from the server; the draft cannot provide a price by itself.
+-    selectMode('units');schedule();
+-   }catch(e){if(active&&n===generation&&!c.signal.aborted)status.textContent='Проверьте калькулятор себестоимости: '+e.message;}
+-   finally{if(active&&n===generation)b.disabled=false;}
+-  };
++  find('#profit-import-cost').onclick=()=>void importCost();
+   if(saved){
+-   for(const k of keys)if(typeof saved[k]==='string')form.elements[k].value=saved[k];
+-   // Preserve existing users' v25 period drafts without losing a value.
++   for(const k of PROFIT_FIELDS)if(typeof saved[k]==='string')form.elements[k].value=saved[k];
+    selectMode(saved.mode==='period'||(!saved.mode&&(saved.revenue||saved.cost))?'period':'units');
+   }else selectMode('units');
+-  schedule();
+-  return {panel:'profit',dispose(){active=false;clearTimeout(timer);request?.abort();importRequest?.abort();persist();},async apply(a){
++  scenario.refresh(payload());persist();
++  const handoff=takeHandoff();
++  if(handoff)void importCost(handoff);else schedule();
++  return {panel:'profit',dispose(){active=false;pump.clear();clearTimeout(timer);request?.abort();importRequest?.abort();persist();},async apply(a){
+    if(!active||!a||a.panel!=='profit')return false;
+    if(a.action==='open')return true;
+-   if(a.action==='help'){const guide=find('#calc-guide');const d=guide.querySelector('.pm-calc-commands');if(d)d.open=true;guide.scrollIntoView({block:'start'});return true;}
+-   if(a.action==='set'&&keys.includes(a.field)&&typeof a.value==='string'){
+-    selectMode(unitKeys.includes(a.field)?'units':'period');form.elements[a.field].value=a.value;schedule();
+-    form.elements[a.field].scrollIntoView({block:'nearest'});return true;
++   if(a.action==='help'){const guide=find('#calc-guide'),d=guide.querySelector('.pm-calc-commands');if(d)d.open=true;guide.scrollIntoView({block:'start'});return true;}
++   if(a.action==='import_cost')return await importCost();
++   if(a.action==='set'&&PROFIT_FIELDS.includes(a.field)&&typeof a.value==='string'){
++    selectMode(UNIT_FIELDS.includes(a.field)?'units':'period');form.elements[a.field].value=a.value;schedule();form.elements[a.field].scrollIntoView({block:'nearest'});return true;
+    }
+    if(a.action==='calculate'){const ok=await calculate();(ok?summary:status).scrollIntoView({block:'nearest'});return ok;}
+    return false;
+   }};
+  }
++
+  function mount({openPanel,api}){
+-  current?.dispose();current=null;
+-  const root=q('[data-calculator]');if(!root)return;
++  current?.dispose();current=null;const root=q('[data-calculator]');if(!root)return;
+   if(root.dataset.calculator==='profit'){current=mountProfit(root,api);return;}
+-  const panel=root.dataset.calculator,form=root.querySelector('#calc-form'),rows=root.querySelector('#calc-rows'),result=root.querySelector('#calc-result'),status=root.querySelector('#calc-status'),save=root.querySelector('#calc-save');
+-  if(!FIELDS[panel]||!form||!result||!status)return;
++  const panel='calculator',form=root.querySelector('#calc-form'),rows=root.querySelector('#calc-rows'),result=root.querySelector('#calc-result'),status=root.querySelector('#calc-status'),save=root.querySelector('#calc-save'),toProfit=root.querySelector('#calc-to-profit');
++  if(!form||!rows||!result||!status)return;
+   let active=true,timer=null,request=null,generation=0,calculation=null,saveRid=null;
+-  const controls=FIELDS[panel];
++  const scenario=scenarioEditor(root,form,panel,()=>schedule(true));
++  const pump=liveQueue(calculate,()=>!!request,markPending);
++  function markPending(){
++   calculation=null;saveRid=null;save.disabled=toProfit.disabled=true;
++   result.dataset.pending='true';scenario.host.dataset.pending='true';status.textContent='Пересчитываем…';
++  }
+   function values(){
+-   const a=Object.fromEntries(controls.map(k=>[k,form.elements[k].value]));
+-   if(panel==='calculator'){
+-    a.name=a.product_name;delete a.product_name;
+-    a.items=[...rows.children].map(row=>Object.fromEntries([...row.querySelectorAll('input[name],select[name]')].map(x=>[x.name,x.value])));
+-   }
+-   return a;
++   const a=Object.fromEntries(COST_FIELDS.map(k=>[k,form.elements[k].value]));a.name=a.product_name;delete a.product_name;
++   a.items=[...rows.children].map(row=>Object.fromEntries([...row.querySelectorAll('input[name],select[name]')].map(x=>[x.name,x.value])));return a;
+   }
+   function persist(){store(panel,values());}
+   function add(v={}){
+-   if(!rows||rows.children.length>=50)return null;
++   if(rows.children.length>=50)return null;
+    const node=root.querySelector('#calc-row-template').content.firstElementChild.cloneNode(true);
+    for(const field of node.querySelectorAll('input[name],select[name]'))if(typeof v[field.name]==='string')field.value=v[field.name];
+-   node.querySelector('[data-remove-material]').onclick=()=>{node.remove();schedule();};
+-   rows.append(node);return node;
+-  }
+-  function invalidate(){
+-   generation++;clearTimeout(timer);request?.abort();request=null;calculation=null;saveRid=null;
+-   if(save)save.disabled=true;
+-   result.replaceChildren();status.textContent='';return generation;
+-  }
+-  function schedule(){
+-   sliderSync(form);invalidate();persist();
+-   if((!rows||rows.children.length)&&form.checkValidity())timer=setTimeout(calculate,200);
+-  }
+-  function restore(){
+-   const v=load(panel);
+-   if(v){
+-    for(const k of controls){const value=k==='product_name'?v.name:v[k];if(typeof value==='string')form.elements[k].value=value;}
+-    if(rows&&Array.isArray(v.items))for(const item of v.items.slice(0,50))if(item&&typeof item==='object')add(item);
+-   }
+-   if(rows&&!rows.children.length)add();
+-   schedule();
++   node.querySelector('[data-remove-material]').onclick=()=>{node.remove();schedule();};rows.append(node);return node;
++  }
++  function invalidate(keep=false,preserveTimer=false){
++   generation++;
++   if(!preserveTimer){clearTimeout(timer);timer=null;}
++   request?.abort();request=null;calculation=null;saveRid=null;save.disabled=toProfit.disabled=true;
++   result.dataset.pending=String(keep);scenario.host.dataset.pending=String(keep);
++   if(!keep)result.replaceChildren();status.textContent=keep?'Пересчитываем…':'';return generation;
++  }
++  function schedule(rapid=false){
++   const changed=scenario.refresh(values());persist();const valid=rows.children.length&&form.checkValidity();
++   if(rapid&&valid&&!changed){clearTimeout(timer);timer=null;pump.change();return;}
++   pump.clear();invalidate(Boolean(valid&&!scenario.host.hidden&&!changed));
++   if(valid)timer=setTimeout(()=>{timer=null;void calculate();},180);
+   }
+   async function calculate(){
+    if(!active)return false;
+-   sliderSync(form);const n=invalidate(),a=values();persist();
+-   if(rows&&!rows.children.length){status.textContent='Добавьте материал.';return false;}
++   pump.clear();scenario.refresh(values());persist();const n=invalidate(!scenario.host.hidden),a=scenario.payload();
++   if(!rows.children.length){status.textContent='Добавьте материал.';return false;}
+    if(!form.checkValidity()){status.textContent='Заполните обязательные поля калькулятора.';return false;}
+    const c=new AbortController();request=c;status.textContent='Выполняем расчёт…';
+    try{
+-    const r=await api(panel==='profit'?'/api/calculator/profit':'/api/calculator',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(a),signal:c.signal});
++    const r=await apiPost(api,'/api/calculator',a,c.signal);
+     if(!active||n!==generation||c.signal.aborted)return false;
+-    if(panel==='calculator'){
+-     makeTable(result,[['Материалы',r.materials_rub,' ₽'],['Труд',r.labor_rub,' ₽'],['Полная себестоимость',r.full_cost_rub,' ₽'],['Прибыль до учёта труда',r.material_profit_rub,' ₽'],['Прибыль после учёта труда',r.profit_rub,' ₽'],['Материальная маржа',r.margin_percent,'%'],['Маржа с трудом',r.full_margin_percent,'%'],['Наценка к полной себестоимости',r.markup_percent,'%'],['Доход в час до учёта труда',r.income_per_hour_rub,' ₽']]);
+-     calculation=a;saveRid=crypto.randomUUID();save.disabled=false;
+-    }else{
+-     makeTable(result,[['Валовая прибыль',r.gross_profit_rub,' ₽'],['Общие затраты',r.total_cost_rub,' ₽'],['Прибыль по введённым данным',r.profit_rub,' ₽'],['Маржа',r.margin_percent,'%'],['Рентабельность затрат',r.return_on_cost_percent,'%']]);
+-    }
+-    status.textContent='Расчёт выполнен без ИИ. Монеты не расходуются.';return true;
+-   }catch(e){
+-    if(active&&n===generation&&!c.signal.aborted)status.textContent=e.message;
+-    return false;
+-   }
++    makeTable(result,[['Материалы',r.materials_rub,' ₽'],['Труд',r.labor_rub,' ₽'],['Полная себестоимость',r.full_cost_rub,' ₽'],['Прибыль до учёта труда',r.material_profit_rub,' ₽'],['Прибыль после учёта труда',r.profit_rub,' ₽'],['Материальная маржа',r.margin_percent,'%'],['Маржа с трудом',r.full_margin_percent,'%'],['Наценка к полной себестоимости',r.markup_percent,'%'],['Доход в час до учёта труда',r.income_per_hour_rub,' ₽']]);
++    result.dataset.pending='false';scenario.reveal();scenario.showKpis(r);calculation=a;saveRid=crypto.randomUUID();save.disabled=toProfit.disabled=false;
++    status.textContent='Расчёт выполнен без ИИ. Монеты не расходуются.';
++    if(pump.waiting()){markPending();return false;}return true;
++   }catch(e){if(active&&n===generation&&!c.signal.aborted){result.replaceChildren();result.dataset.pending='false';if(scenario.hasOverrides())scenario.reveal();scenario.showKpis(null);status.textContent=e.message;if(pump.waiting())markPending();}return false;}
++   finally{if(request===c){request=null;if(active)pump.idle();}}
+   }
+   function transfer(){
+    if(!calculation||!saveRid)return false;
+-   if(!rememberSave(calculation,saveRid)){status.textContent='Не удалось сохранить черновик в браузере.';return false;}
+-   return true;
+-  }
+-  if(save)save.onclick=()=>{
+-   if(!transfer())return;
+-   if(document.querySelector('#public-chat-pane'))void openPanel('login');
+-   else location.assign('/app/');
+-  };
+-  // Registration CTA preserves the valid calculation for explicit account-side confirmation.
+-  root.addEventListener('click',e=>{
+-   const a=e.target.closest('a[data-public-panel="register"]');
+-   if(a&&calculation)transfer();
+-  });
+-  root.querySelector('#calc-add')?.addEventListener('click',()=>{if(add())schedule();else status.textContent='До 50 материалов в одном расчёте.';});
+-  form.oninput=e=>{sliderInput(e);schedule();};
+-  form.onchange=e=>{if(e.target.matches('input[data-range-for]'))void calculate();};
+-  form.onsubmit=e=>{e.preventDefault();void calculate();};
+-  restore();
+-  current={
+-   panel,
+-   dispose(){active=false;clearTimeout(timer);request?.abort();persist();},
+-   async apply(a){
+-    if(!active||!a||a.panel!==panel)return false;
+-    if(a.action==='open')return true;
+-    if(a.action==='help'){const guide=root.querySelector('#calc-guide');guide.querySelector('.pm-calc-commands').open=true;guide.scrollIntoView({block:'start'});return true;}
+-    if(a.action==='set'&&controls.includes(a.field)&&typeof a.value==='string'){
+-     form.elements[a.field].value=a.value;schedule();form.elements[a.field].scrollIntoView({block:'nearest'});return true;
+-    }
+-    if(panel==='calculator'&&a.action==='material'&&a.item&&['name','unit','quantity','price','pack_quantity'].every(k=>typeof a.item[k]==='string')){
+-     const key=a.item.name.trim().toLocaleLowerCase('ru-RU');
+-     const candidates=[...rows.children].filter(x=>x.querySelector('[name=name]').value.trim().toLocaleLowerCase('ru-RU')===key);
+-     if(candidates.length>1){status.textContent='Есть несколько строк с этим названием. Объедините их вручную.';return false;}
+-     let node=candidates[0]||[...rows.children].find(x=>!x.querySelector('[name=name]').value&&!x.querySelector('[name=price]').value);
+-     if(!node)node=add(a.item);
+-     if(!node){status.textContent='До 50 материалов в одном расчёте.';return false;}
+-     for(const field of node.querySelectorAll('input[name],select[name]'))field.value=a.item[field.name];
+-     schedule();node.scrollIntoView({block:'nearest'});return true;
+-    }
+-    if(panel==='calculator'&&a.action==='remove'&&typeof a.name==='string'){
+-     const matches=[...rows.children].filter(x=>x.querySelector('[name=name]').value.trim().toLocaleLowerCase('ru-RU')===a.name.trim().toLocaleLowerCase('ru-RU'));
+-     if(matches.length!==1){status.textContent=matches.length?'Несколько строк с таким названием. Удалите нужную вручную.':'Материал не найден в калькуляторе.';return false;}
+-     matches[0].remove();schedule();return true;
+-    }
+-    if(a.action==='calculate'){const ok=await calculate();(ok?result:status).scrollIntoView({block:'nearest'});return ok;}
+-    return false;
+-   }
+-  };
++   if(!rememberSave(calculation,saveRid)){status.textContent='Не удалось сохранить черновик в браузере.';return false;}return true;
++  }
++  save.onclick=()=>{if(!transfer())return;if(document.querySelector('#public-chat-pane'))void openPanel('login');else location.assign('/app/');};
++  toProfit.onclick=()=>{if(!calculation)return;store('handoff',copy(calculation));void openPanel('profit');};
++  root.addEventListener('click',e=>{const a=e.target.closest('a[data-public-panel="register"]');if(a&&calculation)transfer();});
++  root.querySelector('#calc-add').addEventListener('click',()=>{if(add())schedule();else status.textContent='До 50 материалов в одном расчёте.';});
++  form.oninput=()=>schedule();form.onsubmit=e=>{e.preventDefault();void calculate();};
++  const saved=load(panel);
++  if(saved){
++   for(const k of COST_FIELDS){const value=k==='product_name'?saved.name:saved[k];if(typeof value==='string')form.elements[k].value=value;}
++   if(Array.isArray(saved.items))for(const item of saved.items.slice(0,50))if(item&&typeof item==='object')add(item);
++  }
++  if(!rows.children.length)add();schedule();
++  current={panel,dispose(){active=false;pump.clear();clearTimeout(timer);request?.abort();persist();},async apply(a){
++   if(!active||!a||a.panel!==panel)return false;
++   if(a.action==='open')return true;
++   if(a.action==='help'){const guide=root.querySelector('#calc-guide'),d=guide.querySelector('.pm-calc-commands');if(d)d.open=true;guide.scrollIntoView({block:'start'});return true;}
++   if(a.action==='set'&&COST_FIELDS.includes(a.field)&&typeof a.value==='string'){form.elements[a.field].value=a.value;schedule();form.elements[a.field].scrollIntoView({block:'nearest'});return true;}
++   if(a.action==='material'&&a.item&&['name','unit','quantity','price','pack_quantity'].every(k=>typeof a.item[k]==='string')){
++    const key=a.item.name.trim().toLocaleLowerCase('ru-RU'),candidates=[...rows.children].filter(x=>x.querySelector('[name=name]').value.trim().toLocaleLowerCase('ru-RU')===key);
++    if(candidates.length>1){status.textContent='Есть несколько строк с этим названием. Объедините их вручную.';return false;}
++    let node=candidates[0]||[...rows.children].find(x=>!x.querySelector('[name=name]').value&&!x.querySelector('[name=price]').value);
++    if(!node)node=add(a.item);if(!node){status.textContent='До 50 материалов в одном расчёте.';return false;}
++    for(const field of node.querySelectorAll('input[name],select[name]'))field.value=a.item[field.name];schedule();node.scrollIntoView({block:'nearest'});return true;
++   }
++   if(a.action==='remove'&&typeof a.name==='string'){
++    const matches=[...rows.children].filter(x=>x.querySelector('[name=name]').value.trim().toLocaleLowerCase('ru-RU')===a.name.trim().toLocaleLowerCase('ru-RU'));
++    if(matches.length!==1){status.textContent=matches.length?'Несколько строк с таким названием. Удалите нужную вручную.':'Материал не найден в калькуляторе.';return false;}
++    matches[0].remove();schedule();return true;
++   }
++   if(a.action==='calculate'){const ok=await calculate();(ok?result:status).scrollIntoView({block:'nearest'});return ok;}
++   return false;
++  }};
+  }
+  window.PMPublicCalculator={mount,unmount(){current?.dispose();current=null;},apply(a){return current?.apply(a)??false;}};
+ })();
+--- a/products/harness-platform/native/web/podmasterye-public.css
++++ b/products/harness-platform/native/web/podmasterye-public.css
+@@ -9,8 +9,14 @@
+ .pm-public-layout>nav>a[aria-current="page"]{background:var(--hover);color:var(--accent);font-weight:650}
+ .pm-public-layout>nav>a[aria-current="page"]:before{background:var(--accent);border-color:var(--accent)}
+ .pm-public-layout>nav>a:hover{background:var(--hover)}
+-.pm-public-layout .pm-nav-header{flex:none;display:flex;align-items:center;background:var(--rail);border-bottom:1px solid var(--line);padding:6px 2px 9px}
+-.pm-public-layout .pm-work-header button,.pm-public-layout .assistant-header button{font-size:13px;height:36px;min-width:0;padding:0 12px;white-space:nowrap}
++.pm-public-layout .pm-nav-header{flex:none;display:flex;align-items:center;justify-content:space-between;gap:8px;position:sticky;top:0;z-index:2;background:var(--rail);border-bottom:1px solid var(--line);padding:6px 2px 9px}
++.pm-public-layout .pm-work-header button,.pm-public-layout .assistant-header button,.pm-public-layout .pm-nav-header button{font-size:13px;height:36px;min-width:0;padding:0 12px;white-space:nowrap;flex:none}
++.pm-public-heading{display:flex;align-items:center;gap:10px;min-width:0;margin-right:auto}
++.pm-public-heading h2{margin:0;flex:none}
++.pm-public-heading strong{min-width:0;overflow-wrap:anywhere}
++.pm-public-layout #public-menu-toggle{flex:none;min-width:90px}
++.pm-public-layout .assistant-header .pm-public-heading{flex-wrap:wrap}
++.pm-public-layout .pm-work-header .pm-public-heading{flex-wrap:wrap}
+ .pm-public-layout>aside{grid-area:assistant;border-left:0;background:var(--bg);padding:0 clamp(18px,3vw,48px) 16px;min-width:0}
+ .pm-public-layout>main{max-width:none;grid-area:info;display:flex;flex-direction:column;border-left:1px solid var(--line);background:var(--panel);padding:0;overflow:hidden;min-width:0;min-height:0;contain:layout paint}
+ .pm-public-layout .pm-work-header{flex:none;position:static;padding:12px 0;background:var(--panel);margin:0 26px}
+@@ -77,6 +83,8 @@
+  body[data-mode="public"][data-public-nav="open"] .pm-public-layout>nav{display:flex}
+  .pm-public-layout>nav>a{padding:8px 5px;font-size:13px;gap:6px}
+  .pm-public-layout .pm-nav-header{flex-wrap:wrap}
++ .pm-public-layout #public-menu-toggle{min-width:0}
++ .pm-public-layout .pm-work-header{flex-wrap:wrap}
+ }
+ @media(max-width:400px){body[data-mode="public"] .top{gap:6px;padding:0 7px}body[data-mode="public"] .top>a:not(.pm-brand){font-size:11px}body[data-mode="public"] .top .pm-brand{gap:5px}.pm-public-layout .pm-work-header{margin-inline:12px}#public-info-content{padding-inline:12px}.pm-public-hero h1{font-size:26px}}
+ 
+@@ -206,4 +214,25 @@
+ .pm-calc-material.calc-line>label:nth-child(2){grid-column:1/-1}
+ @media(max-width:360px){.pm-calc-form .pm-slider-label{grid-template-columns:minmax(0,1fr) minmax(84px,40%)}}
+ 
+-.pm-profit-quick[data-pending=true] .pm-slider-threshold strong,.pm-profit-page #calc-result[data-pending=true]{opacity:.55}
++.pm-calc-scenario[data-pending=true] .pm-slider-threshold strong,.pm-profit-page #calc-result[data-pending=true]{opacity:.55}
++
++/* One result-only scenario editor; the input form contains no ranges. */
++.pm-calc-outcome{margin:18px 0;min-width:0}
++.pm-calc-outcome>h2{font-size:19px;margin:0 0 12px}
++.pm-public-calculator .pm-calc-scenario{margin:12px 0;min-width:0}
++.pm-public-calculator .pm-calc-scenario[hidden]{display:none}
++.pm-calc-scenario h3{font-size:15px;margin:0}
++.pm-calc-scenario #calc-scenario-reset{max-width:100%;white-space:normal}
++.pm-calc-scenario details{min-width:0}
++.pm-calc-scenario .pm-slider-list{min-width:0}
++.pm-calc-scenario details>.pm-slider-list{margin-top:8px}
++.pm-calc-outcome>button{width:100%;min-height:40px;white-space:normal}
++.pm-calc-outcome>button+button{margin-top:8px}
++.pm-calc-outcome #calc-result[data-pending=true]{opacity:.55}
++.pm-calc-form .pm-public-secondary{align-self:flex-start}
++
++.pm-scenario-kpis{position:sticky;top:0;z-index:2;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;padding:10px;border:1px solid var(--line);border-radius:10px;background:var(--panel);box-shadow:0 2px 6px #0001}
++.pm-scenario-kpis span{display:block;font-size:11px;color:var(--muted)}
++.pm-scenario-kpis strong{display:block;font-size:16px;line-height:1.4;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
++.pm-calc-scenario[data-pending=true] .pm-scenario-kpis strong{opacity:.55}
++.pm-calc-scenario .pm-slider-exact,.pm-calc-scenario input[type=range]{scroll-margin-top:80px}
+--- a/products/harness-platform/native/web/podmasterye-public.js
++++ b/products/harness-platform/native/web/podmasterye-public.js
+@@ -20,11 +20,24 @@
+   const left=q('#public-open-info'),right=q('#public-open-chat');
+   if(left)left.textContent=name==='split'?'Свернуть':q('#public-panel-title').textContent;
+   if(right)right.textContent=name==='split'?'Свернуть':'Помощник';
+- }
+- function nav(open){body.dataset.publicNav=open?'open':'closed';toggle.setAttribute('aria-expanded',String(open));const label=open?'Свернуть меню':'Развернуть меню';toggle.setAttribute('aria-label',label);toggle.title=label;}
+- nav(!compact.matches);mode(compact.matches||!chat?'info':'split');
++  placeMenu();
++ }
++ function placeMenu(){
++  const open=body.dataset.publicNav==='open';
++  const assistantVisible=chat&&(body.dataset.publicSurface==='chat'||(!compact.matches&&body.dataset.publicSurface==='split'));
++  const target=open?q('#public-menu-heading'):q(assistantVisible?'#public-assistant-heading':'#public-info-heading');
++  if(toggle.parentElement!==target){
++   const focused=document.activeElement===toggle;
++   target.append(toggle);if(focused)toggle.focus({preventScroll:true});
++  }
++  toggle.textContent=open?'Свернуть':'Меню';
++  toggle.setAttribute('aria-expanded',String(open));
++  const label=open?'Свернуть меню':'Развернуть меню';toggle.setAttribute('aria-label',label);toggle.title=label;
++ }
++ function nav(open){body.dataset.publicNav=open?'open':'closed';placeMenu();}
++ body.dataset.publicNav=compact.matches?'closed':'open';mode(compact.matches||!chat?'info':'split');
+  toggle.onclick=()=>nav(body.dataset.publicNav!=='open');
+- compact.addEventListener('change',()=>{nav(!compact.matches);mode(compact.matches||!chat?'info':'split');});
++ compact.addEventListener('change',()=>{body.dataset.publicNav=compact.matches?'closed':'open';mode(compact.matches||!chat?'info':'split');});
+  function showChat(){if(chat){mode(compact.matches?'chat':body.dataset.publicSurface==='info'?'split':'chat');if(compact.matches)nav(false);}else location.assign('/app/');}
+  q('#public-open-chat').onclick=showChat;
+  q('#public-open-info')?.addEventListener('click',()=>mode(compact.matches||body.dataset.publicSurface==='split'?'info':'split'));
+--- a/products/harness-platform/native/web/podmasterye.css
++++ b/products/harness-platform/native/web/podmasterye.css
+@@ -39,6 +39,11 @@
+ .pm-auth-card .auth-key-box{margin:0 0 18px}
+ .pm-auth-card .error,.pm-auth-card [role=alert]:not(:empty){padding:11px 13px;border:1px solid var(--danger-line);border-radius:9px;color:var(--danger);background:var(--danger-bg);font-size:13px;line-height:1.5;margin:0 0 18px;overflow-wrap:anywhere}
+ .pm-auth-back{display:block;text-align:center;margin-top:20px;font-size:13px}
++.pm-auth-actions{display:grid;gap:10px}
++.pm-auth-actions>a{display:flex;align-items:center;justify-content:center;min-height:43px;width:100%;padding:10px 13px;border:1px solid transparent;border-radius:10px;font-size:14px;font-weight:550;line-height:1.35;text-decoration:none;text-align:center}
++.pm-auth-actions>.pm-auth-primary{background:var(--accent);color:#fff}
++.pm-auth-actions>.pm-auth-secondary{background:var(--wash);color:var(--ink);border-color:var(--line)}
++.pm-auth-actions>a:hover{filter:brightness(.97);text-decoration:none}
+ .pm-auth-foot{margin:18px 0 0;text-align:center;color:var(--muted);font-size:12px}
+ .pm-simple .landing{width:100%;min-height:0;flex:1;align-content:center;align-items:center;gap:clamp(24px,5vw,64px);padding:36px 24px 60px;max-width:1070px}
+ .pm-simple .landing .pm-auth-card{padding:26px;max-width:424px;width:100%}
+--- a/products/harness-platform/platform_core/chat_api.py
++++ b/products/harness-platform/platform_core/chat_api.py
+@@ -204,7 +204,19 @@
+             from .web_ui import auth_document
+             status=401 if isinstance(exc,AuthenticationError) else 404 if isinstance(exc,ChatUnavailable) else getattr(exc,"status_code",400)
+             title={401:"Требуется вход",403:"Доступ ограничен",404:"Страница не найдена"}.get(status,"Не удалось открыть страницу")
+-            return auth_document(title,'<p class="auth-desc">Проверьте адрес или вернитесь в мастерскую.</p><a class="pm-auth-back" href="/login">Перейти ко входу</a><a class="pm-auth-back" href="/app/">Моя мастерская</a>',status=status)
++            if status==401:
++                desc="Войдите в аккаунт администратора, чтобы открыть этот раздел." if _req.url.path.startswith("/admin") else "Войдите в аккаунт, чтобы открыть эту страницу."
++                action,label="/login","Войти"
++            elif status==403:
++                desc="У вашей учётной записи нет доступа к этому разделу."
++                action,label="/app/","В мастерскую"
++            elif status==404:
++                desc="Эта страница недоступна. Вы можете вернуться в мастерскую или на главную."
++                action,label="/app/","В мастерскую"
++            else:
++                desc="Не удалось открыть страницу. Вернитесь в мастерскую или на главную."
++                action,label="/app/","В мастерскую"
++            return auth_document(title,f'<p class="auth-desc">{desc}</p><div class="pm-auth-actions"><a class="pm-auth-primary" href="{action}">{label}</a><a class="pm-auth-secondary" href="/">На главную</a></div>',status=status)
+ 
+         if isinstance(exc, AuthenticationError):
+             return JSONResponse({"error": "Authentication required"}, status_code=401,
+--- a/products/harness-platform/platform_core/podmasterye_guest_calculator.py
++++ b/products/harness-platform/platform_core/podmasterye_guest_calculator.py
+@@ -15,7 +15,7 @@
+     assert len({r["id"] for r in rows})==len(rows)
+     for r in rows:
+         assert r["panel"] in ("calculator","profit")
+-        assert r["action"] in ("open","help","set","material","remove","calculate")
++        assert r["action"] in ("open","help","set","material","remove","calculate","import_cost")
+         for p in r["patterns"]:re.compile(p,re.I)
+     return tuple(rows)
+ 
+--- a/products/harness-platform/platform_core/podmasterye_guest_calculator_matrix.json
++++ b/products/harness-platform/platform_core/podmasterye_guest_calculator_matrix.json
+@@ -292,5 +292,15 @@
+     ],
+     "example": "Налоги: 1000",
+     "reply": "Передаю значение в калькулятор прибыли по изделиям."
++  },
++  {
++    "id": "profit-import-cost",
++    "panel": "profit",
++    "action": "import_cost",
++    "patterns": [
++      "(?:перенеси|возьми|добавь|подставь) себестоимость (?:из калькулятора(?: себестоимости)?|в калькулятор прибыли)"
++    ],
++    "example": "Перенеси себестоимость в калькулятор прибыли",
++    "reply": "Проверю текущий расчёт себестоимости и подставлю полную себестоимость одного изделия в калькулятор прибыли."
+   }
+ ]
+--- a/products/harness-platform/platform_core/podmasterye_public_calculators.py
++++ b/products/harness-platform/platform_core/podmasterye_public_calculators.py
+@@ -29,19 +29,20 @@
+  "sale_price":("2000","0.01","₽"),"minutes":("240","0.01","мин"),"hourly_rate":("1000","0.01","₽")
+ }
+ 
+-def slider_field(key,label,value="",placeholder="",threshold=False):
++def numeric_field(key,label,value="",placeholder="",threshold=False):
++    """Original input is plain text; range metadata is consumed only by the result."""
+     maximum,step,unit=RANGES[key]
+-    name=escape(key,quote=True);label=escape(label);value=escape(value,quote=True)
+-    placeholder=escape(placeholder,quote=True);unit=escape(unit)
+-    threshold_html=""
+-    if threshold:
+-        k="units" if key=="units" else "price"
+-        label2="Безубыточность" if key=="units" else "Минимальная цена"
+-        threshold_html=f'<div class="pm-slider-threshold"><span>{label2}: <strong id="profit-be-{k}">—</strong></span><button type="button" class="secondary pm-use-minimum" data-use-minimum="{k}" disabled>Подставить минимум</button></div>'
+-    return f"""<div class="pm-slider-field" data-slider-field="{name}">
+-      <label class="pm-slider-label"><span>{label}</span><input class="pm-slider-exact" name="{name}" inputmode="{'numeric' if step=='1' else 'decimal'}" required value="{value}" placeholder="{placeholder}"></label>
+-      <div class="pm-slider-track"><input type="range" min="0" max="{maximum}" step="{step}" value="{value or '0'}" data-range-for="{name}" data-range-base="{maximum}" aria-label="{label}, ползунок" data-unit="{unit}" disabled><span class="pm-slider-marker" hidden aria-hidden="true"></span></div>
+-      <div class="pm-slider-scale"><span>0</span><span data-range-max>{maximum} {unit}</span></div>{threshold_html}</div>"""
++    name=escape(key,quote=True);label=escape(label,quote=True)
++    value=escape(value,quote=True);placeholder=escape(placeholder,quote=True)
++    return f"""<label>{label}<input name="{name}" inputmode="{'numeric' if step=='1' else 'decimal'}" required value="{value}" placeholder="{placeholder}" data-scenario-label="{label}" data-scenario-base="{maximum}" data-scenario-step="{step}" data-scenario-unit="{escape(unit,quote=True)}" data-scenario-threshold="{str(threshold).lower()}"></label>"""
++
++def scenario_content():
++    return """<section id="calc-scenario" class="pm-calc-form pm-calc-scenario" aria-labelledby="calc-scenario-title" hidden>
++      <div class="pm-profit-section-head"><h3 id="calc-scenario-title">Что будет, если…</h3><button type="button" id="calc-scenario-reset" class="secondary">Сбросить сценарий</button></div>
++      <p class="hint">Меняйте параметры и сразу смотрите итог. Исходные поля выше не изменяются. Изменение исходных данных начинает новый сценарий.</p>
++      <div class="pm-scenario-kpis" aria-live="polite"><div><span data-scenario-kpi-label="first"></span><strong data-scenario-kpi="first">—</strong></div><div><span data-scenario-kpi-label="second"></span><strong data-scenario-kpi="second">—</strong></div></div>
++      <div id="calc-scenario-fields" class="pm-slider-list"></div>
++      </section>"""
+ 
+ def cost_content(member):
+     units="".join("<option>"+escape(u)+"</option>" for u in CALC_UNITS)
+@@ -50,23 +51,26 @@
+     <h2>Материалы</h2><p class="hint">Укажите цену всей упаковки и сколько единиц расходуется на одно изделие. Для цены за единицу оставьте упаковку равной 1.</p>
+     <div id="calc-rows"></div><template id="calc-row-template"><div class="calc-line pm-calc-material">
+     <label class="pm-calc-name">Материал<input name="name" required maxlength="120" placeholder="Бусины"></label>
+-    <label>Единица<select name="unit">'''+units+'''</select></label>'''+slider_field("pack_quantity","В упаковке","1")+slider_field("price","Цена упаковки, ₽")+slider_field("quantity","Расход на изделие","1")+'''
++    <label>Единица<select name="unit">'''+units+'''</select></label>'''+numeric_field("pack_quantity","В упаковке","1")+numeric_field("price","Цена упаковки, ₽")+numeric_field("quantity","Расход на изделие","1")+'''
+     <button type="button" data-remove-material class="secondary compact" aria-label="Удалить материал">×</button></div></template>
+     <button id="calc-add" type="button" class="secondary">Добавить материал</button><h2>Цена и труд</h2>
+-    <div class="pm-slider-list">'''+slider_field("sale_price","Цена продажи, ₽","0")+slider_field("minutes","Время изготовления, мин","0")+slider_field("hourly_rate","Стоимость часа, ₽","0")+'''</div>
++    <div class="pm-calc-fields">'''+numeric_field("sale_price","Цена продажи, ₽","0")+numeric_field("minutes","Время изготовления, мин","0")+numeric_field("hourly_rate","Стоимость часа, ₽","0")+'''</div>
+     <button type="submit">Рассчитать</button></form><p id="calc-status" role="status"></p>
++    <section class="pm-calc-outcome" aria-label="Итог"><h2>Итог</h2>
+     <div id="calc-result" class="calc-result" aria-live="polite"></div>
+-    <button id="calc-save" type="button" disabled>Сохранить в мастерскую</button>
++    <button id="calc-to-profit" type="button" class="secondary" disabled>Использовать себестоимость в калькуляторе прибыли</button>
++    '''+scenario_content()+'''
++    <button id="calc-save" type="button" disabled>Сохранить текущий расчёт в мастерскую</button></section>
+     <p class="hint">Расчёт не меняет складские остатки. Для сохранения изделия войдите или зарегистрируйтесь; ставку труда задайте в настройках мастерской.</p>
+     <section class="pm-public-section" id="calc-guide"><h2>Как рассчитать себестоимость продукции</h2>
+-    <ol><li>Введите название изделия.</li><li>Добавьте все материалы. Количество в упаковке и расход указывайте в одной единице измерения.</li><li>Введите цену продажи, время изготовления и стоимость часа труда.</li><li>Нажмите «Рассчитать». При изменении данных результат обновится автоматически.</li></ol>
++    <ol><li>Введите название изделия.</li><li>Добавьте все материалы. Количество в упаковке и расход указывайте в одной единице измерения.</li><li>Введите цену продажи, время изготовления и стоимость часа труда.</li><li>Нажмите «Рассчитать». В итоговом блоке можно моделировать результат бегунками, не меняя исходные данные. Перенесите полную себестоимость в калькулятор прибыли.</li></ol>
+     <p>Например, упаковка из 400 бусин стоит 800 ₽, на браслет уходит 20 бусин. Себестоимость бусин: 800 ÷ 400 × 20 = 40 ₽. Если работа занимает 30 минут при ставке 300 ₽/час, труд стоит 150 ₽. Сумма этих затрат — 190 ₽.</p>
+     <p>Калькулятор показывает материалы, труд, себестоимость по введённым данным, прибыль, маржу и наценку. Для полной экономики необходимо также учитывать упаковку, брак, накладные расходы, удержания и налоги, если они применимы. В мастерской доступны отдельные операции и отчёты по реальным расходам.</p>'''+commands("calculator",member)+'''</section><section class="pm-public-section"><h2>Вопросы о расчёте себестоимости</h2><details><summary>Чем себестоимость изделия отличается от цены продажи?</summary><p>Себестоимость — затраты на изготовление изделия. Цена продажи включает эти затраты и возможную прибыль.</p></details><details><summary>Можно ли рассчитывать изделия ручной работы?</summary><p>Да. Укажите фактический расход материалов и стоимость труда — для украшений, свечей, шитья, кондитерских изделий и других товаров.</p></details><details><summary>Нужна ли регистрация?</summary><p>Нет, для расчёта не нужна. Аккаунт нужен для сохранения изделий, рецептур и полноценного учёта.</p></details></section>'''+signup(member)+"</article>"
+ 
+ def profit_content(member):
+     def field(key,label,value="",placeholder=""):
+-        return slider_field(key,label,value,placeholder)
+-    units=slider_field("units","Продано изделий, шт.","1",threshold=True)+slider_field("unit_price","Цена продажи, ₽/шт.","","500",threshold=True)
++        return numeric_field(key,label,value,placeholder)
++    units=numeric_field("units","Продано изделий, шт.","1",threshold=True)+numeric_field("unit_price","Цена продажи, ₽/шт.","","500",threshold=True)
+     basis=field("unit_cost","Себестоимость, ₽/шт.","","180")
+     selling=field("commission_percent","Комиссия и эквайринг, %","0")+field("delivery_unit","Доставка, ₽/шт.","0")+field("packing_unit","Упаковка, ₽/шт.","0")+field("other_unit","Другие затраты, ₽/шт.","0")
+     fixed=field("advertising","Реклама, ₽","0")+field("fixed_expenses","Постоянные расходы, ₽","0")+field("taxes","Налоги, ₽","0")
+@@ -74,24 +78,27 @@
+     return '<article class="calc-page pm-public-calculator pm-profit-page" data-calculator="profit"><header class="pm-public-hero"><p class="pm-public-kicker">Экономика продаж · бесплатно</p><h1>Калькулятор прибыли</h1><p class="pm-public-lead">Узнайте, сколько заработаете на продаже изделия или партии. Учитывайте себестоимость, комиссии и остальные расходы.</p></header>'+tabs("profit")+f'''<div class="pm-profit-modes" role="group" aria-label="Способ расчёта">
+     <button type="button" data-profit-mode="units" aria-pressed="true">По изделиям</button><button type="button" data-profit-mode="period" aria-pressed="false">По выручке</button></div>
+     <form id="calc-form" class="panel pm-calc-form pm-profit-form">
+-    <fieldset class="pm-profit-quick" data-profit-fields="units"><div class="pm-profit-section-head"><h2>Сценарий продаж и безубыточность</h2><button type="button" id="profit-example" class="secondary">Заполнить пример</button></div>
+-    <div class="pm-slider-list">{units}</div><p id="profit-be-note" class="hint">Меняйте цену и объём продаж. Минимальные значения рассчитываются по введённым расходам.</p></fieldset>
++    <fieldset class="pm-profit-quick" data-profit-fields="units"><div class="pm-profit-section-head"><h2>Цена и объём продаж</h2><button type="button" id="profit-example" class="secondary">Заполнить пример</button></div>
++    <div class="pm-calc-fields">{units}</div></fieldset>
++    <fieldset data-profit-fields="units"><div class="pm-profit-section-head"><h2>Себестоимость</h2></div>
++    <div class="pm-calc-fields">{basis}</div>
++    <button type="button" id="profit-import-cost" class="secondary">Взять себестоимость из калькулятора</button>
++    <p id="profit-cost-source" class="hint" role="status" hidden></p>
++    <a href="/kalkulyator" data-public-panel="calculator" class="pm-public-secondary">Открыть калькулятор себестоимости</a>
++    <p class="hint">В себестоимость включите материалы и труд. Не учитывайте их второй раз в расходах ниже.</p>
++    <div class="pm-profit-section-head"><h2>Расходы на продажу</h2><span>На одно изделие</span></div>
++    <div class="pm-calc-fields">{selling}</div><p class="hint">Комиссия рассчитывается от выручки. Доставку и упаковку указывайте только если они не входят в себестоимость.</p>
++    <div class="pm-profit-section-head"><h2>Расходы за период</h2><span>Общая сумма</span></div>
++    <div class="pm-calc-fields">{fixed}</div><p class="hint">Введите расходы на весь указанный объём продаж. Налоги — ваша оценка; налоговый режим автоматически не определяется.</p></fieldset>
++    <fieldset data-profit-fields="period" hidden disabled><h2>Итоги за период</h2><p class="hint">Если все суммы уже известны, используйте этот режим. Введите их за один и тот же период, без двойного учёта затрат.</p><div class="pm-calc-fields">{period}</div></fieldset>
++    <button type="submit">Рассчитать прибыль</button></form>
++    <p id="calc-status" role="status"></p><section class="pm-calc-outcome" aria-label="Итог"><h2>Итог</h2>
+     <div id="profit-summary" class="pm-profit-summary" aria-live="polite">
+     <span class="pm-profit-label">Прибыль по введённым данным</span><strong id="profit-main-value">—</strong>
+     <div class="pm-profit-kpis"><div><span>Выручка</span><strong id="profit-summary-revenue">—</strong></div><div><span>Все затраты</span><strong id="profit-summary-cost">—</strong></div><div><span>Маржа</span><strong id="profit-summary-margin">—</strong></div><div><span id="profit-summary-extra-label">Прибыль на штуку</span><strong id="profit-summary-extra">—</strong></div></div>
+     <div id="profit-bar" class="pm-profit-bar" hidden><div id="profit-bar-cost"></div><div id="profit-bar-gain"></div></div><div id="profit-bar-caption" class="hint" hidden></div></div>
+-    <fieldset data-profit-fields="units"><div class="pm-profit-section-head"><h2>Себестоимость</h2></div>
+-    <div class="pm-slider-list">{basis}</div>
+-    <button type="button" id="profit-import-cost" class="secondary">Взять себестоимость из калькулятора</button>
+-    <p class="hint">В себестоимость включите материалы и труд. Не учитывайте их второй раз в расходах ниже.</p>
+-    <div class="pm-profit-section-head"><h2>Расходы на продажу</h2><span>На одно изделие</span></div>
+-    <div class="pm-slider-list">{selling}</div><p class="hint">Комиссия рассчитывается от выручки. Доставку и упаковку указывайте только если они не входят в себестоимость.</p>
+-    <div class="pm-profit-section-head"><h2>Расходы за период</h2><span>Общая сумма</span></div>
+-    <div class="pm-slider-list">{fixed}</div><p class="hint">Введите расходы на весь указанный объём продаж. Налоги — ваша оценка; налоговый режим автоматически не определяется.</p></fieldset>
+-    <fieldset data-profit-fields="period" hidden disabled><h2>Итоги за период</h2><p class="hint">Если все суммы уже известны, используйте этот режим. Введите их за один и тот же период, без двойного учёта затрат.</p><div class="pm-slider-list">{period}</div></fieldset>
+-    <button type="submit">Рассчитать прибыль</button></form>
+-    <p id="calc-status" role="status"></p><div id="calc-result" class="calc-result" aria-live="polite"></div>
++    <div id="calc-result" class="calc-result" aria-live="polite"></div>{scenario_content()}</section>
+     <section class="pm-public-section" id="calc-guide"><h2>Как рассчитать прибыль от продаж</h2>
+     <p>Прибыль = выручка − себестоимость проданных изделий − расходы на продажу − расходы за период. При расчёте по изделиям выручка и себестоимость автоматически умножаются на количество. Комиссия считается от выручки.</p>
+     <p>Пример: 100 изделий по 500 ₽, себестоимость 180 ₽/шт., комиссия 10%, доставка 40 ₽/шт., упаковка 10 ₽/шт., реклама 2 000 ₽ и постоянные расходы 3 000 ₽. Выручка — 50 000 ₽, затраты — 33 000 ₽, прибыль — 17 000 ₽, маржа — 34%. Налоги в примере не учтены.</p>
+-    <p>Ползунки меняют фактический сценарий продаж. Точка безубыточности показывает минимальный объём продаж и минимальную цену при текущих условиях. Кнопка «Подставить минимум» переносит рассчитанную границу в соответствующее поле. Расчёт предполагает неизменные цену, удельные расходы, процент комиссии и заданные расходы за период. Это оценка, а не налоговая отчётность.</p>'''+commands("profit",member)+'''</section><section class="pm-public-section"><h2>Частые вопросы о прибыли</h2><details><summary>Чем прибыль отличается от выручки?</summary><p>Выручка — сумма продаж, прибыль — то, что остаётся после всех введённых затрат.</p></details><details><summary>Чем маржа отличается от рентабельности?</summary><p>Маржа — прибыль в процентах от выручки, рентабельность затрат — прибыль в процентах от затрат. При нулевом знаменателе показатель не определён.</p></details><details><summary>Как вести реальную прибыль мастерской?</summary><p>После регистрации можно вести закупки, выпуск, продажи и расходы. Отчёты строятся по проведённым операциям.</p></details></section>'''+signup(member,False)+"</article>"
++    <p>Ползунки в блоке «Итог» меняют сценарий продаж, не переписывая исходные поля. Точка безубыточности показывает минимальный объём продаж и минимальную цену при текущих условиях. Кнопка «Подставить минимум» переносит рассчитанную границу в сценарий. Расчёт предполагает неизменные цену, удельные расходы, процент комиссии и заданные расходы за период. Это оценка, а не налоговая отчётность.</p>'''+commands("profit",member)+'''</section><section class="pm-public-section"><h2>Частые вопросы о прибыли</h2><details><summary>Чем прибыль отличается от выручки?</summary><p>Выручка — сумма продаж, прибыль — то, что остаётся после всех введённых затрат.</p></details><details><summary>Чем маржа отличается от рентабельности?</summary><p>Маржа — прибыль в процентах от выручки, рентабельность затрат — прибыль в процентах от затрат. При нулевом знаменателе показатель не определён.</p></details><details><summary>Как вести реальную прибыль мастерской?</summary><p>После регистрации можно вести закупки, выпуск, продажи и расходы. Отчёты строятся по проведённым операциям.</p></details></section>'''+signup(member,False)+"</article>"
+--- a/products/harness-platform/platform_core/podmasterye_public_pages.py
++++ b/products/harness-platform/platform_core/podmasterye_public_pages.py
+@@ -179,7 +179,7 @@
+     else:
+         account = link("login","Вход")+link("register","Регистрация")
+         assistant = f"""<aside class="pm-public-assistant" aria-label="Помощник" id="public-chat-pane">
+-        <div class="assistant-header"><h2>Помощник</h2><button type="button" id="public-open-info" class="secondary">Описание</button></div>
++        <div class="assistant-header"><div class="pm-public-heading" id="public-assistant-heading"><h2>Помощник</h2></div><button type="button" id="public-open-info" class="secondary">Описание</button></div>
+         <div class="assistant-intro" id="guest-intro"><h2>С чего начнём?</h2><p>Расскажу о сервисе и помогу заполнить бесплатный калькулятор. Например, напишите «Открой калькулятор себестоимости».</p></div>
+         <button id="guest-older" class="secondary" type="button" hidden>Ранее</button>
+         <div class="messages" id="guest-messages" aria-live="polite"></div>
+@@ -196,9 +196,9 @@
+     return HTMLResponse(f"""<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>{escape(title)} · {SERVICE_NAME}</title>{meta}
+       <script src="/assets/podmasterye-theme.js?v={theme}"></script><link rel="stylesheet" href="/assets/podmasterye.css?v={css}"><link rel="stylesheet" href="/assets/podmasterye-public.css?v={public_css}"></head>
+       <body data-mode="public" data-public-key="{key}" data-public-surface="{'info' if is_member else 'split'}">
+-      <header class="top"><button type="button" class="icon-btn" id="public-menu-toggle" aria-label="Развернуть меню" title="Развернуть меню" aria-controls="public-menu" aria-expanded="false"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16"/></svg></button><a class="pm-brand" href="/" aria-label="{SERVICE_NAME}"><span class="brand-mark" aria-hidden="true">М</span><b>{SERVICE_NAME}</b></a><span class="spacer"></span>{link("calculator","Калькулятор")}<button type="button" class="icon-btn" data-pm-theme aria-label="Сменить тему">◐</button></header>
+-      <div class="layout pm-public-layout"><nav id="public-menu" aria-label="Разделы Мастерской"><div class="pm-nav-header"><strong>Меню</strong></div>{helper_nav}<div class="nav-group">О сервисе</div>{''.join(nav)}<div class="nav-group">Аккаунт</div>{account}<div class="nav-group">Инструменты</div>{link("calculator","Калькулятор себестоимости")}{link("profit")}</nav>{assistant}
+-      <main id="public-info-pane" aria-label="Информация о сервисе"><div class="pm-work-header"><strong id="public-panel-title">{escape(PAGES[key][1])}</strong><button id="public-open-chat" type="button" class="secondary">Помощник</button></div>
++      <header class="top"><a class="pm-brand" href="/" aria-label="{SERVICE_NAME}"><span class="brand-mark" aria-hidden="true">М</span><b>{SERVICE_NAME}</b></a><span class="spacer"></span>{link("calculator","Калькулятор")}<button type="button" class="icon-btn" data-pm-theme aria-label="Сменить тему">◐</button></header>
++      <div class="layout pm-public-layout"><nav id="public-menu" aria-label="Разделы Мастерской"><div class="pm-nav-header" id="public-menu-heading"><strong>Меню</strong><button type="button" class="secondary" id="public-menu-toggle" aria-label="Свернуть меню" title="Свернуть меню" aria-controls="public-menu" aria-expanded="true">Свернуть</button></div>{helper_nav}<div class="nav-group">О сервисе</div>{''.join(nav)}<div class="nav-group">Аккаунт</div>{account}<div class="nav-group">Инструменты</div>{link("calculator","Калькулятор себестоимости")}{link("profit")}</nav>{assistant}
++      <main id="public-info-pane" aria-label="Информация о сервисе"><div class="pm-work-header"><div class="pm-public-heading" id="public-info-heading"><strong id="public-panel-title">{escape(PAGES[key][1])}</strong></div><button id="public-open-chat" type="button" class="secondary">Помощник</button></div>
+       <div id="public-info-content" data-panel-key="{key}">{content}{footer()}</div></main></div>
+       <div id="cookie-choice" class="cookie-choice" hidden><p>Мы используем необходимые cookie для входа и сохранения контекста. Необязательная аналитика отключена.</p>{link("privacy","Подробнее")}<button type="button" id="cookie-accept">Понятно</button><button type="button" class="secondary" id="cookie-decline">Только необходимые</button></div>
+       <script defer src="/assets/podmasterye-public-calculator.js?v={calc_script}"></script><script defer src="/assets/podmasterye-public.js?v={script}"></script></body></html>""",status_code=status,headers={**HEADERS,"X-Robots-Tag":robots,"Vary":"X-PM-Panel"})
+--- a/products/harness-platform/platform_core/web_ui.py
++++ b/products/harness-platform/platform_core/web_ui.py
+@@ -34,7 +34,7 @@
+ def simple_document(title,body,*,status=200,script=""):
+     return HTMLResponse(f"""<!doctype html><html lang="ru"><head><meta charset="utf-8">
+       <meta name="viewport" content="width=device-width,initial-scale=1"><title>{escape(title)} · {SERVICE_NAME}</title>
+-      <script src="/assets/podmasterye-theme.js"></script><link rel="stylesheet" href="/assets/podmasterye.css"></head>
++      <script src="/assets/podmasterye-theme.js?v={asset_version("podmasterye-theme.js")}"></script><link rel="stylesheet" href="/assets/podmasterye.css?v={asset_version("podmasterye.css")}"></head>
+       <body class="pm-simple" data-mode="standalone">{public_header()}{body}{script}</body></html>""",status_code=status,headers={**SIMPLE_HEADERS,"X-Robots-Tag":"noindex, nofollow"})
+ 
+ def auth_document(title,body,*,status=200,footer=""):
+--- a/products/harness-platform/tests/browser/test_podmasterye_guest_calculator_v25_ui.py
++++ b/products/harness-platform/tests/browser/test_podmasterye_guest_calculator_v25_ui.py
+@@ -39,7 +39,7 @@
+             expect(p.locator("#calc-result tbody tr").filter(has_text="Прибыль после учёта труда")).to_contain_text("310.00 ₽")
+             expect(p.locator("#calc-save")).to_be_enabled()
+             p.locator('nav a[data-public-panel="about"]').click()
+-            expect(p.locator("#public-info-content h1")).to_contain_text("Подмастерье")
++            expect(p.locator("#public-info-content h1")).to_have_text("Мастерская — программа учёта производства и себестоимости")
+             p.locator('nav a[data-public-panel="calculator"]').click()
+             expect(row.locator('[name=quantity]')).to_have_value("20")
+             self.assertTrue(p.evaluate("window.__chatNode===document.getElementById('guest-messages')"))
+--- a/products/harness-platform/tests/browser/test_podmasterye_profit_v26_ui.py
++++ b/products/harness-platform/tests/browser/test_podmasterye_profit_v26_ui.py
+@@ -59,7 +59,7 @@
+                 expect(p.locator('[name='+field+']')).to_have_value(value)
+             expect(self.row("Прибыль по введённым данным")).to_contain_text("2400.00 ₽")
+         p.locator('nav a[data-public-panel=about]').click()
+-        expect(p.locator("#public-info-content h1")).to_contain_text("Подмастерье")
++        expect(p.locator("#public-info-content h1")).to_have_text("Мастерская — программа учёта производства и себестоимости")
+         p.locator('nav a[data-public-panel=profit]').click()
+         expect(self.row("Прибыль по введённым данным")).to_contain_text("2400.00 ₽")
+     def test_responsive_themes_and_example(self):
+--- /dev/null
++++ b/products/harness-platform/tests/browser/test_podmasterye_public_nav_v40_ui.py
+@@ -0,0 +1,58 @@
++"""Public UI menu relocation and access page; no business logic change."""
++from playwright.sync_api import expect
++from test_podmasterye_independent_ui import IndependentUI
++
++class PublicNavV40UI(IndependentUI):
++    def test_menu_positions_and_draft(self):
++        p=self.page;p.goto("/")
++        expect(p.locator("#guest-input")).to_be_enabled()
++        if p.locator("#cookie-decline").is_visible():p.locator("#cookie-decline").click()
++        field=p.locator("#guest-input")
++        field.fill("Что ты умеешь?");field.press("Enter")
++        expect(p.locator("#guest-messages .message.assistant")).to_have_count(1)
++        field.fill("Черновик")
++        p.evaluate("window.testButton=document.querySelector('#public-menu-toggle')")
++        btn=p.locator("#public-menu-toggle");nav=p.locator("#public-menu");chat=p.locator("#public-chat-pane")
++        req=[];p.on("request",lambda r:req.append(r.url))
++        for width in (1440,1100,960,820,390,320):
++            p.set_viewport_size({"width":width,"height":900})
++            for theme in ("light","dark"):
++                p.evaluate("(v)=>window.PMTheme.set(v)",theme)
++                if not nav.is_visible():btn.click()
++                expect(p.locator("#public-menu-heading > #public-menu-toggle")).to_have_text("Свернуть")
++                btn.click();expect(nav).not_to_be_visible()
++                expect(btn).to_have_text("Меню")
++                if not chat.is_visible():p.locator("#public-open-chat").click()
++                expect(p.locator("#public-assistant-heading > #public-menu-toggle")).to_be_visible()
++                expect(field).to_have_value("Черновик")
++                self.assertTrue(p.evaluate("window.testButton===document.querySelector('#public-menu-toggle')"))
++                self.assertEqual(btn.count(),1)
++                self.assertLessEqual(p.evaluate("document.documentElement.scrollWidth * Number(getComputedStyle(document.documentElement).zoom)"),width+1)
++                p.screenshot(path=str(self.evidence/f"menu-closed-{width}-{theme}.png"),animations="disabled")
++                btn.click();expect(nav).to_be_visible()
++                expect(p.locator("#public-menu-heading > #public-menu-toggle")).to_have_text("Свернуть")
++                self.assertLessEqual(nav.bounding_box()["x"]+nav.bounding_box()["width"],chat.bounding_box()["x"]+1)
++                btn.click();p.locator("#public-open-info").click()
++                if chat.is_visible():p.locator("#public-open-info").click()
++                expect(chat).not_to_be_visible()
++                expect(p.locator("#public-info-heading > #public-menu-toggle")).to_be_visible()
++        self.assertEqual(req,[])
++    def test_access_error(self):
++        p=self.page
++        for width in (1440,390,320):
++            p.set_viewport_size({"width":width,"height":900})
++            self.assertEqual(p.goto("/admin/keys").status,401)
++            expect(p.get_by_role("heading",name="Требуется вход")).to_be_visible()
++            expect(p.locator(".auth-desc")).to_contain_text("аккаунт администратора")
++            login=p.locator(".pm-auth-primary");home=p.locator(".pm-auth-secondary")
++            expect(login).to_have_text("Войти");expect(login).to_have_attribute("href","/login")
++            expect(home).to_have_attribute("href","/")
++            for theme in ("light","dark"):
++                p.evaluate("(v)=>window.PMTheme.set(v)",theme)
++                self.assertNotEqual(login.evaluate("e=>getComputedStyle(e).backgroundColor"),"rgba(0, 0, 0, 0)")
++                self.assertGreaterEqual(login.bounding_box()["height"],30)
++                self.assertLessEqual(p.evaluate("document.documentElement.scrollWidth * Number(getComputedStyle(document.documentElement).zoom)"),width+1)
++                p.screenshot(path=str(self.evidence/f"access-{width}-{theme}.png"),animations="disabled")
++        home.click();expect(p.locator("#public-info-pane")).to_be_visible()
++        p.goto("/admin/keys");p.locator(".pm-auth-primary").click()
++        expect(p.locator('#public-auth input[name="login"]')).to_be_visible()
+--- a/products/harness-platform/tests/browser/test_podmasterye_sliders_v27_ui.py
++++ b/products/harness-platform/tests/browser/test_podmasterye_sliders_v27_ui.py
+@@ -1,5 +1,10 @@
+-"""Paired slider controls, actual server results, and existing guest behavior."""
++"""Result-only scenario controls and two-way calculator transfer.
++
++All results are returned by the real server API. The original exact-input
++fields remain unchanged; scenarios are independent, tab-scoped drafts.
++"""
+ from decimal import Decimal
++import json
+ from playwright.sync_api import expect
+ from test_podmasterye_independent_ui import IndependentUI
+ from unittest.mock import patch
+@@ -11,87 +16,171 @@
+         if p.locator("#cookie-decline").is_visible():p.locator("#cookie-decline").click()
+         expect(p.locator("#guest-input")).to_be_enabled()
+         expect(p.locator("#calc-form")).to_be_visible()
++        expect(p.locator("#calc-form input[type=range]")).to_have_count(0)
+     def row(self,name):
+         return self.page.locator("#calc-result tbody tr").filter(has=self.page.get_by_role("cell",name=name,exact=True))
+     def slider(self,key,scope=None):
+-        return (scope or self.page).locator('[data-range-for="'+key+'"]')
++        return (scope or self.page.locator("#calc-scenario")).locator('[data-range-for="'+key+'"]')
+     def exact(self,key,scope=None):
+-        return (scope or self.page).locator('input[name="'+key+'"]')
++        return (scope or self.page.locator("#calc-scenario")).locator('[data-exact-for="'+key+'"]')
++    def baseline(self,key,scope=None):
++        return (scope or self.page.locator("#calc-form")).locator('input[name="'+key+'"]')
+     def move(self,key,value,scope=None):
+         self.slider(key,scope).fill(str(value))
+         self.assertEqual(Decimal(self.exact(key,scope).input_value().replace(",",".")),Decimal(str(value)))
++    def setup_cost(self):
++        self.open("/kalkulyator");p=self.page
++        self.baseline("product_name").fill("Тест")
++        row=p.locator("#calc-rows .calc-line").first
++        for key,value in [("name","Бусины"),("pack_quantity","400"),("price","800"),("quantity","20")]:
++            self.baseline(key,row).fill(value)
++        for key,value in [("sale_price","500"),("minutes","30"),("hourly_rate","300")]:
++            self.baseline(key).fill(value)
++        expect(self.row("Полная себестоимость")).to_contain_text("190.00 ₽")
++        expect(p.locator("#calc-scenario")).to_be_visible()
++        return row
+     def test_profit_all_sliders_and_minimums(self):
+         self.open("/kalkulyator-pribyli/");p=self.page
+-        self.assertEqual(p.locator("input[type=range]:visible").count(),10)
++        expect(p.locator("#calc-scenario")).to_be_hidden()
++        self.assertEqual(p.locator("input[type=range]:visible").count(),0)
+         p.locator("#profit-example").click()
+         expect(self.row("Прибыль по введённым данным")).to_contain_text("17000.00 ₽")
++        expect(p.locator("#calc-scenario")).to_be_visible()
++        expect(p.locator("input[type=range]:visible")).to_have_count(10)
+         expect(p.locator("#profit-be-units")).to_have_text("23 шт.")
+         expect(p.locator("#profit-be-price")).to_have_text("311,12 ₽")
+-        self.assertTrue(p.locator(".pm-profit-quick").evaluate("(e)=>!!(e.compareDocumentPosition(document.querySelector('#profit-summary'))&4)"))
++        self.assertTrue(p.locator("#calc-form").evaluate("(e)=>!!(e.compareDocumentPosition(document.querySelector('#profit-summary'))&4)"))
++        initial={key:self.baseline(key).input_value() for key in ("units","unit_price","unit_cost","commission_percent","delivery_unit","packing_unit","other_unit","advertising","fixed_expenses","taxes")}
+         for key,value in [("units",50),("unit_price",600),("unit_cost",200),("commission_percent",15),("delivery_unit",30),("packing_unit",20),("other_unit",5),("advertising",1000),("fixed_expenses",2000),("taxes",500)]:
+             self.move(key,value)
+         expect(self.row("Прибыль по введённым данным")).to_contain_text("9250.00 ₽")
+-        # min price and quantity are derived from the server result, then applied
+-        # only on an explicit click. Confirm by comparing with the returned row.
++        self.assertEqual(initial,{key:self.baseline(key).input_value() for key in initial})
++        expect(p.locator('[data-scenario-kpi="first"]')).to_have_text("9\u202f250,00 ₽")
+         p.locator('[data-use-minimum="units"]').click()
+         expect(self.exact("units")).to_have_value("14")
++        expect(self.baseline("units")).to_have_value("100")
+         expect(self.row("Прибыль по введённым данным")).to_contain_text("70.00 ₽")
+-        p.locator("#profit-example").click()
++        p.locator("#calc-scenario-reset").click()
++        expect(self.row("Прибыль по введённым данным")).to_contain_text("17000.00 ₽")
+         expect(p.locator("#profit-be-price")).to_have_text("311,12 ₽")
+         p.locator('[data-use-minimum="price"]').click()
+         expect(self.exact("unit_price")).to_have_value("311.12")
+         expect(self.row("Прибыль по введённым данным")).to_contain_text("0.80 ₽")
+-        # Exact keyboard entry extends the range and preserves cents.
+         self.exact("unit_price").fill("12450,37")
+         expect(self.slider("unit_price")).to_have_value("12450.37")
+         self.assertGreaterEqual(Decimal(self.slider("unit_price").get_attribute("max")),Decimal("12450.37"))
+         expect(self.row("Прибыль по введённым данным")).to_contain_text("1092533.30 ₽")
+-        self.slider("commission_percent").focus()
+-        self.slider("commission_percent").press("End")
++        self.slider("commission_percent").focus();self.slider("commission_percent").press("End")
+         expect(self.exact("commission_percent")).to_have_value("100")
+         expect(p.locator("#profit-be-units")).to_have_text("—")
+         expect(p.locator('[data-use-minimum="units"]')).to_be_disabled()
+         p.locator('[data-profit-mode=period]').click()
+-        self.assertEqual(p.locator("input[type=range]:visible").count(),3)
+-        self.move("revenue",10000);self.move("cost",4000);self.move("expenses",1000)
++        for key,value in (("revenue","10000"),("cost","4000"),("expenses","1000")):self.baseline(key).fill(value)
+         expect(self.row("Прибыль по введённым данным")).to_contain_text("5000.00 ₽")
++        expect(p.locator("input[type=range]:visible")).to_have_count(3)
++        self.move("revenue",12000)
++        expect(self.row("Прибыль по введённым данным")).to_contain_text("7000.00 ₽")
+         p.reload();expect(p.locator('[data-profit-mode=period]')).to_have_attribute("aria-pressed","true")
+-        expect(self.slider("revenue")).to_have_value("10000")
+-        expect(self.row("Прибыль по введённым данным")).to_contain_text("5000.00 ₽")
++        expect(self.slider("revenue")).to_have_value("12000")
++        expect(self.baseline("revenue")).to_have_value("10000")
++        expect(self.row("Прибыль по введённым данным")).to_contain_text("7000.00 ₽")
+         p.locator('[data-profit-mode=units]').click()
++        expect(self.baseline("unit_price")).to_have_value("500")
+         expect(self.exact("unit_price")).to_have_value("12450,37")
+         expect(self.slider("unit_price")).to_have_value("12450.37")
++        p.locator("#profit-example").click()
++        expect(self.row("Прибыль по введённым данным")).to_contain_text("17000.00 ₽")
+ 
+     def test_cost_sliders_materials_commands_and_save_draft(self):
+-        self.open("/kalkulyator");p=self.page
+-        p.locator('[name=product_name]').fill("Тест")
+-        row=p.locator("#calc-rows .calc-line").first
+-        row.locator('[name=name]').fill("Бусины")
+-        self.move("pack_quantity",400,row);self.move("price",800,row);self.move("quantity",20,row)
+-        self.move("sale_price",500);self.move("minutes",30);self.move("hourly_rate",300)
++        row=self.setup_cost();p=self.page
+         expect(self.row("Материалы")).to_contain_text("40.00 ₽")
++        expect(self.row("Прибыль после учёта труда")).to_contain_text("310.00 ₽")
++        first=p.locator('[data-scenario-material="0"]')
++        self.move("price",1000,first)
++        expect(self.row("Полная себестоимость")).to_contain_text("200.00 ₽")
++        expect(self.baseline("price",row)).to_have_value("800")
++        self.move("hourly_rate",600)
++        expect(self.row("Полная себестоимость")).to_contain_text("350.00 ₽")
++        expect(p.locator('[data-scenario-kpi="first"]')).to_have_text("350,00 ₽")
++        p.reload()
++        expect(self.row("Полная себестоимость")).to_contain_text("350.00 ₽")
++        expect(self.baseline("hourly_rate")).to_have_value("300")
++        p.locator("#calc-scenario-reset").click()
+         expect(self.row("Полная себестоимость")).to_contain_text("190.00 ₽")
+-        expect(self.row("Прибыль после учёта труда")).to_contain_text("310.00 ₽")
+         p.locator("#calc-add").click()
+         second=p.locator("#calc-rows .calc-line").nth(1)
+-        second.locator('[name=name]').fill("ЛДСП")
+-        self.move("pack_quantity",16,second);self.move("price",300,second);self.move("quantity",1,second)
++        for key,value in (("name","ЛДСП"),("pack_quantity","16"),("price","300"),("quantity","1")):self.baseline(key,second).fill(value)
+         expect(self.row("Материалы")).to_contain_text("58.75 ₽")
+         second.locator('[data-remove-material]').click()
+         expect(self.row("Материалы")).to_contain_text("40.00 ₽")
+         with patch.object(guest_selector,"classify",side_effect=AssertionError("unexpected paid classifier")):
+             p.locator("#guest-input").fill("Цена продажи: 600");p.locator("#guest-input").press("Enter")
+-            expect(self.exact("sale_price")).to_have_value("600.00")
++            expect(self.baseline("sale_price")).to_have_value("600.00")
+             expect(self.slider("sale_price")).to_have_value("600")
+             expect(self.row("Прибыль после учёта труда")).to_contain_text("410.00 ₽")
+         expect(p.locator("#calc-save")).to_be_enabled()
++        self.move("quantity",25,first)
++        expect(self.row("Полная себестоимость")).to_contain_text("200.00 ₽")
++        p.locator("#calc-save").click()
++        expect(p.locator("#public-info-content h1")).to_contain_text("Вход")
++        draft=p.evaluate("JSON.parse(sessionStorage.getItem('pm-calc-pending')).calculation")
++        self.assertEqual(draft["items"][0]["quantity"],"25")
++
++    def test_two_way_import_uses_current_server_scenario_and_preserves_profit_inputs(self):
++        self.open("/kalkulyator-pribyli/");p=self.page;p.locator("#profit-example").click()
++        expect(self.row("Прибыль по введённым данным")).to_contain_text("17000.00 ₽")
++        row=self.setup_cost()
++        first=p.locator('[data-scenario-material="0"]')
++        self.move("price",1000,first)
++        expect(self.row("Полная себестоимость")).to_contain_text("200.00 ₽")
++        p.locator("#calc-to-profit").click()
++        expect(p.locator("#profit-import-cost")).to_be_visible()
++        expect(self.baseline("unit_cost")).to_have_value("200.00")
++        expect(self.baseline("unit_price")).to_have_value("500")
++        expect(self.baseline("units")).to_have_value("100")
++        expect(self.baseline("commission_percent")).to_have_value("10")
++        expect(self.row("Прибыль по введённым данным")).to_contain_text("15000.00 ₽")
++        expect(p.locator("#profit-cost-source")).to_contain_text("Тест")
++        p.reload();expect(p.locator("#profit-cost-source")).to_contain_text("200,00")
++        p.locator('.pm-calc-tabs a[data-public-panel=calculator]').click()
++        expect(self.row("Полная себестоимость")).to_contain_text("200.00 ₽")
++        expect(self.baseline("price",row)).to_have_value("800")
++        self.move("price",1200,first)
++        expect(self.row("Полная себестоимость")).to_contain_text("210.00 ₽")
++        p.locator('.pm-calc-tabs a[data-public-panel=profit]').click()
++        expect(self.baseline("unit_cost")).to_have_value("200.00")
++        p.locator("#profit-import-cost").click()
++        expect(self.baseline("unit_cost")).to_have_value("210.00")
++        expect(self.row("Прибыль по введённым данным")).to_contain_text("14000.00 ₽")
++        self.baseline("unit_cost").fill("220")
++        expect(p.locator("#profit-cost-source")).to_be_hidden()
++        expect(self.row("Прибыль по введённым данным")).to_contain_text("13000.00 ₽")
++        with patch.object(guest_selector,"classify",side_effect=AssertionError("unexpected paid classifier")):
++            p.locator("#guest-input").fill("Перенеси себестоимость в калькулятор прибыли")
++            p.locator("#guest-input").press("Enter")
++            expect(self.baseline("unit_cost")).to_have_value("210.00")
++            expect(self.row("Прибыль по введённым данным")).to_contain_text("14000.00 ₽")
++        expect(p.locator("#profit-cost-source")).to_be_visible()
++
++    def test_invalid_scenario_can_reset_after_reload_and_cannot_transfer(self):
++        self.setup_cost();p=self.page
++        first=p.locator('[data-scenario-material="0"]')
++        self.exact("pack_quantity",first).fill("0")
++        expect(p.locator("#calc-status")).to_contain_text("Количество в упаковке должно быть больше нуля")
++        expect(p.locator("#calc-to-profit")).to_be_disabled()
+         p.reload()
+-        expect(self.slider("pack_quantity",row)).to_have_value("400")
++        expect(p.locator("#calc-status")).to_contain_text("Количество в упаковке должно быть больше нуля")
++        expect(p.locator("#calc-scenario-reset")).to_be_visible()
++        p.locator("#calc-scenario-reset").click()
+         expect(self.row("Полная себестоимость")).to_contain_text("190.00 ₽")
+-        p.locator('.pm-calc-tabs a[data-public-panel=profit]').click()
+-        p.locator("#profit-import-cost").click()
+-        expect(self.exact("unit_cost")).to_have_value("190.00")
+-        expect(self.slider("unit_cost")).to_have_value("190")
++        self.move("price",1000,first);expect(self.row("Полная себестоимость")).to_contain_text("200.00 ₽")
++        self.baseline("price",p.locator("#calc-rows .calc-line").first).fill("900")
++        expect(self.row("Полная себестоимость")).to_contain_text("195.00 ₽")
++        expect(self.exact("price",first)).to_have_value("900")
++        p.locator("#calc-add").click()
++        expect(p.locator("#calc-scenario")).to_be_hidden()
++        expect(p.locator("#calc-to-profit")).to_be_disabled()
++
+     def test_slider_layout_pointer_keyboard(self):
+         self.open("/kalkulyator-pribyli/");p=self.page;p.locator("#profit-example").click()
+         expect(self.row("Прибыль по введённым данным")).to_contain_text("17000.00 ₽")
+@@ -99,16 +188,76 @@
+             p.set_viewport_size({"width":w,"height":900})
+             for theme in ("light","dark"):
+                 p.evaluate("(v)=>window.PMTheme.set(v)",theme)
+-                expect(p.locator(".pm-profit-quick")).to_be_visible()
+-                for x in p.locator(".pm-profit-quick .pm-slider-field").all():
++                expect(p.locator("#calc-scenario")).to_be_visible()
++                for x in p.locator("#calc-scenario .pm-slider-field").all():
+                     b=x.bounding_box();self.assertIsNotNone(b);self.assertGreaterEqual(b["x"],-1);self.assertLessEqual(b["x"]+b["width"],w+1)
+-                if w in (1440,390):p.screenshot(path=str(self.evidence/f"sliders-{w}-{theme}.png"),animations="disabled")
++                if w in (1440,390):
++                    p.locator("#calc-scenario").scroll_into_view_if_needed()
++                    p.screenshot(path=str(self.evidence/f"result-sliders-{w}-{theme}.png"),animations="disabled")
+         p.set_viewport_size({"width":1440,"height":900})
+         s=self.slider("units");s.scroll_into_view_if_needed()
+-        b=s.bounding_box()
+-        p.mouse.click(b["x"]+b["width"]*.7,b["y"]+b["height"]/2)
++        b=s.bounding_box();p.mouse.click(b["x"]+b["width"]*.7,b["y"]+b["height"]/2)
+         n=int(self.exact("units").input_value())
+         self.assertGreater(n,100)
+         expect(self.row("Прибыль по введённым данным")).to_contain_text(f"{220*n-5000}.00 ₽")
+         s.focus();s.press("ArrowRight")
+         expect(self.exact("units")).to_have_value(str(n+1))
++        expect(self.baseline("units")).to_have_value("100")
++
++    def test_live_result_during_continuous_drag_on_slow_transport(self):
++        import time
++        from platform_core import podmasterye_import as imports
++        self.open("/kalkulyator-pribyli/");p=self.page;p.locator("#profit-example").click()
++        expect(self.row("Прибыль по введённым данным")).to_contain_text("17000.00 ₽")
++        original=imports.profit_calculator
++        calls=[]
++        def delayed(args):
++            calls.append(int(args["units"]))
++            time.sleep(.12)
++            return original(args)
++        with patch.object(imports,"profit_calculator",side_effect=delayed):
++            # The entire event sequence runs in the browser, at a faster rate
++            # than the real server can answer. Intermediate KPIs must change
++            # before the last event, not just after the user releases a range.
++            observed=p.evaluate("""async()=>{
++              const s=document.querySelector('#calc-scenario [data-range-for=units]');
++              const k=document.querySelector('[data-scenario-kpi=first]');
++              const before=k.textContent,seen=new Set();
++              for(let i=0;i<36;i++){
++                s.value=String(120+i);s.dispatchEvent(new Event('input',{bubbles:true}));
++                await new Promise(r=>setTimeout(r,25));seen.add(k.textContent);
++              }
++              return {before,seen:[...seen],pending:document.querySelector('#calc-result').dataset.pending};
++            }""")
++            self.assertGreaterEqual(len(set(observed["seen"])-{observed["before"]}),2,observed)
++            expect(self.row("Прибыль по введённым данным")).to_contain_text("29100.00 ₽")
++            expect(p.locator("#calc-result")).to_have_attribute("data-pending","false")
++            expect(self.baseline("units")).to_have_value("100")
++            self.assertEqual(calls[-1],155)
++            self.assertLess(len(calls),12,calls)
++
++        self.setup_cost()
++        original=imports.calculator
++        calls=[]
++        def delayed_cost(args):
++            calls.append(args["items"][0]["price"])
++            time.sleep(.12)
++            return original(args)
++        with patch.object(imports,"calculator",side_effect=delayed_cost):
++            observed=p.evaluate("""async()=>{
++              const s=document.querySelector('[data-scenario-material="0"] [data-range-for=price]');
++              const k=document.querySelector('[data-scenario-kpi=first]');
++              const before=k.textContent,seen=new Set();
++              for(let i=0;i<36;i++){
++                s.value=String(1000+10*i);s.dispatchEvent(new Event('input',{bubbles:true}));
++                await new Promise(r=>setTimeout(r,25));seen.add(k.textContent);
++              }
++              return {before,seen:[...seen],transferDisabled:document.querySelector('#calc-to-profit').disabled};
++            }""")
++            self.assertGreaterEqual(len(set(observed["seen"])-{observed["before"]}),2,observed)
++            self.assertTrue(observed["transferDisabled"])
++            expect(self.row("Полная себестоимость")).to_contain_text("217.50 ₽")
++            expect(p.locator("#calc-to-profit")).to_be_enabled()
++            expect(self.baseline("price",p.locator("#calc-rows .calc-line").first)).to_have_value("800")
++            self.assertEqual(calls[-1],"1350")
++            self.assertLess(len(calls),12,calls)
+--- a/products/harness-platform/tests/test_podmasterye_guest_calculator_v25.py
++++ b/products/harness-platform/tests/test_podmasterye_guest_calculator_v25.py
+@@ -17,7 +17,7 @@
+         self.assertEqual(r.status_code,200,r.text)
+         return r.json()
+     def test_matrix_examples_and_polite_forms(self):
+-        self.assertEqual(len(commands.matrix()),26)
++        self.assertEqual(len(commands.matrix()),27)
+         for r in commands.matrix():
+             for message in (r["example"],"Пожалуйста, "+r["example"]+"!"):
+                 with self.subTest(message=message):

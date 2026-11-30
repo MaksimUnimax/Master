@@ -1,0 +1,81 @@
+{
+  "base_release": "c5927ce090a80cbd28cb701a7ba46a42a5f5f4ad",
+  "calculator_source": "6fa468e7c7ed72eebe9de3c400b3052eeeba2cd3",
+  "changed_files": [
+    {
+      "path": "products/harness-platform/native/web/podmasterye-public-calculator.js",
+      "old_sha256": "f827e2e68d5b60af9704517bd9f5d5a1fc961f3ed6dc1114166e58f4bca71a3d",
+      "new_sha256": "a54d50ae00e2d052c47744160522b5f99d2557658d05494a783eb7e8b4bbb2af"
+    },
+    {
+      "path": "products/harness-platform/native/web/podmasterye-public.css",
+      "old_sha256": "85c77b554ef17e53ae549657eb387a2d03393fea215420b715394c0d2f3eb98d",
+      "new_sha256": "20a224c7f344c5b494d451ee6452b47fe53580fc2a516eb643daf5f40fd6d90c"
+    },
+    {
+      "path": "products/harness-platform/native/web/podmasterye-public.js",
+      "old_sha256": "4e9becf6247e5cc443fe7983da78d1201fc1cda02377acbc1a5a86d319166632",
+      "new_sha256": "910350b8fc64df174b731880280ad4adc672db9aaed73d18b6fc5d2b99d60b90"
+    },
+    {
+      "path": "products/harness-platform/native/web/podmasterye.css",
+      "old_sha256": "2a9b75de9308f09601e7e4acddc2c3559312cc905f4137d11e2888e67c7a6ee4",
+      "new_sha256": "b8d2594fb543da37342b3efe0e4a22ee0f8a3b61c2bb16bb0779b97928f8f0f0"
+    },
+    {
+      "path": "products/harness-platform/platform_core/chat_api.py",
+      "old_sha256": "4b02bdcf767e81c25d8ce58cc0de8f7ce0099ff4148b72260413f1af49955296",
+      "new_sha256": "737918130f6358357df127116a96d59ae1cc749e336a9c57abbf1ce06c6b571b"
+    },
+    {
+      "path": "products/harness-platform/platform_core/podmasterye_guest_calculator.py",
+      "old_sha256": "77a3ea1bca6bdc52bf8b847a9d216a117a77e1cb7451aeb1b82c2e2f7e93131a",
+      "new_sha256": "c47c9746e76dfe68b2e6fe3c44964c32d6c87d9d807036ce49f7fecc8b1e6cce"
+    },
+    {
+      "path": "products/harness-platform/platform_core/podmasterye_guest_calculator_matrix.json",
+      "old_sha256": "1fe84b128042f04f583b5da43fe78ec26bc805ea2735e25603509ff712d98710",
+      "new_sha256": "8a28dd67de458c73e43953b8f19906b2e15f9099ee3db3a3bb86172b937be878"
+    },
+    {
+      "path": "products/harness-platform/platform_core/podmasterye_public_calculators.py",
+      "old_sha256": "74892ca348f6e570254df41fc522ce38280743225d06670b849a02130dad35d5",
+      "new_sha256": "3fdd3f37197c59b2b5180ffba00d0f2409f79dfeed8c9218e72440f6bdd42ee3"
+    },
+    {
+      "path": "products/harness-platform/platform_core/podmasterye_public_pages.py",
+      "old_sha256": "288e1208c21e14c8ff72427608bc782111b60ffa0b3bb4e35269a7bbc1f737f1",
+      "new_sha256": "2817a7707560a073b8e0ee6b9f86f1e449528884781cfea3d6d442adc2fed134"
+    },
+    {
+      "path": "products/harness-platform/platform_core/web_ui.py",
+      "old_sha256": "8d5df5f83bab35bd43cc298dafd4dc2255dedb33cef853ab032d2f943dac2a91",
+      "new_sha256": "241c4018cb26732967dde903035493bf771a6835c0a68e7c9ae94042b1e96994"
+    },
+    {
+      "path": "products/harness-platform/tests/browser/test_podmasterye_guest_calculator_v25_ui.py",
+      "old_sha256": "60b0ed81d3d5a4d8d8467f752b07f70e742360f8e50a1e4a10069a0b92125369",
+      "new_sha256": "ed7a6cd03363d5d6b4c50d11191e67bfc84630aaca5a78ea78336e84673918e2"
+    },
+    {
+      "path": "products/harness-platform/tests/browser/test_podmasterye_profit_v26_ui.py",
+      "old_sha256": "6926291a1d294a82e4da68170e77036d11c68d68bd3d3040171a834a9ccc2a96",
+      "new_sha256": "d94dfa5bdadf4296840882c05e85a775001f238b3997c2fdeb77878d740576e7"
+    },
+    {
+      "path": "products/harness-platform/tests/browser/test_podmasterye_public_nav_v40_ui.py",
+      "old_sha256": null,
+      "new_sha256": "3c475e6173868d1d687481c6be1d841b7c6e48ff0ca7f317fe5af55f65967e7d"
+    },
+    {
+      "path": "products/harness-platform/tests/browser/test_podmasterye_sliders_v27_ui.py",
+      "old_sha256": "661cb1d931c7bf1c46103b10b06999bbdc9bd12cd5b4f96938baaacec6c4c2e9",
+      "new_sha256": "92298aaee1fa1737d8b38f7cd21ffe7cef15d9c6e566e7065ad7be20af37f8f7"
+    },
+    {
+      "path": "products/harness-platform/tests/test_podmasterye_guest_calculator_v25.py",
+      "old_sha256": "3623422039e709d623be34520261a289809b227f33fd6de6fbaf089a248e471c",
+      "new_sha256": "ba9d1caa1c882cd308915b2d58c1e7f0883610c5d08742be5606c6c824cb090d"
+    }
+  ]
+}
