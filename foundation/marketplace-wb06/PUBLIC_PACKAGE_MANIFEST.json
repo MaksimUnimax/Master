@@ -1,0 +1,490 @@
+{
+  "schema": "public-package-manifest/v2",
+  "candidate_sha": "35b4e438fc652b75a179a52d12e047f5e96ef173",
+  "status": "FINAL_AUTHORIZED_PUBLIC_PACKAGE",
+  "files": [
+    {
+      "path": "README.md",
+      "sha256": "0250576b53bdb0ddc033c07593b21cc130b46a0793f4b1f0de3d02fb566b2781",
+      "bytes": 7339
+    },
+    {
+      "path": "core-hooks-manifest.json",
+      "sha256": "17991f2032548f966c23f5f18cbadc97b7788060e0113f8e2a2a307cdf0a662a",
+      "bytes": 2867
+    },
+    {
+      "path": "core-hooks.patch",
+      "sha256": "5fe45e3d889b18a5a87fb030ee8f3835edf3feb7ab374bcef21a667272062f52",
+      "bytes": 18130
+    },
+    {
+      "path": "evidence/ACCEPTANCE_PUBLIC.json",
+      "sha256": "5dabfa9d34908c10ea9be898dd0740a61d6e27d1e399ace6dbf444eaa1b563a8",
+      "bytes": 63408
+    },
+    {
+      "path": "evidence/PROVIDER_OBSERVATION_STATUS.json",
+      "sha256": "7bb7cc6efe57c4c339f8fb23628dc1a3dc68da810a515c45498603ca25538444",
+      "bytes": 4465
+    },
+    {
+      "path": "evidence/PUBLIC_CURRENT_FOLLOWUP_SUMMARY.json",
+      "sha256": "770a0dc4b80107aff777e46046f604fcdafba47b20cba14ffe9c086ab3f5fa93",
+      "bytes": 3539
+    },
+    {
+      "path": "evidence/PUBLIC_DUAL_SUMMARY.json",
+      "sha256": "dd1e9251643fc7131b856bbd47cf67e0a99a59548deecf3125668acec35cba6d",
+      "bytes": 14858
+    },
+    {
+      "path": "evidence/PUBLIC_REGRESSION_SUMMARY.json",
+      "sha256": "af748f9c1ce12547bcd30399452a505347cbaec63a5209c9b512b95ef6ac8879",
+      "bytes": 6334
+    },
+    {
+      "path": "evidence/PUBLIC_STRESS_SUMMARY.json",
+      "sha256": "59c7d2ea67021dea2704fd4ad7062825aaef4702bd0f57d10076751af6c4783b",
+      "bytes": 9595
+    },
+    {
+      "path": "evidence/provider-contracts/CURATED_MANIFEST.json",
+      "sha256": "482c9555a81045a68b2f39dcf2195e73f9957930764bccab4126fded99661f05",
+      "bytes": 1364
+    },
+    {
+      "path": "evidence/provider-contracts/MARKETPLACE_EXTERNAL_FIELDS_20261130.json",
+      "sha256": "50388ab3b7924b2bbcc2893b1bb67aa31c8cf27568c9f9824297fcca148a13bb",
+      "bytes": 114119
+    },
+    {
+      "path": "evidence/provider-contracts/OFFICIAL_RETRIEVAL_RECEIPTS.json",
+      "sha256": "0f39c5046ccb2785247f37579c57aec118c9f52c05fb77fcb5450af9f02592a6",
+      "bytes": 23731
+    },
+    {
+      "path": "evidence/provider-contracts/README_RU.md",
+      "sha256": "bcc9bdf6a5686a4c5c30c117eee7fbc91b486717ceb467da1a7376442ae01450",
+      "bytes": 8511
+    },
+    {
+      "path": "evidence/provider-contracts/SOURCE_CACHE_INDEX.json",
+      "sha256": "81b234e761092a4344270d22315b578b2a4e4ec8bb86eec1c50e46309fc2b74f",
+      "bytes": 30404
+    },
+    {
+      "path": "evidence/provider-contracts/YM05_OFFICIAL_OBSERVER_CONTRACT_CORRECTION.json",
+      "sha256": "7a8aeec7181703e552d20c976f2c830e1a787d8ab4e2f1dbd3e6cb522bb23ae6",
+      "bytes": 3494
+    },
+    {
+      "path": "overlay/products/harness-platform/acceptance/market_dual_regression.py",
+      "sha256": "188b09f26dff172f58e4a23eb4ea431f89ea404f6bdc4dcafef0057f36740a24",
+      "bytes": 5662
+    },
+    {
+      "path": "overlay/products/harness-platform/acceptance/market_quantity_live.py",
+      "sha256": "162288fcc6c39c1abada9ccab135da2b97750aca066955b19f83a5db295997e8",
+      "bytes": 65286
+    },
+    {
+      "path": "overlay/products/harness-platform/acceptance/market_quantity_prepare_copy.py",
+      "sha256": "5dc2f727d210736c3527a630992aa94ef637b146fce7ed260c4dc58807ba0a70",
+      "bytes": 5624
+    },
+    {
+      "path": "overlay/products/harness-platform/acceptance/market_quantity_regression.py",
+      "sha256": "45655b0437d19304ff747c474fef93b26dc2c594f42713f45286da5b5778753f",
+      "bytes": 5379
+    },
+    {
+      "path": "overlay/products/harness-platform/acceptance/market_quantity_stress.py",
+      "sha256": "466892f613117251a57f765f3649cefa15db168ec23f011b1e665a13645a953c",
+      "bytes": 41198
+    },
+    {
+      "path": "overlay/products/harness-platform/docs/acceptance/marketplace-provider-contracts.json",
+      "sha256": "28b1c759b1b19df745462938a80b0a08c2c32af27bac8d8e4a7af0dc63465c21",
+      "bytes": 101598
+    },
+    {
+      "path": "overlay/products/harness-platform/docs/acceptance/marketplace-provider-contracts.log",
+      "sha256": "7fcab45d09aae3cda2452a517b224a757e419829873cc2932e91baed9ec00d97",
+      "bytes": 12675
+    },
+    {
+      "path": "overlay/products/harness-platform/docs/integrations/MARKETPLACE_DUAL_CONTROL_V37_RU.md",
+      "sha256": "00a47228855d5f022fd5f289394eddd42b649a20e44d16d51f9ed2b32f9983a5",
+      "bytes": 22254
+    },
+    {
+      "path": "overlay/products/harness-platform/docs/integrations/MARKETPLACE_V37_DEPLOY_ROLLBACK_RU.md",
+      "sha256": "cbdf50a10f64e3f35be8468d1cb32a2560abcce5069b86307648db6e5b4f112b",
+      "bytes": 20197
+    },
+    {
+      "path": "overlay/products/harness-platform/docs/integrations/MARKET_QUANTITY_PROVIDER_EVIDENCE_RU.md",
+      "sha256": "53fbfe581c0c86ce9371875fc695ede109c162b6abccb4e32a689c07e66405d2",
+      "bytes": 55424
+    },
+    {
+      "path": "overlay/products/harness-platform/native/podmasterye-mcp.mjs",
+      "sha256": "de030d845d142f1476def47a721f54c13bfc05544799096cc35b00213a9811a3",
+      "bytes": 7292
+    },
+    {
+      "path": "overlay/products/harness-platform/native/web/podmasterye-accounting.js",
+      "sha256": "a91164f6b4ad14a66570f009375871aa7ecb43cac475e10f7b633ba971d33bd0",
+      "bytes": 43716
+    },
+    {
+      "path": "overlay/products/harness-platform/native/web/podmasterye-market-links.js",
+      "sha256": "597eb3c3483eea580444b4805e7766c40931b079064067c689c5939975fb616a",
+      "bytes": 2697
+    },
+    {
+      "path": "overlay/products/harness-platform/native/web/podmasterye-market.js",
+      "sha256": "0240da9a7edc7a6d6d4acd61f2d5dde735eea2a86f30af842494f720b86e5f4e",
+      "bytes": 41715
+    },
+    {
+      "path": "overlay/products/harness-platform/native/web/podmasterye.js",
+      "sha256": "d691dd773f9c40e52f66c5ea9640eb142c6f9514c2b0dc9d499567ed92c10c85",
+      "bytes": 22123
+    },
+    {
+      "path": "overlay/products/harness-platform/platform_core/market_quantity.py",
+      "sha256": "504df4a7ebd76c3061b607bdabd299445acb7ac949c02f5a66af3a6c20e80d35",
+      "bytes": 42471
+    },
+    {
+      "path": "overlay/products/harness-platform/platform_core/market_quantity_providers.py",
+      "sha256": "1f1a4df819438deced9d005d31e020cce18da0f2a68d7b634c67ce00e1f1f243",
+      "bytes": 71313
+    },
+    {
+      "path": "overlay/products/harness-platform/platform_core/market_quantity_registry.py",
+      "sha256": "1b190ca72e5b2de5a7590b96b9ccdc46c80277e7eec37695a0769806d61a3b7a",
+      "bytes": 49926
+    },
+    {
+      "path": "overlay/products/harness-platform/platform_core/market_quantity_runtime.py",
+      "sha256": "2fa64acc81551913c537afdd342c6ca77efdbe472a0e5b232098298c6c65102c",
+      "bytes": 64413
+    },
+    {
+      "path": "overlay/products/harness-platform/platform_core/market_rate_limit.py",
+      "sha256": "134bd42d59133b67ea2198b4f9f85bbddcbd16a3dc846b0b5bb0402f4f3a540f",
+      "bytes": 7436
+    },
+    {
+      "path": "overlay/products/harness-platform/platform_core/podmasterye_agent_actions.py",
+      "sha256": "103c7e31ac4f44fe94079bf8aec55759481eb6eb149fc48f2c73c16fd4c8fd64",
+      "bytes": 15088
+    },
+    {
+      "path": "overlay/products/harness-platform/platform_core/podmasterye_agent_forms.py",
+      "sha256": "48010777fd8dea18fb87b46c77d25e2daf4ca1200e2954dbfc266d5b9ee6154c",
+      "bytes": 8973
+    },
+    {
+      "path": "overlay/products/harness-platform/platform_core/podmasterye_book.py",
+      "sha256": "adb3bbe0ed23ef8ecb656d6dc226b836fe2c7c7a3a3563466183af8e1dc7017e",
+      "bytes": 73098
+    },
+    {
+      "path": "overlay/products/harness-platform/platform_core/podmasterye_domain.py",
+      "sha256": "754b80be8161bd3152e972d70d82267bcfdd6c4ac46ae151a4623a0c4e8efd82",
+      "bytes": 20089
+    },
+    {
+      "path": "overlay/products/harness-platform/platform_core/podmasterye_extra.py",
+      "sha256": "3c80598109fa88e5f9bc1ed3423f8550245db5481c560df9b28b716922980f99",
+      "bytes": 21912
+    },
+    {
+      "path": "overlay/products/harness-platform/platform_core/podmasterye_market_analytics.py",
+      "sha256": "e350e4025ac56d08eccae8a05c89026baa771d55c25127877b59784eb521b425",
+      "bytes": 60532
+    },
+    {
+      "path": "overlay/products/harness-platform/platform_core/podmasterye_market_links.py",
+      "sha256": "780d5de2a3c9ceb4c0ccf029da9d9cc030aae2a72726d02c381ac3f7ccd3af92",
+      "bytes": 13167
+    },
+    {
+      "path": "overlay/products/harness-platform/platform_core/podmasterye_market_operations.py",
+      "sha256": "e145ed867a7035a0bd720e74c559122cd32f17c4de21986093df6d8c79553f88",
+      "bytes": 38847
+    },
+    {
+      "path": "overlay/products/harness-platform/platform_core/podmasterye_matrix.json",
+      "sha256": "4d65968bde19a2b0397eed571e0f54dfd627b58a3140db1d0f0741cb50f14206",
+      "bytes": 37093
+    },
+    {
+      "path": "overlay/products/harness-platform/platform_core/podmasterye_matrix.py",
+      "sha256": "487e367377d433d9046953faa77858c379f3a1f5b1b90966e90ee6f8a6934cd1",
+      "bytes": 17065
+    },
+    {
+      "path": "overlay/products/harness-platform/platform_core/podmasterye_mcp.py",
+      "sha256": "be2fde2a6fa4ed11c9cbb2076586967275ee618e81b846e732b157b2634855a3",
+      "bytes": 15980
+    },
+    {
+      "path": "overlay/products/harness-platform/platform_core/podmasterye_quality.py",
+      "sha256": "4c9d22fc1baf291a613218e6350eb40382ae22b98dd2b65d06c629d01c6a76da",
+      "bytes": 3070
+    },
+    {
+      "path": "overlay/products/harness-platform/platform_core/podmasterye_router.py",
+      "sha256": "de29c7ff8f9547e960e1111619a81e0778d8227d2c255316406893a36b78002b",
+      "bytes": 19448
+    },
+    {
+      "path": "overlay/products/harness-platform/platform_core/podmasterye_scoped.py",
+      "sha256": "9cc31a9204201ba8266f86c40c3c6c6126d133d632bb1f2a16a7b60da5821d05",
+      "bytes": 21297
+    },
+    {
+      "path": "overlay/products/harness-platform/platform_core/podmasterye_seasonal.py",
+      "sha256": "480ad8349421933bc6c761855f92b568e6b51493385a19c876096491d455537e",
+      "bytes": 27585
+    },
+    {
+      "path": "overlay/products/harness-platform/tests/browser/test_podmasterye_accounting_browser.py",
+      "sha256": "4f2e216279aadefaf6f3fb47abc8afddf4c5890fe295d2c635f54f86ef489ead",
+      "bytes": 16510
+    },
+    {
+      "path": "overlay/products/harness-platform/tests/browser/test_podmasterye_agent_ui.py",
+      "sha256": "8a52733eff5d3adf0fec93376c6f69fa0981cbc0f630dd04c53cf609f58465ed",
+      "bytes": 12969
+    },
+    {
+      "path": "overlay/products/harness-platform/tests/browser/test_podmasterye_guest_calculator_v25_ui.py",
+      "sha256": "ed7a6cd03363d5d6b4c50d11191e67bfc84630aaca5a78ea78336e84673918e2",
+      "bytes": 6700
+    },
+    {
+      "path": "overlay/products/harness-platform/tests/browser/test_podmasterye_independent_ui.py",
+      "sha256": "a2aa6f42d4a643bb22d5463db0ae874930eb9b8a7b5a73504d1ab99b4751a9b5",
+      "bytes": 37267
+    },
+    {
+      "path": "overlay/products/harness-platform/tests/browser/test_podmasterye_layout.py",
+      "sha256": "e7c375d73709a8b43bbbbad4be52cb7aad1d2cc3b563d1133a699c639d4e3c28",
+      "bytes": 19946
+    },
+    {
+      "path": "overlay/products/harness-platform/tests/browser/test_podmasterye_market_ui.py",
+      "sha256": "d279c7eb2b6c4eb70bce0b72a9def9721e9b3d2bcf947402f6e54c234de9fd9e",
+      "bytes": 4175
+    },
+    {
+      "path": "overlay/products/harness-platform/tests/browser/test_podmasterye_profit_v26_ui.py",
+      "sha256": "d94dfa5bdadf4296840882c05e85a775001f238b3997c2fdeb77878d740576e7",
+      "bytes": 6407
+    },
+    {
+      "path": "overlay/products/harness-platform/tests/browser/test_podmasterye_public_v23_ui.py",
+      "sha256": "9ca9ffd57a57e6357795d7c50e9ad2387ff20b32dfdb95c8836809840cf9e0d9",
+      "bytes": 3927
+    },
+    {
+      "path": "overlay/products/harness-platform/tests/browser/test_podmasterye_seasonal_ui.py",
+      "sha256": "a56a3d963c2534ad1a8c97e5e68afe05f1446c906ee910dd43bd15a7518e12f7",
+      "bytes": 6901
+    },
+    {
+      "path": "overlay/products/harness-platform/tests/browser/test_podmasterye_yandex_market_ui.py",
+      "sha256": "514562bb142cda3debfe8d5c56a73dba3d57e75c9eaaa818cab6172e28bf7a75",
+      "bytes": 3274
+    },
+    {
+      "path": "overlay/products/harness-platform/tests/browser/test_podmasterye_yandex_sales_ui.py",
+      "sha256": "7f2661d7fe03e0657d6f8dd0e910aba4ead357f73bcdc521c6801dd7b7c28757",
+      "bytes": 3871
+    },
+    {
+      "path": "overlay/products/harness-platform/tests/fixtures/market_dual.py",
+      "sha256": "8a4e4a033e7ba801a941e77d33d91bc2e721ac1183d7907d83a0bc6e69af9f4d",
+      "bytes": 2578
+    },
+    {
+      "path": "overlay/products/harness-platform/tests/fixtures/market_quantity_cases.py",
+      "sha256": "82ffd42a36b81d053f071462b92209340709102841a69a86a8e614433fe91e3f",
+      "bytes": 16908
+    },
+    {
+      "path": "overlay/products/harness-platform/tests/fixtures/market_quantity_http.py",
+      "sha256": "a68270340db61be1c58c65ce3ae0c4caf8547a66e13eef876f0b6d6d254614f4",
+      "bytes": 6418
+    },
+    {
+      "path": "overlay/products/harness-platform/tests/market-dual-gateway.mjs",
+      "sha256": "52f9981d35b79fc1725198bbdb542a42ad8fb9c371f9809ed49161f0f8be1c92",
+      "bytes": 1806
+    },
+    {
+      "path": "overlay/products/harness-platform/tests/podmasterye_gateway.mjs",
+      "sha256": "456ad9bff0e86298ad1f39c038371add4c442ad3a8e9aef03a5b09cca82a7355",
+      "bytes": 11500
+    },
+    {
+      "path": "overlay/products/harness-platform/tests/test_market_dual_browser.py",
+      "sha256": "805c77bbc83575d1f542874fb13d957104dd2645dae9f26ed3b4f2579d30d0fc",
+      "bytes": 15488
+    },
+    {
+      "path": "overlay/products/harness-platform/tests/test_market_dual_contract.py",
+      "sha256": "0bc63de3bbcd8aa8477145a3fb02c120a27877781224e1c4c2558920b120e812",
+      "bytes": 20153
+    },
+    {
+      "path": "overlay/products/harness-platform/tests/test_market_dual_native.py",
+      "sha256": "ec863898b0e0e6939691836db0fcf7aad11b42a13bf1c8e7fea77c256e520d52",
+      "bytes": 7932
+    },
+    {
+      "path": "overlay/products/harness-platform/tests/test_market_quantity_collection_scopes.py",
+      "sha256": "6743e4045915ec5a3950ea6a602cc3554b180b45e18ec9bc46cf7e80e66ab62b",
+      "bytes": 22188
+    },
+    {
+      "path": "overlay/products/harness-platform/tests/test_market_quantity_domain_boundaries.py",
+      "sha256": "27f83f1e2761c709c372ab65f3179c4299ae67d6d440c1ec45f5898b36b947ac",
+      "bytes": 18139
+    },
+    {
+      "path": "overlay/products/harness-platform/tests/test_market_quantity_enumeration_observer.py",
+      "sha256": "c2390cc2809ef5f6065281ce5694cebb8a05173cf8f5e499560dfb4654a8cbe1",
+      "bytes": 10900
+    },
+    {
+      "path": "overlay/products/harness-platform/tests/test_market_quantity_history.py",
+      "sha256": "8c0754b3a3b25d4670744d926b849b7ede563ef4bac2f18acef50047ab6d13a6",
+      "bytes": 14312
+    },
+    {
+      "path": "overlay/products/harness-platform/tests/test_market_quantity_history_completion.py",
+      "sha256": "fb18bff2000bf4c82067e3620e6fa240f69c698296d1c5741fd48ebbecdb8c8c",
+      "bytes": 4478
+    },
+    {
+      "path": "overlay/products/harness-platform/tests/test_market_quantity_identity_quota.py",
+      "sha256": "889a09cb10e035b5d740e36e9c2cb3c593a18fab461e7340aafc4f714c14f6b3",
+      "bytes": 7605
+    },
+    {
+      "path": "overlay/products/harness-platform/tests/test_market_quantity_intervals.py",
+      "sha256": "a8ad9de57d0c4cce4a8f34167ca25be416c8a9789fcdfb555498dd2d9ab26401",
+      "bytes": 8207
+    },
+    {
+      "path": "overlay/products/harness-platform/tests/test_market_quantity_maturity_windows.py",
+      "sha256": "2509eda72970eff04111267aaebc7b12bcd7f74673d8e6ef91b6470a4d42f5d6",
+      "bytes": 6522
+    },
+    {
+      "path": "overlay/products/harness-platform/tests/test_market_quantity_providers.py",
+      "sha256": "b805f6739d13510e39bba83caf53f71f48c0dd0a9bd36d49ef614987a664daca",
+      "bytes": 73336
+    },
+    {
+      "path": "overlay/products/harness-platform/tests/test_market_quantity_registry.py",
+      "sha256": "e093c06e0763252c45a2e9f5b8de40a30c8a66533ade4d75b289f23ba0e952ed",
+      "bytes": 20160
+    },
+    {
+      "path": "overlay/products/harness-platform/tests/test_market_quantity_runtime.py",
+      "sha256": "8594c28949f7a80cb106d755ca051f1e96d7b8c8b33daddb3e22722a67c55d25",
+      "bytes": 58190
+    },
+    {
+      "path": "overlay/products/harness-platform/tests/test_market_quantity_wb06_observer.py",
+      "sha256": "589d2e1db724135d742af9e3aa0832bfed11eb01bffbc2efb633a4814d8e8f1e",
+      "bytes": 16217
+    },
+    {
+      "path": "overlay/products/harness-platform/tests/test_market_quantity_wb_movements.py",
+      "sha256": "534e728d0390bf5859b198ed7b7d0628866955dd060169e43cb7eded0cd2cb2d",
+      "bytes": 18505
+    },
+    {
+      "path": "overlay/products/harness-platform/tests/test_market_quantity_wb_returns.py",
+      "sha256": "bd8ff5884deb2934401c4a730dd70677ad04afa88abe712b4c83aaafeb598839",
+      "bytes": 22276
+    },
+    {
+      "path": "overlay/products/harness-platform/tests/test_podmasterye_accounting.py",
+      "sha256": "b313abcb972bdcc26877af1888987f0eee8cf7d1131e76d848ee123e5d53ff2d",
+      "bytes": 46641
+    },
+    {
+      "path": "overlay/products/harness-platform/tests/test_podmasterye_agent_first.py",
+      "sha256": "d2451805f1d906c9346356e0e26b02eb5453d97f346aef36625a9d769c1aef69",
+      "bytes": 6693
+    },
+    {
+      "path": "overlay/products/harness-platform/tests/test_podmasterye_market_analytics.py",
+      "sha256": "c28f56684fd6ed47e525a31a6fa897a8b714d8718710477aed25bf5822335b00",
+      "bytes": 27780
+    },
+    {
+      "path": "overlay/products/harness-platform/tests/test_podmasterye_market_links.py",
+      "sha256": "3b9de336ac0804703c2c2b2d37e44be94ea03a51959c210c6c32049e69f2783b",
+      "bytes": 8955
+    },
+    {
+      "path": "overlay/products/harness-platform/tests/test_podmasterye_market_planning.py",
+      "sha256": "7b99baa9b8de2e11c5b59c0b5b73c0bcf9d3a230f43c888ba7706059d4bf0e9b",
+      "bytes": 14324
+    },
+    {
+      "path": "overlay/products/harness-platform/tests/test_podmasterye_quality.py",
+      "sha256": "661277c2ec7a3c5d994efec541cf541905c9838549c4abeabecbc87546ea74c6",
+      "bytes": 8043
+    },
+    {
+      "path": "overlay/products/harness-platform/tests/test_podmasterye_seasonal.py",
+      "sha256": "455815fefd27898589c2c41b1cb511a226d3a2542e6cfd31ab54c3b62ccc5066",
+      "bytes": 10808
+    },
+    {
+      "path": "overlay/products/harness-platform/tests/test_podmasterye_yandex_market.py",
+      "sha256": "be0926ba8acf38598fb19cb04f07e3382c735bcf629e6b86e4ec752add04cbbf",
+      "bytes": 9400
+    },
+    {
+      "path": "overlay/products/harness-platform/tests/test_podmasterye_yandex_sales.py",
+      "sha256": "d8c6923e75641aeecef9d3dcefc56e28b3b663a5b29e516b00259a22a829cf3f",
+      "bytes": 10294
+    },
+    {
+      "path": "overlay/release-manifest.json",
+      "sha256": "fe6642dce764b19e81eb246f531e40dff5fcb34bed724b9982afebd44483da22",
+      "bytes": 67038
+    },
+    {
+      "path": "prepare.py",
+      "sha256": "4d073e7b27054b114c98ca72c8b2d74d2e63513aa1ec2b175251d8ce05c57e69",
+      "bytes": 4950
+    },
+    {
+      "path": "publication-scope.json",
+      "sha256": "38953d3cd3323de2414505082dd22eb7916112cc29aa5a427d21131f3de1050a",
+      "bytes": 19907
+    },
+    {
+      "path": "source-sha256.json",
+      "sha256": "b16ffcd86896291b727dc2c317b1a19fb845d05406128efb0be2178d93777577",
+      "bytes": 180859
+    }
+  ],
+  "file_count": 97,
+  "manifest_excludes_itself": true,
+  "release_gate": "BLOCKED"
+}

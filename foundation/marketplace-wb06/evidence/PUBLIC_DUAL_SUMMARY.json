@@ -1,0 +1,389 @@
+{
+  "candidate_sha": "35b4e438fc652b75a179a52d12e047f5e96ef173",
+  "scope": "Synthetic fixtures, isolated test state and actual installed runtimes; not live-marketplace or official-cabinet acceptance.",
+  "paths_relative_to": "evidence/synthetic-final-35b4e438-r1",
+  "path_scope": "Owner delivery archive; raw evidence paths are not files in the public repository.",
+  "live_provider_calls": 0,
+  "live_model_calls": 0,
+  "synthetic_model_qualification": "Native protocol fixtures generate synthetic model messages and may create synthetic token, meter and charge records in isolated state. Zero live model calls does not mean zero synthetic billing records.",
+  "source_guard_qualification": "Every stage is wrapped by before/after checks of all frozen source files. Main DUAL runners record a narrower start inventory; that inventory is not described as an independent full-tree end guard.",
+  "whole_source_files": 599,
+  "final_source_bytes_modes_and_noncache_extras_passed": true,
+  "generated_python_cache_files_excluded_from_tracked_source": 30,
+  "source_manifest_sha256": "55222f4109fa1d4bc56bfc2924b22b0c615800dc0b29f9cb1981842c9c6235c4",
+  "final_surface_guard_sha256": "b7dbacda7b568dd68f94184b7937279e9a3c51a9b4da50328e9f9066dac573f1",
+  "status": "PASS",
+  "stages": {
+    "native": {
+      "status": "PASS",
+      "counts": {
+        "tests_run": 44,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "evidence_run": "native",
+      "wall_seconds": 489.763,
+      "whole_source_guarded_files": 599,
+      "whole_source_before_after_unchanged": true,
+      "result_sha256": "ca403a199d9159f9a8bbb5b258e4479b45050ef6c75534b33d073156c21285a4",
+      "result_relative_path": "native/raw/result.json",
+      "source_manifest_sha256": "55222f4109fa1d4bc56bfc2924b22b0c615800dc0b29f9cb1981842c9c6235c4",
+      "raw_result": {
+        "path": "native/raw/result.json",
+        "sha256": "ca403a199d9159f9a8bbb5b258e4479b45050ef6c75534b33d073156c21285a4",
+        "bytes": 8574
+      },
+      "execution": {
+        "path": "native/execution.json",
+        "sha256": "bf1783388c0db5db100ee5752bcea9ac6fb4129c4e6b03ab308e27fa0859a37b",
+        "bytes": 2699
+      },
+      "source_start": {
+        "path": "native/whole-tree-start-guard.json",
+        "sha256": "875a2fb33eb8fb33391cdc50032969cab65e47ada6b2b6a52808e0d27e73d935",
+        "bytes": 322
+      },
+      "source_end": {
+        "path": "native/whole-tree-final-guard.json",
+        "sha256": "da7e97fc66d35128e1187ecfd73145a0387cb03320d7a212bc5c61bf5bc72983",
+        "bytes": 322
+      },
+      "kind": "unittest_result",
+      "inner_source_start_inventory_files": 384,
+      "suite_sha256": "b015f7827cdf5af282a524946a082eb11c3318600fc93dccf47cfdd5d68e0d98"
+    },
+    "chromium": {
+      "status": "PASS",
+      "counts": {
+        "tests_run": 53,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "evidence_run": "chromium",
+      "wall_seconds": 468.041,
+      "whole_source_guarded_files": 599,
+      "whole_source_before_after_unchanged": true,
+      "result_sha256": "31b0a72bf9ad6fd053f995030484574e56c004764f0c57cb014a35e73f415042",
+      "result_relative_path": "chromium/raw/result.json",
+      "source_manifest_sha256": "55222f4109fa1d4bc56bfc2924b22b0c615800dc0b29f9cb1981842c9c6235c4",
+      "raw_result": {
+        "path": "chromium/raw/result.json",
+        "sha256": "31b0a72bf9ad6fd053f995030484574e56c004764f0c57cb014a35e73f415042",
+        "bytes": 14107
+      },
+      "execution": {
+        "path": "chromium/execution.json",
+        "sha256": "b48ecfbd157be5c0537758dbd79ec2a048d9e5fb8a7687c2ad1ed06901b55957",
+        "bytes": 2740
+      },
+      "source_start": {
+        "path": "chromium/whole-tree-start-guard.json",
+        "sha256": "cc9344d79ddc5e0f6a85cfb7fb2f9dfa3d6abacaea2425154f0d4e489a58253a",
+        "bytes": 322
+      },
+      "source_end": {
+        "path": "chromium/whole-tree-final-guard.json",
+        "sha256": "0829407e257184e41bda702caab8104cf751e27e5c460f9d0ad349ff985d98b6",
+        "bytes": 322
+      },
+      "kind": "unittest_result",
+      "inner_source_start_inventory_files": 384,
+      "suite_sha256": "e541b6d8889582236f49d26e550494746fb699a0996ba3ccfe01da17479c9732"
+    },
+    "opera": {
+      "status": "PASS",
+      "counts": {
+        "tests_run": 53,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "evidence_run": "opera",
+      "wall_seconds": 510.721,
+      "whole_source_guarded_files": 599,
+      "whole_source_before_after_unchanged": true,
+      "result_sha256": "a9342c63efbb8b6031a34574be76e158179589976aec2255e960330cc9b70f54",
+      "result_relative_path": "opera/raw/result.json",
+      "source_manifest_sha256": "55222f4109fa1d4bc56bfc2924b22b0c615800dc0b29f9cb1981842c9c6235c4",
+      "raw_result": {
+        "path": "opera/raw/result.json",
+        "sha256": "a9342c63efbb8b6031a34574be76e158179589976aec2255e960330cc9b70f54",
+        "bytes": 14107
+      },
+      "execution": {
+        "path": "opera/execution.json",
+        "sha256": "c07458410c9c71dfb3b2eddfb753a82fa1638eb9dad1a176fcd033e86faf001f",
+        "bytes": 2807
+      },
+      "source_start": {
+        "path": "opera/whole-tree-start-guard.json",
+        "sha256": "e5e34c1ec11adfe2a6aad7a045cc1eefb36ef98e9c4250d84d93ed104ae1da31",
+        "bytes": 322
+      },
+      "source_end": {
+        "path": "opera/whole-tree-final-guard.json",
+        "sha256": "5581facb61a6e5f4744dff786bbb6b9cc5e61febef35a8cf0a2d1499d5461b5e",
+        "bytes": 322
+      },
+      "kind": "unittest_result",
+      "inner_source_start_inventory_files": 384,
+      "suite_sha256": "e4432a9df9756ad0470183dc1ba7243d512b1282f49345f73ceb36ae43030e3a"
+    },
+    "ui-chromium": {
+      "status": "PASS",
+      "counts": {
+        "tests_run": 4,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "evidence_run": "ui-chromium",
+      "wall_seconds": 26.208,
+      "whole_source_guarded_files": 599,
+      "whole_source_before_after_unchanged": true,
+      "result_sha256": "1e8b69aeb8b8ef34fd3e44d8980bb1b457acf2cc8444c37afdd5ce13754dce52",
+      "result_relative_path": "ui-chromium/raw/result.json",
+      "source_manifest_sha256": "55222f4109fa1d4bc56bfc2924b22b0c615800dc0b29f9cb1981842c9c6235c4",
+      "raw_result": {
+        "path": "ui-chromium/raw/result.json",
+        "sha256": "1e8b69aeb8b8ef34fd3e44d8980bb1b457acf2cc8444c37afdd5ce13754dce52",
+        "bytes": 974
+      },
+      "execution": {
+        "path": "ui-chromium/execution.json",
+        "sha256": "71124f96657363dd0a836fa3ddc009e124932df74d1317f37fee5031d716cf12",
+        "bytes": 2918
+      },
+      "source_start": {
+        "path": "ui-chromium/whole-tree-start-guard.json",
+        "sha256": "0d7000e0bc9011db33b4da765429ecba435a14269f57acef34a35b7c81b81a89",
+        "bytes": 322
+      },
+      "source_end": {
+        "path": "ui-chromium/whole-tree-final-guard.json",
+        "sha256": "3d1067d747a6a5645dc04e99487705e1a1ce840a901d18d1be0e4822dd302686",
+        "bytes": 322
+      },
+      "kind": "unittest_result",
+      "inner_source_start_inventory_files": 384
+    },
+    "ui-opera": {
+      "status": "PASS",
+      "counts": {
+        "tests_run": 4,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "evidence_run": "ui-opera",
+      "wall_seconds": 30.823,
+      "whole_source_guarded_files": 599,
+      "whole_source_before_after_unchanged": true,
+      "result_sha256": "4b29f7e585d30f3509db7caccc1177b7bcf8804accd3e5ce701b2d949282e17d",
+      "result_relative_path": "ui-opera/raw/result.json",
+      "source_manifest_sha256": "55222f4109fa1d4bc56bfc2924b22b0c615800dc0b29f9cb1981842c9c6235c4",
+      "raw_result": {
+        "path": "ui-opera/raw/result.json",
+        "sha256": "4b29f7e585d30f3509db7caccc1177b7bcf8804accd3e5ce701b2d949282e17d",
+        "bytes": 971
+      },
+      "execution": {
+        "path": "ui-opera/execution.json",
+        "sha256": "0a69168c8ab0aa747883fd2502f86f08376a9603832d98d26dbe91f7ff4cedca",
+        "bytes": 2985
+      },
+      "source_start": {
+        "path": "ui-opera/whole-tree-start-guard.json",
+        "sha256": "5a51098b77e14f59c5089465cd6873db8a23186fdebc6917175b3a17e613edf0",
+        "bytes": 322
+      },
+      "source_end": {
+        "path": "ui-opera/whole-tree-final-guard.json",
+        "sha256": "97fc63059cc8e2809ed277f7e3365058419e891f8fd6b714908ccb0c1c766293",
+        "bytes": 322
+      },
+      "kind": "unittest_result",
+      "inner_source_start_inventory_files": 384
+    },
+    "runtime-contexts": {
+      "status": "PASS",
+      "counts": {
+        "tests_run": 80
+      },
+      "evidence_run": "runtime-contexts",
+      "wall_seconds": 311.53,
+      "whole_source_guarded_files": 599,
+      "whole_source_before_after_unchanged": true,
+      "result_sha256": "13f6c6ee5667834b1beb792608ac68a6884bbcf7bde74ada31704f8f6db1e136",
+      "result_relative_path": "runtime-contexts/raw/summary.json",
+      "source_manifest_sha256": "55222f4109fa1d4bc56bfc2924b22b0c615800dc0b29f9cb1981842c9c6235c4",
+      "raw_result": {
+        "path": "runtime-contexts/raw/summary.json",
+        "sha256": "13f6c6ee5667834b1beb792608ac68a6884bbcf7bde74ada31704f8f6db1e136",
+        "bytes": 6879
+      },
+      "execution": {
+        "path": "runtime-contexts/execution.json",
+        "sha256": "b45b75aad8be04a57647ef4cee2cbbac05b090ceaedafa4c61bfd69108ff0b2d",
+        "bytes": 2890
+      },
+      "source_start": {
+        "path": "runtime-contexts/whole-tree-start-guard.json",
+        "sha256": "12c86fc97746db17acbf586988ef79377c18495899820b216ffdec60f98b1422",
+        "bytes": 322
+      },
+      "source_end": {
+        "path": "runtime-contexts/whole-tree-final-guard.json",
+        "sha256": "4cd635b2d85b687d14747e11c738c37605b654ded286cf4a254e785bad1ee550",
+        "bytes": 322
+      },
+      "kind": "runtime_variant_summary",
+      "variants": [
+        {
+          "variant": "ym06_fby",
+          "exit_code": 0,
+          "tests_run": 14,
+          "passed": true,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "variant": "ym06_laas",
+          "exit_code": 0,
+          "tests_run": 14,
+          "passed": true,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "variant": "ym06_fbs_warehouse_groups",
+          "exit_code": 0,
+          "tests_run": 14,
+          "passed": true,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "variant": "ym06_dbs",
+          "exit_code": 0,
+          "tests_run": 14,
+          "passed": true,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "variant": "ym06_express",
+          "exit_code": 0,
+          "tests_run": 14,
+          "passed": true,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "variant": "oz05_fbs",
+          "exit_code": 0,
+          "tests_run": 10,
+          "passed": true,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        }
+      ]
+    },
+    "real-429": {
+      "status": "PASS",
+      "counts": {
+        "tests": 3,
+        "passed": 3,
+        "actual_429": 9,
+        "actual_retries": 9,
+        "recoveries": 9,
+        "early_requests": 0,
+        "other_sellers_completed_during_cooldown": 3
+      },
+      "evidence_run": "real-429",
+      "wall_seconds": 84.755,
+      "whole_source_guarded_files": 599,
+      "whole_source_before_after_unchanged": true,
+      "result_sha256": "480d2d772fb07b1b88ab3bca6c31261d5307775a333aa012bb288b282124c709",
+      "result_relative_path": "real-429/raw/summary.json",
+      "source_manifest_sha256": "55222f4109fa1d4bc56bfc2924b22b0c615800dc0b29f9cb1981842c9c6235c4",
+      "raw_result": {
+        "path": "real-429/raw/summary.json",
+        "sha256": "480d2d772fb07b1b88ab3bca6c31261d5307775a333aa012bb288b282124c709",
+        "bytes": 727
+      },
+      "execution": {
+        "path": "real-429/execution.json",
+        "sha256": "c638db68d80d39cd0837f7482648ffdb93b129986189680c97cce434ace6952f",
+        "bytes": 2808
+      },
+      "source_start": {
+        "path": "real-429/whole-tree-start-guard.json",
+        "sha256": "77b43ab33fff09932210b86703d87bc842f1ead1f69474c92a267ce51765a663",
+        "bytes": 322
+      },
+      "source_end": {
+        "path": "real-429/whole-tree-final-guard.json",
+        "sha256": "5517532044792b87db86bf729130103ba6a3a4802ad0106d558d77f24ea91403",
+        "bytes": 322
+      },
+      "kind": "real_clock_http_429_summary",
+      "inner_source_start_inventory_files": 384
+    }
+  },
+  "browser_case_inventories_identical": true,
+  "browser_engines": [
+    "chromium",
+    "opera"
+  ],
+  "opera_qualification": "Actual installed Opera executable, headed through Xvfb; Chromium is separately executed.",
+  "count_qualification": "Each engine and context is a separate execution of its declared scenarios. Counts are not claims of distinct product scenarios across engines.",
+  "wb06_dom_assertions": {
+    "chromium": {
+      "status": "PASS",
+      "canonical_test_id": "supplemental_dual_browser.SupplementalBrowser.test_wb06_retained_movement_section_preserves_unknown_physical_return_ui_chat",
+      "path": "ui-chromium/raw/test_wb06_retained_movement_section_preserves_unknown_physical_return_ui_chat-proof.json",
+      "sha256": "fa0c91b34e90779bedabe2d6a2b329340c1f33adc4cd65156a40d877b40d3a4f",
+      "bytes": 15801,
+      "assertions": {
+        "retained_movement_visible_after_empty_refresh": true,
+        "unit_history_link_label_visible": true,
+        "customer_physical_credit_unknown": true,
+        "sales_net_not_changed_by_movement": true,
+        "same_result_except_wall_clock": true,
+        "section_expanded_in_ui_and_chat": true
+      }
+    },
+    "opera": {
+      "status": "PASS",
+      "canonical_test_id": "supplemental_dual_browser.SupplementalBrowser.test_wb06_retained_movement_section_preserves_unknown_physical_return_ui_chat",
+      "path": "ui-opera/raw/test_wb06_retained_movement_section_preserves_unknown_physical_return_ui_chat-proof.json",
+      "sha256": "fa5f50d5f61ffe0fba28d141531a72bf6d9ae02222f7cdd181aacaebe244f8ac",
+      "bytes": 15797,
+      "assertions": {
+        "retained_movement_visible_after_empty_refresh": true,
+        "unit_history_link_label_visible": true,
+        "customer_physical_credit_unknown": true,
+        "sales_net_not_changed_by_movement": true,
+        "same_result_except_wall_clock": true,
+        "section_expanded_in_ui_and_chat": true
+      }
+    }
+  },
+  "criteria_counts": {
+    "PASS": 8
+  },
+  "user_operation_counts": {
+    "PASS": 17
+  },
+  "prior_functional_attempts": [],
+  "external_ui_helper_correction": null
+}

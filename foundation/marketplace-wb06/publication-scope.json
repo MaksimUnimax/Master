@@ -1,0 +1,454 @@
+{
+  "candidate_sha": "35b4e438fc652b75a179a52d12e047f5e96ef173",
+  "rule": "foundation/README.md: private upstream code and store materials are not public",
+  "authored_files": [
+    "products/harness-platform/acceptance/market_dual_regression.py",
+    "products/harness-platform/acceptance/market_quantity_live.py",
+    "products/harness-platform/acceptance/market_quantity_prepare_copy.py",
+    "products/harness-platform/acceptance/market_quantity_regression.py",
+    "products/harness-platform/acceptance/market_quantity_stress.py",
+    "products/harness-platform/docs/acceptance/marketplace-provider-contracts.json",
+    "products/harness-platform/docs/acceptance/marketplace-provider-contracts.log",
+    "products/harness-platform/docs/integrations/MARKETPLACE_DUAL_CONTROL_V37_RU.md",
+    "products/harness-platform/docs/integrations/MARKETPLACE_V37_DEPLOY_ROLLBACK_RU.md",
+    "products/harness-platform/docs/integrations/MARKET_QUANTITY_PROVIDER_EVIDENCE_RU.md",
+    "products/harness-platform/native/podmasterye-mcp.mjs",
+    "products/harness-platform/native/web/podmasterye-accounting.js",
+    "products/harness-platform/native/web/podmasterye-market-links.js",
+    "products/harness-platform/native/web/podmasterye-market.js",
+    "products/harness-platform/native/web/podmasterye.js",
+    "products/harness-platform/platform_core/market_quantity.py",
+    "products/harness-platform/platform_core/market_quantity_providers.py",
+    "products/harness-platform/platform_core/market_quantity_registry.py",
+    "products/harness-platform/platform_core/market_quantity_runtime.py",
+    "products/harness-platform/platform_core/market_rate_limit.py",
+    "products/harness-platform/platform_core/podmasterye_agent_actions.py",
+    "products/harness-platform/platform_core/podmasterye_agent_forms.py",
+    "products/harness-platform/platform_core/podmasterye_book.py",
+    "products/harness-platform/platform_core/podmasterye_domain.py",
+    "products/harness-platform/platform_core/podmasterye_extra.py",
+    "products/harness-platform/platform_core/podmasterye_market_analytics.py",
+    "products/harness-platform/platform_core/podmasterye_market_links.py",
+    "products/harness-platform/platform_core/podmasterye_market_operations.py",
+    "products/harness-platform/platform_core/podmasterye_matrix.json",
+    "products/harness-platform/platform_core/podmasterye_matrix.py",
+    "products/harness-platform/platform_core/podmasterye_mcp.py",
+    "products/harness-platform/platform_core/podmasterye_quality.py",
+    "products/harness-platform/platform_core/podmasterye_router.py",
+    "products/harness-platform/platform_core/podmasterye_scoped.py",
+    "products/harness-platform/platform_core/podmasterye_seasonal.py",
+    "products/harness-platform/tests/browser/test_podmasterye_accounting_browser.py",
+    "products/harness-platform/tests/browser/test_podmasterye_agent_ui.py",
+    "products/harness-platform/tests/browser/test_podmasterye_guest_calculator_v25_ui.py",
+    "products/harness-platform/tests/browser/test_podmasterye_independent_ui.py",
+    "products/harness-platform/tests/browser/test_podmasterye_layout.py",
+    "products/harness-platform/tests/browser/test_podmasterye_market_ui.py",
+    "products/harness-platform/tests/browser/test_podmasterye_profit_v26_ui.py",
+    "products/harness-platform/tests/browser/test_podmasterye_public_v23_ui.py",
+    "products/harness-platform/tests/browser/test_podmasterye_seasonal_ui.py",
+    "products/harness-platform/tests/browser/test_podmasterye_yandex_market_ui.py",
+    "products/harness-platform/tests/browser/test_podmasterye_yandex_sales_ui.py",
+    "products/harness-platform/tests/fixtures/market_dual.py",
+    "products/harness-platform/tests/fixtures/market_quantity_cases.py",
+    "products/harness-platform/tests/fixtures/market_quantity_http.py",
+    "products/harness-platform/tests/market-dual-gateway.mjs",
+    "products/harness-platform/tests/podmasterye_gateway.mjs",
+    "products/harness-platform/tests/test_market_dual_browser.py",
+    "products/harness-platform/tests/test_market_dual_contract.py",
+    "products/harness-platform/tests/test_market_dual_native.py",
+    "products/harness-platform/tests/test_market_quantity_collection_scopes.py",
+    "products/harness-platform/tests/test_market_quantity_domain_boundaries.py",
+    "products/harness-platform/tests/test_market_quantity_enumeration_observer.py",
+    "products/harness-platform/tests/test_market_quantity_history.py",
+    "products/harness-platform/tests/test_market_quantity_history_completion.py",
+    "products/harness-platform/tests/test_market_quantity_identity_quota.py",
+    "products/harness-platform/tests/test_market_quantity_intervals.py",
+    "products/harness-platform/tests/test_market_quantity_maturity_windows.py",
+    "products/harness-platform/tests/test_market_quantity_providers.py",
+    "products/harness-platform/tests/test_market_quantity_registry.py",
+    "products/harness-platform/tests/test_market_quantity_runtime.py",
+    "products/harness-platform/tests/test_market_quantity_wb06_observer.py",
+    "products/harness-platform/tests/test_market_quantity_wb_movements.py",
+    "products/harness-platform/tests/test_market_quantity_wb_returns.py",
+    "products/harness-platform/tests/test_podmasterye_accounting.py",
+    "products/harness-platform/tests/test_podmasterye_agent_first.py",
+    "products/harness-platform/tests/test_podmasterye_market_analytics.py",
+    "products/harness-platform/tests/test_podmasterye_market_links.py",
+    "products/harness-platform/tests/test_podmasterye_market_planning.py",
+    "products/harness-platform/tests/test_podmasterye_quality.py",
+    "products/harness-platform/tests/test_podmasterye_seasonal.py",
+    "products/harness-platform/tests/test_podmasterye_yandex_market.py",
+    "products/harness-platform/tests/test_podmasterye_yandex_sales.py",
+    "release-manifest.json"
+  ],
+  "private_core_files_omitted": [
+    "products/harness-platform/platform_core/chat_api.py",
+    "products/harness-platform/platform_core/market_collect.py",
+    "products/harness-platform/platform_core/market_data.py",
+    "products/harness-platform/platform_core/web_ui.py",
+    "products/harness-platform/platform_core/workshop_write_permissions.py",
+    "products/harness-platform/tests/test_browser_session.py"
+  ],
+  "core_delta": "core-hooks.patch",
+  "full_tree": "owner-only ZIP and Git bundle",
+  "actual_store_quantities_public": false,
+  "credentials_or_databases_included": false,
+  "branch": "marketplace-wb06-v40-batch-r1-20261130",
+  "authored_file_count": 78,
+  "private_core_file_count": 6,
+  "full_source_file_count": 599,
+  "unchanged_private_base_files_required": 515,
+  "scope_base_sha": "db0d660f132ae3b7d3db7620fd4b1110fc75022f",
+  "added_authorized_quantity_test_files": [
+    "products/harness-platform/tests/test_market_quantity_collection_scopes.py",
+    "products/harness-platform/tests/test_market_quantity_enumeration_observer.py",
+    "products/harness-platform/tests/test_market_quantity_wb06_observer.py",
+    "products/harness-platform/tests/test_market_quantity_wb_movements.py",
+    "products/harness-platform/tests/test_market_quantity_wb_returns.py"
+  ],
+  "changed_paths_from_baseline": [
+    {
+      "status": "M",
+      "path": "RELEASE_COMMIT"
+    },
+    {
+      "status": "M",
+      "path": "products/harness-platform/acceptance/market_quantity_live.py"
+    },
+    {
+      "status": "M",
+      "path": "products/harness-platform/acceptance/market_quantity_stress.py"
+    },
+    {
+      "status": "M",
+      "path": "products/harness-platform/docs/integrations/MARKETPLACE_V37_DEPLOY_ROLLBACK_RU.md"
+    },
+    {
+      "status": "M",
+      "path": "products/harness-platform/docs/integrations/MARKET_QUANTITY_PROVIDER_EVIDENCE_RU.md"
+    },
+    {
+      "status": "M",
+      "path": "products/harness-platform/native/web/podmasterye-market.js"
+    },
+    {
+      "status": "M",
+      "path": "products/harness-platform/native/web/podmasterye-public-calculator.js"
+    },
+    {
+      "status": "M",
+      "path": "products/harness-platform/native/web/podmasterye-public.css"
+    },
+    {
+      "status": "M",
+      "path": "products/harness-platform/native/web/podmasterye-public.js"
+    },
+    {
+      "status": "M",
+      "path": "products/harness-platform/native/web/podmasterye.css"
+    },
+    {
+      "status": "M",
+      "path": "products/harness-platform/platform_core/chat_api.py"
+    },
+    {
+      "status": "M",
+      "path": "products/harness-platform/platform_core/market_quantity.py"
+    },
+    {
+      "status": "M",
+      "path": "products/harness-platform/platform_core/market_quantity_providers.py"
+    },
+    {
+      "status": "M",
+      "path": "products/harness-platform/platform_core/market_quantity_registry.py"
+    },
+    {
+      "status": "M",
+      "path": "products/harness-platform/platform_core/market_quantity_runtime.py"
+    },
+    {
+      "status": "M",
+      "path": "products/harness-platform/platform_core/podmasterye_guest_calculator.py"
+    },
+    {
+      "status": "M",
+      "path": "products/harness-platform/platform_core/podmasterye_guest_calculator_matrix.json"
+    },
+    {
+      "status": "M",
+      "path": "products/harness-platform/platform_core/podmasterye_market_analytics.py"
+    },
+    {
+      "status": "M",
+      "path": "products/harness-platform/platform_core/podmasterye_market_operations.py"
+    },
+    {
+      "status": "M",
+      "path": "products/harness-platform/platform_core/podmasterye_public_calculators.py"
+    },
+    {
+      "status": "M",
+      "path": "products/harness-platform/platform_core/podmasterye_public_pages.py"
+    },
+    {
+      "status": "M",
+      "path": "products/harness-platform/platform_core/web_ui.py"
+    },
+    {
+      "status": "A",
+      "path": "products/harness-platform/tests/browser/test_podmasterye_public_nav_v40_ui.py"
+    },
+    {
+      "status": "M",
+      "path": "products/harness-platform/tests/browser/test_podmasterye_sliders_v27_ui.py"
+    },
+    {
+      "status": "M",
+      "path": "products/harness-platform/tests/fixtures/market_quantity_cases.py"
+    },
+    {
+      "status": "M",
+      "path": "products/harness-platform/tests/fixtures/market_quantity_http.py"
+    },
+    {
+      "status": "A",
+      "path": "products/harness-platform/tests/test_market_quantity_collection_scopes.py"
+    },
+    {
+      "status": "A",
+      "path": "products/harness-platform/tests/test_market_quantity_enumeration_observer.py"
+    },
+    {
+      "status": "M",
+      "path": "products/harness-platform/tests/test_market_quantity_history.py"
+    },
+    {
+      "status": "M",
+      "path": "products/harness-platform/tests/test_market_quantity_history_completion.py"
+    },
+    {
+      "status": "M",
+      "path": "products/harness-platform/tests/test_market_quantity_providers.py"
+    },
+    {
+      "status": "M",
+      "path": "products/harness-platform/tests/test_market_quantity_registry.py"
+    },
+    {
+      "status": "M",
+      "path": "products/harness-platform/tests/test_market_quantity_runtime.py"
+    },
+    {
+      "status": "A",
+      "path": "products/harness-platform/tests/test_market_quantity_wb06_observer.py"
+    },
+    {
+      "status": "A",
+      "path": "products/harness-platform/tests/test_market_quantity_wb_movements.py"
+    },
+    {
+      "status": "A",
+      "path": "products/harness-platform/tests/test_market_quantity_wb_returns.py"
+    },
+    {
+      "status": "M",
+      "path": "products/harness-platform/tests/test_podmasterye_guest_calculator_v25.py"
+    }
+  ],
+  "all_changed_paths_allowlisted": true,
+  "final_acceptance": "BLOCKED",
+  "production_base_sha": "2c24e458eb0529318493caef23cef96c7d37e032",
+  "current_production_sha": "2c24e458eb0529318493caef23cef96c7d37e032",
+  "source_base_paths": 515,
+  "marketplace_authored_changes": [
+    {
+      "status": "M",
+      "path": "products/harness-platform/acceptance/market_quantity_live.py"
+    },
+    {
+      "status": "M",
+      "path": "products/harness-platform/acceptance/market_quantity_stress.py"
+    },
+    {
+      "status": "M",
+      "path": "products/harness-platform/docs/integrations/MARKETPLACE_V37_DEPLOY_ROLLBACK_RU.md"
+    },
+    {
+      "status": "M",
+      "path": "products/harness-platform/docs/integrations/MARKET_QUANTITY_PROVIDER_EVIDENCE_RU.md"
+    },
+    {
+      "status": "M",
+      "path": "products/harness-platform/native/web/podmasterye-market.js"
+    },
+    {
+      "status": "M",
+      "path": "products/harness-platform/platform_core/market_quantity.py"
+    },
+    {
+      "status": "M",
+      "path": "products/harness-platform/platform_core/market_quantity_providers.py"
+    },
+    {
+      "status": "M",
+      "path": "products/harness-platform/platform_core/market_quantity_registry.py"
+    },
+    {
+      "status": "M",
+      "path": "products/harness-platform/platform_core/market_quantity_runtime.py"
+    },
+    {
+      "status": "M",
+      "path": "products/harness-platform/platform_core/podmasterye_market_analytics.py"
+    },
+    {
+      "status": "M",
+      "path": "products/harness-platform/platform_core/podmasterye_market_operations.py"
+    },
+    {
+      "status": "M",
+      "path": "products/harness-platform/tests/fixtures/market_quantity_cases.py"
+    },
+    {
+      "status": "M",
+      "path": "products/harness-platform/tests/fixtures/market_quantity_http.py"
+    },
+    {
+      "status": "A",
+      "path": "products/harness-platform/tests/test_market_quantity_collection_scopes.py"
+    },
+    {
+      "status": "A",
+      "path": "products/harness-platform/tests/test_market_quantity_enumeration_observer.py"
+    },
+    {
+      "status": "M",
+      "path": "products/harness-platform/tests/test_market_quantity_history.py"
+    },
+    {
+      "status": "M",
+      "path": "products/harness-platform/tests/test_market_quantity_history_completion.py"
+    },
+    {
+      "status": "M",
+      "path": "products/harness-platform/tests/test_market_quantity_providers.py"
+    },
+    {
+      "status": "M",
+      "path": "products/harness-platform/tests/test_market_quantity_registry.py"
+    },
+    {
+      "status": "A",
+      "path": "products/harness-platform/tests/test_market_quantity_wb06_observer.py"
+    },
+    {
+      "status": "A",
+      "path": "products/harness-platform/tests/test_market_quantity_wb_movements.py"
+    },
+    {
+      "status": "A",
+      "path": "products/harness-platform/tests/test_market_quantity_wb_returns.py"
+    }
+  ],
+  "upstream_v40_integration_paths": [
+    "RELEASE_COMMIT",
+    "products/harness-platform/native/web/podmasterye-public-calculator.js",
+    "products/harness-platform/native/web/podmasterye-public.css",
+    "products/harness-platform/native/web/podmasterye-public.js",
+    "products/harness-platform/native/web/podmasterye.css",
+    "products/harness-platform/platform_core/chat_api.py",
+    "products/harness-platform/platform_core/podmasterye_guest_calculator.py",
+    "products/harness-platform/platform_core/podmasterye_guest_calculator_matrix.json",
+    "products/harness-platform/platform_core/podmasterye_public_calculators.py",
+    "products/harness-platform/platform_core/podmasterye_public_pages.py",
+    "products/harness-platform/platform_core/web_ui.py",
+    "products/harness-platform/tests/browser/test_podmasterye_public_nav_v40_ui.py",
+    "products/harness-platform/tests/browser/test_podmasterye_sliders_v27_ui.py",
+    "products/harness-platform/tests/test_podmasterye_guest_calculator_v25.py"
+  ],
+  "v40_official_changed_paths": [
+    "products/harness-platform/native/web/podmasterye-public-calculator.js",
+    "products/harness-platform/native/web/podmasterye-public.css",
+    "products/harness-platform/native/web/podmasterye-public.js",
+    "products/harness-platform/native/web/podmasterye.css",
+    "products/harness-platform/platform_core/chat_api.py",
+    "products/harness-platform/platform_core/podmasterye_guest_calculator.py",
+    "products/harness-platform/platform_core/podmasterye_guest_calculator_matrix.json",
+    "products/harness-platform/platform_core/podmasterye_public_calculators.py",
+    "products/harness-platform/platform_core/podmasterye_public_pages.py",
+    "products/harness-platform/platform_core/web_ui.py",
+    "products/harness-platform/tests/browser/test_podmasterye_guest_calculator_v25_ui.py",
+    "products/harness-platform/tests/browser/test_podmasterye_profit_v26_ui.py",
+    "products/harness-platform/tests/browser/test_podmasterye_public_nav_v40_ui.py",
+    "products/harness-platform/tests/browser/test_podmasterye_sliders_v27_ui.py",
+    "products/harness-platform/tests/test_podmasterye_guest_calculator_v25.py"
+  ],
+  "marketplace_implementation_paths_unchanged": 21,
+  "source_base_binding": {
+    "production_sha": "2c24e458eb0529318493caef23cef96c7d37e032",
+    "source_snapshot_sha256": "6f4632bc257fcdcdd92a149c17eeb397b94b5fd824bb0db5e6945f6391268f39",
+    "source_snapshot_summary_sha256": "548264c29386d6e9629afc79db013a4e8fd89efab39ae2e718f21274d2b26ffe",
+    "official_v40_manifest_sha256": "2ab8df5d9bc6708f55cbc60cffc270bb1b6dc63bd7b4e8925a84172298c00662",
+    "official_v40_changed_files": 15,
+    "source_snapshot_copied_files": 556
+  },
+  "change_scope_qualification": "Of the original22 marketplace implementation paths,21 remain byte-identical to b561; the authored operations dispatcher adds the reviewed bounded admission/refactor. The runtime test is the other changed authored file. Existing business functions, registry/schema declarations, the six private hooks, IdentityStore and v40 integration remain as checked in the reconstruction proof.",
+  "hooks_added_deleted_lines_unchanged": true,
+  "hooks_patch_sha256": "5fe45e3d889b18a5a87fb030ee8f3835edf3feb7ab374bcef21a667272062f52",
+  "development_prototype": false,
+  "prior_candidate_sha": "b561a2af8cd0d3b970dbe9d94d516a051801f859",
+  "reviewed_prototype_changes": [
+    {
+      "status": "M",
+      "path": "products/harness-platform/platform_core/podmasterye_market_operations.py"
+    },
+    {
+      "status": "M",
+      "path": "products/harness-platform/tests/test_market_quantity_runtime.py"
+    }
+  ],
+  "reviewed_prototype_file_sha256": {
+    "products/harness-platform/platform_core/podmasterye_market_operations.py": "e145ed867a7035a0bd720e74c559122cd32f17c4de21986093df6d8c79553f88",
+    "products/harness-platform/tests/test_market_quantity_runtime.py": "8594c28949f7a80cb106d755ca051f1e96d7b8c8b33daddb3e22722a67c55d25"
+  },
+  "marketplace_implementation_path_count": 22,
+  "marketplace_implementation_changed_paths": [
+    "products/harness-platform/platform_core/podmasterye_market_operations.py"
+  ],
+  "business_ast_preservation": {
+    "existing_functions_ast_unchanged": [
+      "_arguments",
+      "_entry",
+      "_execute",
+      "_export_arguments",
+      "_mapping_revision",
+      "_output",
+      "commit_mapping",
+      "connection_card",
+      "declarations",
+      "execute",
+      "export_archive",
+      "export_report",
+      "model_projection",
+      "prepare_mapping",
+      "routes",
+      "schema",
+      "summary",
+      "validate_registry"
+    ],
+    "existing_functions_ast_changed": [
+      "read_or_execute"
+    ],
+    "new_shared_authorization_helper": "_authorized_execute",
+    "registry_schema_and_other_module_declarations_ast_unchanged": true,
+    "qualification": "This checks unchanged ASTs and the exact reviewed file hash. The changed admission/refactor is covered by its separate code review and focused tests; AST comparison is not a new functional test."
+  },
+  "six_private_diffs_byte_identical": true,
+  "prepared_as_development_prototype": true,
+  "development_execution_credit": 0,
+  "fresh_synthetic_acceptance": "PASS",
+  "public_delivery_branch": "delivery/marketplace-wb06-20261130",
+  "public_delivery_prefix": "foundation/marketplace-wb06",
+  "publication_receipt_location": "Separate owner package: evidence/packaging/GITHUB_PUBLICATION.json"
+}

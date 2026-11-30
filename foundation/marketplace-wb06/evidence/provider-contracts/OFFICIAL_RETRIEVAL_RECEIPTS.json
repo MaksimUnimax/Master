@@ -1,0 +1,418 @@
+{
+  "receipts": [
+    {
+      "full_response_body_distribution": "sourcecache_not_in_package",
+      "original_receipt_bytes": 732,
+      "original_receipt_cache_path": "provider-contract-evidence-20261130/ozon-swagger-cookie-session.receipt.json",
+      "original_receipt_distribution": "sourcecache_not_in_package",
+      "original_receipt_sha256": "ca77e75a4d1f9ef90634c0bad6594bcf6fcdc30568c7e40f282a6c75e52084e4",
+      "projection": {
+        "authenticated": false,
+        "bytes": 4399284,
+        "challenge_execution": false,
+        "content_type": "application/json",
+        "contract_json": true,
+        "final_url": "https://docs.ozon.ru/api/seller/swagger.json?__rr=1",
+        "provider_api_called": false,
+        "retrieved_at": "2026-11-30T03:15:37.573797+00:00",
+        "sha256": "d9889263701e7d8a2d3f66b7626963325af5ced58d5572005f387d5ad0846e31",
+        "status": 200,
+        "url": "https://docs.ozon.ru/api/seller/swagger.json"
+      },
+      "projection_qualification": "Metadata whitelist; original receipt and full source are identified by their exact byte hashes. Cookies and unrelated headers are omitted."
+    },
+    {
+      "full_response_body_distribution": "sourcecache_not_in_package",
+      "original_receipt_bytes": 601,
+      "original_receipt_cache_path": "provider-contract-evidence-20261130/ym-generateGoodsRealizationReport-current.receipt.json",
+      "original_receipt_distribution": "sourcecache_not_in_package",
+      "original_receipt_sha256": "46a754567736715a9dea83c6b43a9710fea74259a1b66416bb3b134dbf090c47",
+      "projection": {
+        "authenticated": false,
+        "bytes": 795218,
+        "content_type": "text/html;charset=utf-8",
+        "etag": null,
+        "final_url": "https://yandex.ru/dev/market/partner-api/doc/ru/reference/reports/generateGoodsRealizationReport",
+        "last_modified": null,
+        "provider_api_called": false,
+        "retrieved_at": "2026-11-30T03:11:57.839100+00:00",
+        "sha256": "07490a7bafd762f565110df0f4f869259a514dd6cb8863b31fbbc03ad5754b05",
+        "status": 200,
+        "url": "https://yandex.ru/dev/market/partner-api/doc/ru/reference/reports/generateGoodsRealizationReport"
+      },
+      "projection_qualification": "Metadata whitelist; original receipt and full source are identified by their exact byte hashes. Cookies and unrelated headers are omitted."
+    },
+    {
+      "full_response_body_distribution": "sourcecache_not_in_package",
+      "original_receipt_bytes": 566,
+      "original_receipt_cache_path": "provider-contract-evidence-20261130/ym-generateStocksOnWarehousesReport-current.receipt.json",
+      "original_receipt_distribution": "sourcecache_not_in_package",
+      "original_receipt_sha256": "c1a77a63e929ea8c52e894c6d19c26263e4118049ea3c62234472fc1f67d0ffa",
+      "projection": {
+        "authenticated": false,
+        "bytes": 581741,
+        "content_type": "text/html;charset=utf-8",
+        "final_url": "https://yandex.ru/dev/market/partner-api/doc/ru/reference/reports/generateStocksOnWarehousesReport",
+        "provider_api_called": false,
+        "retrieved_at": "2026-11-30T03:21:15.597796+00:00",
+        "sha256": "66a2801b8398aceb5b44999391bace97e692fea2ac2603abe4ac165535e7e5e3",
+        "status": 200,
+        "url": "https://yandex.ru/dev/market/partner-api/doc/ru/reference/reports/generateStocksOnWarehousesReport"
+      },
+      "projection_qualification": "Metadata whitelist; original receipt and full source are identified by their exact byte hashes. Cookies and unrelated headers are omitted."
+    },
+    {
+      "full_response_body_distribution": "sourcecache_not_in_package",
+      "original_receipt_bytes": 530,
+      "original_receipt_cache_path": "provider-contract-evidence-20261130/ym-generateStocksReport-current.receipt.json",
+      "original_receipt_distribution": "sourcecache_not_in_package",
+      "original_receipt_sha256": "782514b9cf0d4bed45d230b095d42f056046752e51fb5150640099f99ce19883",
+      "projection": {
+        "authenticated": false,
+        "bytes": 508777,
+        "content_type": "text/html;charset=utf-8",
+        "final_url": "https://yandex.ru/dev/market/partner-api/doc/ru/reference/reports/generateStocksReport",
+        "provider_api_called": false,
+        "retrieved_at": "2026-11-30T03:21:15.547088+00:00",
+        "sha256": "1dbfdcff8051edc793ea90aa6e8d437c72606e0e67ced7d513b57700bbfd7cb2",
+        "status": 200,
+        "url": "https://yandex.ru/dev/market/partner-api/doc/ru/reference/reports/generateStocksReport"
+      },
+      "projection_qualification": "Metadata whitelist; original receipt and full source are identified by their exact byte hashes. Cookies and unrelated headers are omitted."
+    },
+    {
+      "full_response_body_distribution": "sourcecache_not_in_package",
+      "original_receipt_bytes": 512,
+      "original_receipt_cache_path": "provider-contract-evidence-20261130/ym-getAuthTokenInfo-current.receipt.json",
+      "original_receipt_distribution": "sourcecache_not_in_package",
+      "original_receipt_sha256": "5cb58a8c723eb0040584074405bb51af9cbb015640de1b8b342da1d114dc209c",
+      "projection": {
+        "authenticated": false,
+        "bytes": 462099,
+        "content_type": "text/html;charset=utf-8",
+        "final_url": "https://yandex.ru/dev/market/partner-api/doc/ru/reference/auth/getAuthTokenInfo",
+        "provider_api_called": false,
+        "retrieved_at": "2026-11-30T03:21:10.400351+00:00",
+        "sha256": "c66d94593b4e55a2fcca36938337c4db89e72d00fde014d4c45fffe44d806854",
+        "status": 200,
+        "url": "https://yandex.ru/dev/market/partner-api/doc/ru/reference/auth/getAuthTokenInfo"
+      },
+      "projection_qualification": "Metadata whitelist; original receipt and full source are identified by their exact byte hashes. Cookies and unrelated headers are omitted."
+    },
+    {
+      "full_response_body_distribution": "sourcecache_not_in_package",
+      "original_receipt_bytes": 561,
+      "original_receipt_cache_path": "provider-contract-evidence-20261130/ym-getBusinessOrders-current.receipt.json",
+      "original_receipt_distribution": "sourcecache_not_in_package",
+      "original_receipt_sha256": "6dbb0d3d174164136d3d19c45823f999cf5b60aa8927030726fdd6b106133d10",
+      "projection": {
+        "authenticated": false,
+        "bytes": 2244810,
+        "content_type": "text/html;charset=utf-8",
+        "etag": null,
+        "final_url": "https://yandex.ru/dev/market/partner-api/doc/ru/reference/orders/getBusinessOrders",
+        "last_modified": null,
+        "provider_api_called": false,
+        "retrieved_at": "2026-11-30T03:11:57.838657+00:00",
+        "sha256": "8db7b667040d1c2080a3cd63cf00eca205261ce526585f6aa8585cfefa58f121",
+        "status": 200,
+        "url": "https://yandex.ru/dev/market/partner-api/doc/ru/reference/orders/getBusinessOrders"
+      },
+      "projection_qualification": "Metadata whitelist; original receipt and full source are identified by their exact byte hashes. Cookies and unrelated headers are omitted."
+    },
+    {
+      "full_response_body_distribution": "sourcecache_not_in_package",
+      "original_receipt_bytes": 533,
+      "original_receipt_cache_path": "provider-contract-evidence-20261130/ym-getBusinessSettings-current.receipt.json",
+      "original_receipt_distribution": "sourcecache_not_in_package",
+      "original_receipt_sha256": "fa1aa3d784abed7d094d35a8140eb0ad7ce05f5ddacd98ba740f1de105cd752f",
+      "projection": {
+        "authenticated": false,
+        "bytes": 577202,
+        "content_type": "text/html;charset=utf-8",
+        "final_url": "https://yandex.ru/dev/market/partner-api/doc/ru/reference/businesses/getBusinessSettings",
+        "provider_api_called": false,
+        "retrieved_at": "2026-11-30T03:15:05.772882+00:00",
+        "sha256": "edc649bd066db5d6438c19b2fe22ece2785d42f1059dbc58d710dc0beb34787e",
+        "status": 200,
+        "url": "https://yandex.ru/dev/market/partner-api/doc/ru/reference/businesses/getBusinessSettings"
+      },
+      "projection_qualification": "Metadata whitelist; original receipt and full source are identified by their exact byte hashes. Cookies and unrelated headers are omitted."
+    },
+    {
+      "full_response_body_distribution": "sourcecache_not_in_package",
+      "original_receipt_bytes": 510,
+      "original_receipt_cache_path": "provider-contract-evidence-20261130/ym-getCampaigns-current.receipt.json",
+      "original_receipt_distribution": "sourcecache_not_in_package",
+      "original_receipt_sha256": "4f32b2edec3e63375dea24a227f5e87ef01a460ec3912245d7d2b6879430a53e",
+      "projection": {
+        "authenticated": false,
+        "bytes": 559715,
+        "content_type": "text/html;charset=utf-8",
+        "final_url": "https://yandex.ru/dev/market/partner-api/doc/ru/reference/campaigns/getCampaigns",
+        "provider_api_called": false,
+        "retrieved_at": "2026-11-30T03:15:05.772465+00:00",
+        "sha256": "889d656ff7e94501a8d17d719782034acba5850ffdefa5af26d54025092aa668",
+        "status": 200,
+        "url": "https://yandex.ru/dev/market/partner-api/doc/ru/reference/campaigns/getCampaigns"
+      },
+      "projection_qualification": "Metadata whitelist; original receipt and full source are identified by their exact byte hashes. Cookies and unrelated headers are omitted."
+    },
+    {
+      "full_response_body_distribution": "sourcecache_not_in_package",
+      "original_receipt_bytes": 551,
+      "original_receipt_cache_path": "provider-contract-evidence-20261130/ym-getOfferMappings-current.receipt.json",
+      "original_receipt_distribution": "sourcecache_not_in_package",
+      "original_receipt_sha256": "236cda47b16ea4d7af806cff6a13f30de229ddca7a697f927944aca2dd76a019",
+      "projection": {
+        "authenticated": false,
+        "bytes": 1836430,
+        "content_type": "text/html;charset=utf-8",
+        "final_url": "https://yandex.ru/dev/market/partner-api/doc/ru/reference/business-offer-mappings/getOfferMappings",
+        "provider_api_called": false,
+        "retrieved_at": "2026-11-30T03:21:10.401074+00:00",
+        "sha256": "65b0664520ae2d8ccf56fbb82fb9b991f5fb73544ba3853810c9d6981da1006b",
+        "status": 200,
+        "url": "https://yandex.ru/dev/market/partner-api/doc/ru/reference/business-offer-mappings/getOfferMappings"
+      },
+      "projection_qualification": "Metadata whitelist; original receipt and full source are identified by their exact byte hashes. Cookies and unrelated headers are omitted."
+    },
+    {
+      "full_response_body_distribution": "sourcecache_not_in_package",
+      "original_receipt_bytes": 530,
+      "original_receipt_cache_path": "provider-contract-evidence-20261130/ym-getPagedWarehouses-current.receipt.json",
+      "original_receipt_distribution": "sourcecache_not_in_package",
+      "original_receipt_sha256": "4636f63ec87a643b8fc2d29b9d685503e5edc995f62dfb33fcbcb607f0eb0677",
+      "projection": {
+        "authenticated": false,
+        "bytes": 680765,
+        "content_type": "text/html;charset=utf-8",
+        "final_url": "https://yandex.ru/dev/market/partner-api/doc/ru/reference/warehouses/getPagedWarehouses",
+        "provider_api_called": false,
+        "retrieved_at": "2026-11-30T03:21:10.401929+00:00",
+        "sha256": "699f5bef2234af1deb77f7df1542133ee0746e5b85e5542038d27f64bc0c357d",
+        "status": 200,
+        "url": "https://yandex.ru/dev/market/partner-api/doc/ru/reference/warehouses/getPagedWarehouses"
+      },
+      "projection_qualification": "Metadata whitelist; original receipt and full source are identified by their exact byte hashes. Cookies and unrelated headers are omitted."
+    },
+    {
+      "full_response_body_distribution": "sourcecache_not_in_package",
+      "original_receipt_bytes": 536,
+      "original_receipt_cache_path": "provider-contract-evidence-20261130/ym-getPartnerWarehouses-current.receipt.json",
+      "original_receipt_distribution": "sourcecache_not_in_package",
+      "original_receipt_sha256": "6c53c13aa7ee7cce05a5641ad903a6659520723a73cec9c4292e9a24d416abe5",
+      "projection": {
+        "authenticated": false,
+        "bytes": 648647,
+        "content_type": "text/html;charset=utf-8",
+        "final_url": "https://yandex.ru/dev/market/partner-api/doc/ru/reference/warehouses/getPartnerWarehouses",
+        "provider_api_called": false,
+        "retrieved_at": "2026-11-30T03:21:10.401509+00:00",
+        "sha256": "a1ae38ac3697d2d3593be0951b438b7ddb82b94b0e7cca3817ed4e2f58893e83",
+        "status": 200,
+        "url": "https://yandex.ru/dev/market/partner-api/doc/ru/reference/warehouses/getPartnerWarehouses"
+      },
+      "projection_qualification": "Metadata whitelist; original receipt and full source are identified by their exact byte hashes. Cookies and unrelated headers are omitted."
+    },
+    {
+      "full_response_body_distribution": "sourcecache_not_in_package",
+      "original_receipt_bytes": 509,
+      "original_receipt_cache_path": "provider-contract-evidence-20261130/ym-getReportInfo-current.receipt.json",
+      "original_receipt_distribution": "sourcecache_not_in_package",
+      "original_receipt_sha256": "968cafd1d4d634f281e202a53fbf7e7c1bbafb9e3553b43cd54e30dc09b23665",
+      "projection": {
+        "authenticated": false,
+        "bytes": 488751,
+        "content_type": "text/html;charset=utf-8",
+        "final_url": "https://yandex.ru/dev/market/partner-api/doc/ru/reference/reports/getReportInfo",
+        "provider_api_called": false,
+        "retrieved_at": "2026-11-30T03:21:15.731392+00:00",
+        "sha256": "0d2bb1111727e2620afb47ee2e7fe61196eb225024abac53867d0db20ea4c265",
+        "status": 200,
+        "url": "https://yandex.ru/dev/market/partner-api/doc/ru/reference/reports/getReportInfo"
+      },
+      "projection_qualification": "Metadata whitelist; original receipt and full source are identified by their exact byte hashes. Cookies and unrelated headers are omitted."
+    },
+    {
+      "full_response_body_distribution": "sourcecache_not_in_package",
+      "original_receipt_bytes": 542,
+      "original_receipt_cache_path": "provider-contract-evidence-20261130/ym-getReturns-current.receipt.json",
+      "original_receipt_distribution": "sourcecache_not_in_package",
+      "original_receipt_sha256": "e37a1c00990ee04ff4d60acd3631d2661b59c67225480a7b87dd3dd3e228bb5c",
+      "projection": {
+        "authenticated": false,
+        "bytes": 1139521,
+        "content_type": "text/html;charset=utf-8",
+        "etag": null,
+        "final_url": "https://yandex.ru/dev/market/partner-api/doc/ru/reference/returns/getReturns",
+        "last_modified": null,
+        "provider_api_called": false,
+        "retrieved_at": "2026-11-30T03:11:57.838178+00:00",
+        "sha256": "54aad65b2c9b0a15b5fc775053ff54d3bcc969183792f74b047fd1d8e2d118a7",
+        "status": 200,
+        "url": "https://yandex.ru/dev/market/partner-api/doc/ru/reference/returns/getReturns"
+      },
+      "projection_qualification": "Metadata whitelist; original receipt and full source are identified by their exact byte hashes. Cookies and unrelated headers are omitted."
+    },
+    {
+      "full_response_body_distribution": "sourcecache_not_in_package",
+      "original_receipt_bytes": 470,
+      "original_receipt_cache_path": "provider-contract-evidence-20261130/ym-limits-current.receipt.json",
+      "original_receipt_distribution": "sourcecache_not_in_package",
+      "original_receipt_sha256": "b69d1181f2d55debaa635c9e7db5217496cef5cc18b087883023f8452372eb89",
+      "projection": {
+        "authenticated": false,
+        "bytes": 218472,
+        "content_type": "text/html;charset=utf-8",
+        "final_url": "https://yandex.ru/dev/market/partner-api/doc/ru/concepts/limits",
+        "provider_api_called": false,
+        "retrieved_at": "2026-11-30T03:15:05.772023+00:00",
+        "sha256": "3accaca7002c2460dcdceec27af556f61409bebb0694902e3b32b698c72b9767",
+        "status": 200,
+        "url": "https://yandex.ru/dev/market/partner-api/doc/ru/concepts/limits"
+      },
+      "projection_qualification": "Metadata whitelist; original receipt and full source are identified by their exact byte hashes. Cookies and unrelated headers are omitted."
+    },
+    {
+      "full_response_body_distribution": "sourcecache_not_in_package",
+      "original_receipt_bytes": 482,
+      "original_receipt_cache_path": "provider-contract-evidence-20261130/ym-pagination-current.receipt.json",
+      "original_receipt_distribution": "sourcecache_not_in_package",
+      "original_receipt_sha256": "99b060aebcfc2506ea02d2eba84834a6907071ff82796ecf2a11bbf9c777418b",
+      "projection": {
+        "authenticated": false,
+        "bytes": 194197,
+        "content_type": "text/html;charset=utf-8",
+        "final_url": "https://yandex.ru/dev/market/partner-api/doc/ru/concepts/pagination",
+        "provider_api_called": false,
+        "retrieved_at": "2026-11-30T03:15:05.771324+00:00",
+        "sha256": "5d68d0a4cb54a8fd530199e068c6e8fdd56cad61e1359213893d2033cfcb634e",
+        "status": 200,
+        "url": "https://yandex.ru/dev/market/partner-api/doc/ru/concepts/pagination"
+      },
+      "projection_qualification": "Metadata whitelist; original receipt and full source are identified by their exact byte hashes. Cookies and unrelated headers are omitted."
+    },
+    {
+      "full_response_body_distribution": "sourcecache_not_in_package",
+      "original_receipt_bytes": 1340,
+      "original_receipt_cache_path": "wb06-evidence/01-general.en.20261130.yaml.receipt.json",
+      "original_receipt_distribution": "sourcecache_not_in_package",
+      "original_receipt_sha256": "58ef317362eba1a1462fa8119bc956cc3d42b1db0b05ee31d17f703718239113",
+      "projection": {
+        "api_credentials_used": false,
+        "bytes": 104974,
+        "fetched_at": "2026-11-30T03:01:23.191194+00:00",
+        "marketplace_api_called": false,
+        "selected_http_headers": {
+          "content-type": "text/yaml; charset=utf-8",
+          "date": "Mon, 30 Nov 2026 03:01:22 GMT"
+        },
+        "sha256": "ce780f658bba2438e05a0bf98dc6fb57c9a1f62ae7f320239cb8239d377bbf3d",
+        "status": 200,
+        "url": "https://dev.wildberries.ru/api/swagger/yaml/en/01-general.yaml"
+      },
+      "projection_qualification": "Metadata whitelist; original receipt and full source are identified by their exact byte hashes. Cookies and unrelated headers are omitted."
+    },
+    {
+      "full_response_body_distribution": "sourcecache_not_in_package",
+      "original_receipt_bytes": 422,
+      "original_receipt_cache_path": "wb06-evidence/02-items.en.20261130.receipt.json",
+      "original_receipt_distribution": "sourcecache_not_in_package",
+      "original_receipt_sha256": "bbbab14d67b1aee058e65736b176758d3cf78109f7e2b15a7caa675da9014593",
+      "projection": {
+        "authenticated": false,
+        "bytes": 397540,
+        "final_url": "https://dev.wildberries.ru/api/swagger/yaml/en/02-items.yaml",
+        "provider_api_called": false,
+        "retrieved_at": "2026-11-30T03:22:48.258768+00:00",
+        "sha256": "9fc743e41898af67d5891d5ba94cb851ac113e3a8486631b1f0f0f7437033ad6",
+        "status": 200,
+        "url": "https://dev.wildberries.ru/api/swagger/yaml/en/02-items.yaml"
+      },
+      "projection_qualification": "Metadata whitelist; original receipt and full source are identified by their exact byte hashes. Cookies and unrelated headers are omitted."
+    },
+    {
+      "full_response_body_distribution": "sourcecache_not_in_package",
+      "original_receipt_bytes": 434,
+      "original_receipt_cache_path": "wb06-evidence/11-analytics.en.20261130.receipt.json",
+      "original_receipt_distribution": "sourcecache_not_in_package",
+      "original_receipt_sha256": "47702a803c52b7062247cfc15cea4446b58b6dcdc899d6e4c403af9475e25e3b",
+      "projection": {
+        "authenticated": false,
+        "bytes": 249691,
+        "final_url": "https://dev.wildberries.ru/api/swagger/yaml/en/11-analytics.yaml",
+        "provider_api_called": false,
+        "retrieved_at": "2026-11-30T03:21:57.098715+00:00",
+        "sha256": "3dc73c7179e7aa64ca604346f9d4921780e069253f12b2235ec223a6e15e8d5d",
+        "status": 200,
+        "url": "https://dev.wildberries.ru/api/swagger/yaml/en/11-analytics.yaml"
+      },
+      "projection_qualification": "Metadata whitelist; original receipt and full source are identified by their exact byte hashes. Cookies and unrelated headers are omitted."
+    },
+    {
+      "full_response_body_distribution": "sourcecache_not_in_package",
+      "original_receipt_bytes": 1340,
+      "original_receipt_cache_path": "wb06-evidence/12-reports.en.receipt.json",
+      "original_receipt_distribution": "sourcecache_not_in_package",
+      "original_receipt_sha256": "2fd9248b713ad2e64c23621e024ea4a73e10c2c5bc92f71523dc6e34820b9300",
+      "projection": {
+        "api_credentials_used": false,
+        "bytes": 140312,
+        "fetched_at": "2026-11-30T03:00:19.041293+00:00",
+        "marketplace_api_called": false,
+        "selected_http_headers": {
+          "content-type": "text/yaml; charset=utf-8",
+          "date": "Mon, 30 Nov 2026 03:00:18 GMT"
+        },
+        "sha256": "5576a20b4c3cfb3e90e28b0d8754e3f3305f447a848771f43d7e6163333a9872",
+        "status": 200,
+        "url": "https://dev.wildberries.ru/api/swagger/yaml/en/12-reports.yaml"
+      },
+      "projection_qualification": "Metadata whitelist; original receipt and full source are identified by their exact byte hashes. Cookies and unrelated headers are omitted."
+    },
+    {
+      "full_response_body_distribution": "sourcecache_not_in_package",
+      "original_receipt_bytes": 1340,
+      "original_receipt_cache_path": "wb06-evidence/12-reports.ru.20261130.yaml.receipt.json",
+      "original_receipt_distribution": "sourcecache_not_in_package",
+      "original_receipt_sha256": "063c702828ced9ab3da1ae1d1f811673ad30d797a9c44a846f0787d0c5a4bd55",
+      "projection": {
+        "api_credentials_used": false,
+        "bytes": 169030,
+        "fetched_at": "2026-11-30T03:01:23.191356+00:00",
+        "marketplace_api_called": false,
+        "selected_http_headers": {
+          "content-type": "text/yaml; charset=utf-8",
+          "date": "Mon, 30 Nov 2026 03:01:22 GMT"
+        },
+        "sha256": "dfec2af2707814028c722f73d4cfb0145dbe80aa334bb1d8a49aae213b242b77",
+        "status": 200,
+        "url": "https://dev.wildberries.ru/api/swagger/yaml/ru/12-reports.yaml"
+      },
+      "projection_qualification": "Metadata whitelist; original receipt and full source are identified by their exact byte hashes. Cookies and unrelated headers are omitted."
+    },
+    {
+      "full_response_body_distribution": "sourcecache_not_in_package",
+      "original_receipt_bytes": 1340,
+      "original_receipt_cache_path": "wb06-evidence/13-finances.en.20261130.yaml.receipt.json",
+      "original_receipt_distribution": "sourcecache_not_in_package",
+      "original_receipt_sha256": "756d13135b7d02a1e48fb21f0129158ed32cceb89d6e30ad1f8b0f74ef616d10",
+      "projection": {
+        "api_credentials_used": false,
+        "bytes": 80970,
+        "fetched_at": "2026-11-30T03:01:22.994102+00:00",
+        "marketplace_api_called": false,
+        "selected_http_headers": {
+          "content-type": "text/yaml; charset=utf-8",
+          "date": "Mon, 30 Nov 2026 03:01:22 GMT"
+        },
+        "sha256": "33030d3af496b73100f000de835554784a24e32abab462078263a74d15ab14df",
+        "status": 200,
+        "url": "https://dev.wildberries.ru/api/swagger/yaml/en/13-finances.yaml"
+      },
+      "projection_qualification": "Metadata whitelist; original receipt and full source are identified by their exact byte hashes. Cookies and unrelated headers are omitted."
+    }
+  ],
+  "schema": "curated-official-retrieval-receipts/v1"
+}

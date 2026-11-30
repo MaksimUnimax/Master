@@ -1,0 +1,2323 @@
+{
+  "acceptance_effect": {
+    "MP-T03": "Freshcurrent schemas/quotas/accessoptions substantially resolve documentarygaps. Explicitundocumentedfields and currentcandidate liveproof remain; no totalPASS asserted.",
+    "MP-T21": "OZ04/YM04 unfilteredterminal strategy can close theirmaxavailablecollections after implementation/live. Other genuine unknownboundary sources remain separatelyqualified.",
+    "MP-T23": "WB06 supports extra provenanceandmovementledger. Positivephysicalbuyerclassification/join stillneedsproof; unknown preserved.",
+    "MP-T35": "No new marketplace API/cabinet calls made. Only root's subsequentcurrent proofs can change live/cabinetstatus."
+  },
+  "candidate_sha": null,
+  "distribution": "PUBLIC_SAFE_NO_STORE_DATA",
+  "execution_qualification": {
+    "commercial_quantities_or_identifiers": false,
+    "historical_live_is_final_acceptance": false,
+    "live_api_calls_by_document_researcher": 0,
+    "private_db_reads_by_document_researcher": 0,
+    "production_permission_implied": false
+  },
+  "methods": [
+    {
+      "coverage_qualifications": [
+        {
+          "field": "minimum_possible_role",
+          "reason": "MP-T03 requires verified access, not an empirical proof of the least possible key among every role combination. Exact available-path advertisements in /v1/roles plus successful current mandatory calls can establish authorized access; a broad read-only key does not establish minimality. Unknown wildcard/prefix semantics are not inferred.",
+          "status": "COVERAGE_QUALIFICATION_NOT_BLANKET_ACCEPTANCE_BLOCKER"
+        }
+      ],
+      "current_primary_evidence": [
+        {
+          "derived_components": {
+            "bytes": 4227,
+            "cache_relative_path": "provider-contract-evidence-20261130/OZ-01-current.components.json",
+            "distribution": "sourcecache_not_in_package",
+            "official_url": "https://docs.ozon.ru/api/seller/swagger.json",
+            "sha256": "e44f9056bdfd087d367b1af893db8a02d17536f0febfcec708a543e871ea8d02",
+            "source_bytes_not_bundled": true
+          },
+          "source": "oz_swagger"
+        },
+        {
+          "source": "oz_global"
+        }
+      ],
+      "documented": {
+        "access": "Client-Id and Api-Key headers; caller's advertised roles/methods; no merchant data required in proof",
+        "helper_checks": {
+          "bytes": 446,
+          "cache_relative_path": "provider-contract-evidence-20261130/OZON_ROLE_EXTRACTOR_SELFTEST.json",
+          "distribution": "sourcecache_not_in_package",
+          "official_url": null,
+          "sha256": "4fcf6766ba6a47d12fe07d329ec8c01adff53040c89ce4222c25c99593697da0",
+          "source_bytes_not_bundled": true
+        },
+        "history": "not applicable: current identity snapshot",
+        "pagination": "single response",
+        "quota": {
+          "all_11_used_api_method_descriptions_reviewed": true,
+          "conservative_lower_pacing_is_permitted": true,
+          "download_cdn_not_included_in_11_methods": true,
+          "individual_override_found": false,
+          "period_seconds": 1,
+          "requests": 50,
+          "rule": "Default applies when no individual limit is specified in exact method description",
+          "scope": "Client-ID shared across methods, integrations, users and threads",
+          "sources": [
+            "oz_global",
+            "oz_swagger"
+          ]
+        },
+        "safe_evidence_helper": {
+          "bytes": 4505,
+          "cache_relative_path": "provider-contract-evidence-20261130/extract_ozon_role_access.py",
+          "distribution": "sourcecache_not_in_package",
+          "official_url": null,
+          "sha256": "4a6ee6cdb0dfc92e386b5fd16d18a147f6754cd37d5c0978b1818afea7a9dd83",
+          "source_bytes_not_bundled": true
+        },
+        "safe_evidence_schema": {
+          "bytes": 3804,
+          "cache_relative_path": "provider-contract-evidence-20261130/OZON_ROLE_ACCESS_EVIDENCE.schema.json",
+          "distribution": "sourcecache_not_in_package",
+          "official_url": null,
+          "sha256": "11a2c91eae93f5c755715dd28e9094d69ed7c747e5017ffea5957394bba4fb02",
+          "source_bytes_not_bundled": true
+        },
+        "schema": "roles[].name, roles[].methods and expires_at; exact role-path observations can be reduced to safe booleans",
+        "timezone": "API timestamps UTC"
+      },
+      "implementation_and_live_acceptance": {
+        "candidate_sha": null,
+        "historical_pass_not_transferred": true,
+        "qualification": "This file records documentary facts. Final exact-SHA live/synthetic/source proofs are bound by the acceptance report; no verdict follows from this research inventory.",
+        "status": "PENDING_FINAL_CANDIDATE_EVIDENCE_BINDING"
+      },
+      "methods": [
+        {
+          "http_method": "POST",
+          "operation_id": "AccessAPI_RolesByToken",
+          "path": "/v1/roles"
+        }
+      ],
+      "prior_gap_reconciliation": [
+        "Exact method quota documentary gap resolved by fresh complete Swagger; exact path permissions remain current-live evidence to be captured."
+      ],
+      "provider": "ozon",
+      "required_for_primary_collection": true,
+      "role_in_original_spec": "identity and access",
+      "template": "OZ-01",
+      "unresolved_fields": []
+    },
+    {
+      "coverage_qualifications": [
+        {
+          "field": "minimum_possible_role",
+          "reason": "MP-T03 requires verified access, not an empirical proof of the least possible key among every role combination. Exact available-path advertisements in /v1/roles plus successful current mandatory calls can establish authorized access; a broad read-only key does not establish minimality. Unknown wildcard/prefix semantics are not inferred.",
+          "status": "COVERAGE_QUALIFICATION_NOT_BLANKET_ACCEPTANCE_BLOCKER"
+        }
+      ],
+      "current_primary_evidence": [
+        {
+          "derived_components": {
+            "bytes": 50382,
+            "cache_relative_path": "provider-contract-evidence-20261130/OZ-02-current.components.json",
+            "distribution": "sourcecache_not_in_package",
+            "official_url": "https://docs.ozon.ru/api/seller/swagger.json",
+            "sha256": "3ba59697f0eec35d48855cb37f8871fd63b0b115eadd7d2515968e5eba6090c9",
+            "source_bytes_not_bundled": true
+          },
+          "source": "oz_swagger"
+        },
+        {
+          "source": "oz_global"
+        }
+      ],
+      "documented": {
+        "access": "Client-Id/Api-Key; exact access observable from roles.methods/current call",
+        "history": "not applicable: catalogue snapshot",
+        "pagination": "last_id; limit1..1000; info batch <=1000 IDs; stable total unique product count",
+        "quota": {
+          "all_11_used_api_method_descriptions_reviewed": true,
+          "conservative_lower_pacing_is_permitted": true,
+          "download_cdn_not_included_in_11_methods": true,
+          "individual_override_found": false,
+          "period_seconds": 1,
+          "requests": 50,
+          "rule": "Default applies when no individual limit is specified in exact method description",
+          "scope": "Client-ID shared across methods, integrations, users and threads",
+          "sources": [
+            "oz_global",
+            "oz_swagger"
+          ]
+        },
+        "schema": "v3 product list plus v3 product info list; both current schemas saved",
+        "timezone": "not material to catalogue quantity pagination",
+        "total_compatibility": "total deprecated in favour of total_items; removal announced for2026-12-07; baseline fix already accepts both with strict consistency"
+      },
+      "implementation_and_live_acceptance": {
+        "candidate_sha": null,
+        "historical_pass_not_transferred": true,
+        "qualification": "This file records documentary facts. Final exact-SHA live/synthetic/source proofs are bound by the acceptance report; no verdict follows from this research inventory.",
+        "status": "PENDING_FINAL_CANDIDATE_EVIDENCE_BINDING"
+      },
+      "methods": [
+        {
+          "http_method": "POST",
+          "operation_id": "ProductAPI_GetProductList",
+          "path": "/v3/product/list"
+        },
+        {
+          "http_method": "POST",
+          "operation_id": "ProductAPI_GetProductInfoList",
+          "path": "/v3/product/info/list"
+        }
+      ],
+      "prior_gap_reconciliation": [
+        "Current schema and per-method quota ambiguity resolved; no proof of minimum possible role is invented."
+      ],
+      "provider": "ozon",
+      "required_for_primary_collection": true,
+      "role_in_original_spec": "catalogue, SKU and category snapshot",
+      "template": "OZ-02",
+      "unresolved_fields": []
+    },
+    {
+      "coverage_qualifications": [],
+      "current_primary_evidence": [
+        {
+          "derived_components": {
+            "bytes": 19402,
+            "cache_relative_path": "provider-contract-evidence-20261130/OZ-03-current.components.json",
+            "distribution": "sourcecache_not_in_package",
+            "official_url": "https://docs.ozon.ru/api/seller/swagger.json",
+            "sha256": "a574812c64c83092001ea9c9b76b4604f61baaedee63e3779c766d518dc93863",
+            "source_bytes_not_bundled": true
+          },
+          "source": "oz_swagger"
+        },
+        {
+          "source": "oz_global"
+        },
+        {
+          "source": "oz_roles_reference"
+        }
+      ],
+      "documented": {
+        "access": "Report role explicitly mapped for exact create/info paths; broad Admin read only also documented",
+        "history": {
+          "all_available_without_dates": false,
+          "axis": "processing/report period",
+          "configured_window": "conservative3calendar months from accepted donor",
+          "earliest_retention": null,
+          "request_maximum": null
+        },
+        "pagination": "asynchronous report ID, status, download; both schemes separately; no false empty on pending report",
+        "quota": {
+          "all_11_used_api_method_descriptions_reviewed": true,
+          "conservative_lower_pacing_is_permitted": true,
+          "download_cdn_not_included_in_11_methods": true,
+          "individual_override_found": false,
+          "period_seconds": 1,
+          "requests": 50,
+          "rule": "Default applies when no individual limit is specified in exact method description",
+          "scope": "Client-ID shared across methods, integrations, users and threads",
+          "sources": [
+            "oz_global",
+            "oz_swagger"
+          ]
+        },
+        "schema": "filter is required; processed_at_from, processed_at_to and delivery_schema are required; exactly one fbo/fbs value per report",
+        "timezone": "UTC per global Seller API contract; local user-day boundaries must be explicitly converted"
+      },
+      "implementation_and_live_acceptance": {
+        "candidate_sha": null,
+        "historical_pass_not_transferred": true,
+        "qualification": "This file records documentary facts. Final exact-SHA live/synthetic/source proofs are bound by the acceptance report; no verdict follows from this research inventory.",
+        "status": "PENDING_FINAL_CANDIDATE_EVIDENCE_BINDING"
+      },
+      "methods": [
+        {
+          "http_method": "POST",
+          "operation_id": "ReportAPI_CreateCompanyPostingsReport",
+          "path": "/v1/report/postings/create"
+        },
+        {
+          "http_method": "POST",
+          "operation_id": "ReportAPI_ReportInfo",
+          "path": "/v1/report/info"
+        },
+        {
+          "auth": "none",
+          "http_method": "GET",
+          "path": null,
+          "stage": "authenticated report-grant download"
+        }
+      ],
+      "prior_gap_reconciliation": [
+        "Current exact method schemas and quota gaps resolved; earliest availability remains a real gap. Missing theoretical maximum is qualified rather than treated as proof that known bounded calls are invalid."
+      ],
+      "provider": "ozon",
+      "required_for_primary_collection": true,
+      "role_in_original_spec": "primary Ozon FBO/FBS historical postings",
+      "template": "OZ-03",
+      "unresolved_fields": [
+        {
+          "completion_evidence": "Official boundary/account creation metadata, documented terminal boundary response, or other authoritative coverage evidence for this historical source; current collector remains truthful while discovering.",
+          "criteria": [
+            "MP-T03",
+            "MP-T21"
+          ],
+          "criterion_traceability_qualification": "MP-T21 checks automatic enqueue/continuation without model or tab; unresolved lifetime availability is not automatically a failure of that behavioral criterion. Assess queue behavior separately.",
+          "field": "history.maximum_available_boundary",
+          "reason": "Current required-date report contract does not declare an oldest available date; no all-history unfiltered enumeration was established. Empty old windows do not establish a boundary.",
+          "status": "UNCONFIRMED_CURRENT_EVIDENCE"
+        },
+        {
+          "completion_evidence": "Record the configured safe window separately from undisclosed provider maximum; validate operating window in current authorized live run. Do not import one-year limits from another endpoint.",
+          "criteria": [
+            "MP-T03"
+          ],
+          "field": "history.request_maximum",
+          "reason": "Current source does not declare maximum span. Existing conservative3month operating window is not proof of a provider maximum.",
+          "status": "DOCUMENTARY_PARAMETER_UNDECLARED_NOT_AUTOMATIC_RUNTIME_FAILURE"
+        }
+      ]
+    },
+    {
+      "coverage_qualifications": [
+        {
+          "field": "minimum_possible_role",
+          "reason": "MP-T03 requires verified access, not an empirical proof of the least possible key among every role combination. Exact available-path advertisements in /v1/roles plus successful current mandatory calls can establish authorized access; a broad read-only key does not establish minimality. Unknown wildcard/prefix semantics are not inferred.",
+          "status": "COVERAGE_QUALIFICATION_NOT_BLANKET_ACCEPTANCE_BLOCKER"
+        }
+      ],
+      "current_primary_evidence": [
+        {
+          "derived_components": {
+            "bytes": 30941,
+            "cache_relative_path": "provider-contract-evidence-20261130/OZ-04-current.components.json",
+            "distribution": "sourcecache_not_in_package",
+            "official_url": "https://docs.ozon.ru/api/seller/swagger.json",
+            "sha256": "7271ec6d00faa6488949981cc6af95cd0aac2f8fcb57be2374866bb82f76d353",
+            "source_bytes_not_bundled": true
+          },
+          "source": "oz_swagger"
+        },
+        {
+          "source": "oz_global"
+        }
+      ],
+      "documented": {
+        "access": "Client-Id/Api-Key; exact available method can be observed by OZ-01 plus current call",
+        "deduplication": "Nested id and legacy exemplar_id are not documented aliases. Preserve identity namespaces; only observed co-occurrence can support an association. Unknown return type cannot become customer physical return or confirmedzero.",
+        "history": {
+          "absence_of_date_status_scheme_filters": "all collection currently exposed through endpoint for seller; not lifetime history guarantee",
+          "continuation": "last_id = last returned return.id",
+          "date_filter_modes": "logistic_return_date OR storage_tariffication_start_date OR visual_status_change_moment; mutually exclusive when used",
+          "required_body": {
+            "limit": 500
+          },
+          "retention_disclosed": false,
+          "terminal": "has_next=false",
+          "unfiltered_full_collection_supported": true
+        },
+        "quota": {
+          "all_11_used_api_method_descriptions_reviewed": true,
+          "conservative_lower_pacing_is_permitted": true,
+          "download_cdn_not_included_in_11_methods": true,
+          "individual_override_found": false,
+          "period_seconds": 1,
+          "requests": 50,
+          "rule": "Default applies when no individual limit is specified in exact method description",
+          "scope": "Client-ID shared across methods, integrations, users and threads",
+          "sources": [
+            "oz_global",
+            "oz_swagger"
+          ]
+        },
+        "schema": "Only request limit is required; filter and last_id optional. Current exemplars schema declares id only; return type includes technical Unknown.",
+        "timezone": "UTC by global Seller API contract"
+      },
+      "implementation_and_live_acceptance": {
+        "candidate_sha": null,
+        "historical_pass_not_transferred": true,
+        "qualification": "This file records documentary facts. Final exact-SHA live/synthetic/source proofs are bound by the acceptance report; no verdict follows from this research inventory.",
+        "status": "PENDING_FINAL_CANDIDATE_EVIDENCE_BINDING"
+      },
+      "methods": [
+        {
+          "http_method": "POST",
+          "operation_id": "returnsList",
+          "path": "/v1/returns/list"
+        }
+      ],
+      "prior_gap_reconciliation": [
+        "Static earliest date and maximum date span are not prerequisites for an unfiltered terminal full collection. Retention itself remains undisclosed and must not be reported as all lifetime history."
+      ],
+      "provider": "ozon",
+      "required_for_primary_collection": true,
+      "role_in_original_spec": "returns, refusals, cancellations and physical-unit identifiers",
+      "template": "OZ-04",
+      "unresolved_fields": [
+        {
+          "completion_evidence": "New separate durable all_available scope; all pages; terminal receipt; strict completeness; source SHA and preservation proof. Do not mutate an in-progress dated job.",
+          "criteria": [
+            "MP-T03",
+            "MP-T21"
+          ],
+          "criterion_traceability_qualification": "MP-T21 checks automatic enqueue/continuation without model or tab; unresolved lifetime availability is not automatically a failure of that behavioral criterion. Assess queue behavior separately.",
+          "field": "history.unfiltered_terminal_live",
+          "reason": "Unfiltered full collection is contractually supported; a completed fresh all_available run has not been attached to this research inventory.",
+          "status": "PENDING_AUTHORIZED_IMPLEMENTATION_AND_LIVE"
+        },
+        {
+          "completion_evidence": "Namespaced guarded compatibility and regression of co-occurring unequal IDs/legacy retained rows; preserve unknown cases instead of false union. No blanket alias assertion.",
+          "criteria": [
+            "MP-T03",
+            "MP-T23"
+          ],
+          "field": "exemplar.identity_semantics",
+          "reason": "Fresh official schema exposes id; historical real formats also expose exemplar_id. No official alias/equality/global-persistence guarantee was found.",
+          "status": "CONTRACT_UNDERSPECIFIED_REQUIRES_GUARDED_IMPLEMENTATION"
+        }
+      ]
+    },
+    {
+      "coverage_qualifications": [
+        {
+          "field": "lookup_of_unavailable_old_posting",
+          "reason": "An unavailable posting must remain unresolved; it is not a reason to invent an independent whole-history backfill for OZ-05.",
+          "status": "COVERAGE_QUALIFICATION_NOT_BLANKET_ACCEPTANCE_BLOCKER"
+        }
+      ],
+      "current_primary_evidence": [
+        {
+          "derived_components": {
+            "bytes": 87722,
+            "cache_relative_path": "provider-contract-evidence-20261130/OZ-05-current.components.json",
+            "distribution": "sourcecache_not_in_package",
+            "official_url": "https://docs.ozon.ru/api/seller/swagger.json",
+            "sha256": "c01bf730731577b60ba37f0dbed4b142e8f679f929aeccbc9ddc76a047657ec4",
+            "source_bytes_not_bundled": true
+          },
+          "source": "oz_swagger"
+        },
+        {
+          "source": "oz_global"
+        },
+        {
+          "source": "oz_roles_reference"
+        }
+      ],
+      "documented": {
+        "access": "Posting FBO for exactFBOget; Posting FBS read-only for exactFBSget, or documented broader access",
+        "history": "point lookup: no date range or independent collection enumeration",
+        "pagination": "single matched posting",
+        "quota": {
+          "all_11_used_api_method_descriptions_reviewed": true,
+          "conservative_lower_pacing_is_permitted": true,
+          "download_cdn_not_included_in_11_methods": true,
+          "individual_override_found": false,
+          "period_seconds": 1,
+          "requests": 50,
+          "rule": "Default applies when no individual limit is specified in exact method description",
+          "scope": "Client-ID shared across methods, integrations, users and threads",
+          "sources": [
+            "oz_global",
+            "oz_swagger"
+          ]
+        },
+        "schema": "FBO/FBS get by requested posting_number; identity must match",
+        "timezone": "UTC generally; container_date explicitly warehouse timezone"
+      },
+      "implementation_and_live_acceptance": {
+        "candidate_sha": null,
+        "historical_pass_not_transferred": true,
+        "qualification": "This file records documentary facts. Final exact-SHA live/synthetic/source proofs are bound by the acceptance report; no verdict follows from this research inventory.",
+        "status": "PENDING_FINAL_CANDIDATE_EVIDENCE_BINDING"
+      },
+      "methods": [
+        {
+          "http_method": "POST",
+          "operation_id": "PostingAPI_GetFboPosting",
+          "path": "/v2/posting/fbo/get"
+        },
+        {
+          "http_method": "POST",
+          "operation_id": "PostingAPI_GetFbsPostingV3",
+          "path": "/v3/posting/fbs/get"
+        }
+      ],
+      "prior_gap_reconciliation": [
+        "Removed independent earliest-retention backfill requirement: original template matrix expressly limits OZ-05 to point lookup. Real unresolved boundary quantities still remain partial."
+      ],
+      "provider": "ozon",
+      "required_for_primary_collection": true,
+      "role_in_original_spec": "point lookup for missing or boundary posting, not an independent backfill",
+      "template": "OZ-05",
+      "unresolved_fields": []
+    },
+    {
+      "coverage_qualifications": [
+        {
+          "field": "minimum_possible_role",
+          "reason": "MP-T03 requires verified access, not an empirical proof of the least possible key among every role combination. Exact available-path advertisements in /v1/roles plus successful current mandatory calls can establish authorized access; a broad read-only key does not establish minimality. Unknown wildcard/prefix semantics are not inferred.",
+          "status": "COVERAGE_QUALIFICATION_NOT_BLANKET_ACCEPTANCE_BLOCKER"
+        },
+        {
+          "field": "undisclosed_retention",
+          "reason": "Does not independently require all-time duplicate backfill beyond its declared fresh/incremental role. Full Ozon historical coverage remains constrained by OZ-03.",
+          "status": "COVERAGE_QUALIFICATION_NOT_BLANKET_ACCEPTANCE_BLOCKER"
+        }
+      ],
+      "current_primary_evidence": [
+        {
+          "derived_components": {
+            "bytes": 94735,
+            "cache_relative_path": "provider-contract-evidence-20261130/OZ-06-current.components.json",
+            "distribution": "sourcecache_not_in_package",
+            "official_url": "https://docs.ozon.ru/api/seller/swagger.json",
+            "sha256": "6b9bcb85894790360ff569b9aab74eb204a1534aa2b1ef40c59521e9dab22ada",
+            "source_bytes_not_bundled": true
+          },
+          "source": "oz_swagger"
+        },
+        {
+          "source": "oz_global"
+        }
+      ],
+      "documented": {
+        "access": "Client-Id/Api-Key; exact advertised method/current call proof",
+        "history": {
+          "earliest_retention": null,
+          "historical_role": "OZ-03 is primary archive; OZ-06 is current/incremental per original matrix",
+          "max_request_window": "one year for both current versions",
+          "unfiltered_full_history": "NOT ESTABLISHED; FBSdates required, FBO description still defines a bounded period"
+        },
+        "pagination": "cursor per FBO/FBS scheme; strict booleanhas_next terminal",
+        "quota": {
+          "all_11_used_api_method_descriptions_reviewed": true,
+          "conservative_lower_pacing_is_permitted": true,
+          "download_cdn_not_included_in_11_methods": true,
+          "individual_override_found": false,
+          "period_seconds": 1,
+          "requests": 50,
+          "rule": "Default applies when no individual limit is specified in exact method description",
+          "scope": "Client-ID shared across methods, integrations, users and threads",
+          "sources": [
+            "oz_global",
+            "oz_swagger"
+          ]
+        },
+        "schema": "FBOv3/FBSv4 request/response schemas saved; FBS requires filter.since/filter.to and limit; current response postings/cursor/has_next",
+        "timezone": "UTC; FBS date pattern explicitly endsZ; container_date exception uses warehouse timezone"
+      },
+      "implementation_and_live_acceptance": {
+        "candidate_sha": null,
+        "historical_pass_not_transferred": true,
+        "qualification": "This file records documentary facts. Final exact-SHA live/synthetic/source proofs are bound by the acceptance report; no verdict follows from this research inventory.",
+        "status": "PENDING_FINAL_CANDIDATE_EVIDENCE_BINDING"
+      },
+      "methods": [
+        {
+          "http_method": "POST",
+          "operation_id": "PostingFboList",
+          "path": "/v3/posting/fbo/list"
+        },
+        {
+          "http_method": "POST",
+          "operation_id": "PostingFbsList",
+          "path": "/v4/posting/fbs/list"
+        }
+      ],
+      "prior_gap_reconciliation": [
+        "Current versions' one-year window now directly confirmed, no inheritance from obsolete versions. Blanket full-retention requirement for this incremental helper reclassified by original scope."
+      ],
+      "provider": "ozon",
+      "required_for_primary_collection": true,
+      "role_in_original_spec": "fresh postings, incremental reconciliation and immature cohorts",
+      "template": "OZ-06",
+      "unresolved_fields": []
+    },
+    {
+      "coverage_qualifications": [
+        {
+          "field": "minimum_possible_role",
+          "reason": "MP-T03 requires verified access, not an empirical proof of the least possible key among every role combination. Exact available-path advertisements in /v1/roles plus successful current mandatory calls can establish authorized access; a broad read-only key does not establish minimality. Unknown wildcard/prefix semantics are not inferred.",
+          "status": "COVERAGE_QUALIFICATION_NOT_BLANKET_ACCEPTANCE_BLOCKER"
+        },
+        {
+          "field": "optional_stocks",
+          "reason": "FULL_SPEC explicitly allows primary history collection when optional stock access is absent.",
+          "status": "COVERAGE_QUALIFICATION_NOT_BLANKET_ACCEPTANCE_BLOCKER"
+        }
+      ],
+      "current_primary_evidence": [
+        {
+          "derived_components": {
+            "bytes": 14812,
+            "cache_relative_path": "provider-contract-evidence-20261130/OZ-07-current.components.json",
+            "distribution": "sourcecache_not_in_package",
+            "official_url": "https://docs.ozon.ru/api/seller/swagger.json",
+            "sha256": "9fec72d13c719acb2d0d5c90a53cf434042a26a29476773b92cf6c33422e6bfa",
+            "source_bytes_not_bundled": true
+          },
+          "source": "oz_swagger"
+        },
+        {
+          "source": "oz_global"
+        }
+      ],
+      "documented": {
+        "access": "Client-Id/Api-Key; optional access",
+        "history": "not applicable: current snapshot",
+        "pagination": "cursor and stable total unique products; each SKU/stock kind separately",
+        "quota": {
+          "all_11_used_api_method_descriptions_reviewed": true,
+          "conservative_lower_pacing_is_permitted": true,
+          "download_cdn_not_included_in_11_methods": true,
+          "individual_override_found": false,
+          "period_seconds": 1,
+          "requests": 50,
+          "rule": "Default applies when no individual limit is specified in exact method description",
+          "scope": "Client-ID shared across methods, integrations, users and threads",
+          "sources": [
+            "oz_global",
+            "oz_swagger"
+          ]
+        },
+        "schema": "v4 stockitems; total_items preferred, total legacy validated; current FBO/FBS/rFBS/FBP stock quantities",
+        "timezone": "not applicable to historical coverage"
+      },
+      "implementation_and_live_acceptance": {
+        "candidate_sha": null,
+        "historical_pass_not_transferred": true,
+        "qualification": "This file records documentary facts. Final exact-SHA live/synthetic/source proofs are bound by the acceptance report; no verdict follows from this research inventory.",
+        "status": "PENDING_FINAL_CANDIDATE_EVIDENCE_BINDING"
+      },
+      "methods": [
+        {
+          "http_method": "POST",
+          "operation_id": "ProductAPI_GetProductInfoStocks",
+          "path": "/v4/product/info/stocks"
+        }
+      ],
+      "prior_gap_reconciliation": [],
+      "provider": "ozon",
+      "required_for_primary_collection": false,
+      "role_in_original_spec": "optional current stocks for planning",
+      "template": "OZ-07",
+      "unresolved_fields": []
+    },
+    {
+      "coverage_qualifications": [
+        {
+          "field": "unavailable_token_classes",
+          "reason": "The old live observation covered an authorized personal token. Current per-class quotas are documented. Unavailable base/service token classes require explicit branch qualification and applicable contract tests, not fabricated live calls or a blanket mandatory all-token-classes acceptance criterion.",
+          "status": "COVERAGE_QUALIFICATION_NOT_BLANKET_ACCEPTANCE_BLOCKER"
+        }
+      ],
+      "current_primary_evidence": [
+        {
+          "source": "wb_01-general"
+        }
+      ],
+      "documented": {
+        "access": "any token category; readonly method",
+        "history": "not applicable: current identity",
+        "pagination": "single response",
+        "quota": {
+          "base": {
+            "burst": 1,
+            "period_seconds": 86400,
+            "requests": 1
+          },
+          "personal_service_base_with_secret": {
+            "burst": 10,
+            "interval_seconds": 60,
+            "period_seconds": 60,
+            "requests": 1
+          },
+          "seller_scope": "one seller account, not one token",
+          "service_ceiling": "additional global service-identity ceiling applies where documented"
+        },
+        "schema": "seller-info identity response",
+        "timezone": "not applicable"
+      },
+      "implementation_and_live_acceptance": {
+        "candidate_sha": null,
+        "historical_pass_not_transferred": true,
+        "qualification": "This file records documentary facts. Final exact-SHA live/synthetic/source proofs are bound by the acceptance report; no verdict follows from this research inventory.",
+        "status": "PENDING_FINAL_CANDIDATE_EVIDENCE_BINDING"
+      },
+      "methods": [
+        {
+          "download": false,
+          "generate": false,
+          "http_method": "GET",
+          "path": "/api/v1/seller-info",
+          "stage": "identity"
+        }
+      ],
+      "prior_gap_reconciliation": [],
+      "provider": "wb",
+      "required_for_primary_collection": true,
+      "role_in_original_spec": "identity snapshot",
+      "template": "WB-01",
+      "unresolved_fields": []
+    },
+    {
+      "coverage_qualifications": [
+        {
+          "field": "unavailable_token_classes",
+          "reason": "The old live observation covered an authorized personal token. Current per-class quotas are documented. Unavailable base/service token classes require explicit branch qualification and applicable contract tests, not fabricated live calls or a blanket mandatory all-token-classes acceptance criterion.",
+          "status": "COVERAGE_QUALIFICATION_NOT_BLANKET_ACCEPTANCE_BLOCKER"
+        }
+      ],
+      "current_primary_evidence": [
+        {
+          "source": "wb_02-items"
+        }
+      ],
+      "documented": {
+        "access": "Content, read-only",
+        "history": "not applicable: catalogue snapshot",
+        "pagination": "ascending updatedAt+nmID; limit100; terminal cursor.total < requestedlimit",
+        "quota": {
+          "burst": 5,
+          "interval_seconds": 0.75,
+          "period_seconds": 60,
+          "requests": 80,
+          "sandbox": "1/s shared for all sandbox methods",
+          "seller_scope": "one seller account, not one token",
+          "service_ceiling": "additional global service-identity ceiling applies where documented"
+        },
+        "schema": "cards nmID/vendorCode/subjectID; trash explicitly excluded from this endpoint",
+        "timezone": "cursor returned by provider is carried verbatim, no local-time inference"
+      },
+      "implementation_and_live_acceptance": {
+        "candidate_sha": null,
+        "historical_pass_not_transferred": true,
+        "qualification": "This file records documentary facts. Final exact-SHA live/synthetic/source proofs are bound by the acceptance report; no verdict follows from this research inventory.",
+        "status": "PENDING_FINAL_CANDIDATE_EVIDENCE_BINDING"
+      },
+      "methods": [
+        {
+          "download": false,
+          "generate": false,
+          "http_method": "POST",
+          "path": "/content/v2/get/cards/list",
+          "stage": "list"
+        }
+      ],
+      "prior_gap_reconciliation": [],
+      "provider": "wb",
+      "required_for_primary_collection": true,
+      "role_in_original_spec": "catalogue and subject snapshot",
+      "template": "WB-02",
+      "unresolved_fields": []
+    },
+    {
+      "coverage_qualifications": [
+        {
+          "field": "unavailable_token_classes",
+          "reason": "The old live observation covered an authorized personal token. Current per-class quotas are documented. Unavailable base/service token classes require explicit branch qualification and applicable contract tests, not fabricated live calls or a blanket mandatory all-token-classes acceptance criterion.",
+          "status": "COVERAGE_QUALIFICATION_NOT_BLANKET_ACCEPTANCE_BLOCKER"
+        },
+        {
+          "field": "mature365_loss_rate",
+          "reason": "A first-time365day API backfill cannot by itself supply365fullymaturedays when maturity lags. Preserve unknown rate/coverage; this tests correct availability behavior and is not a fabricated requirement to have unavailable earlier real data.",
+          "status": "COVERAGE_QUALIFICATION_NOT_BLANKET_ACCEPTANCE_BLOCKER"
+        }
+      ],
+      "current_primary_evidence": [
+        {
+          "source": "wb_11-analytics"
+        }
+      ],
+      "documented": {
+        "access": "Analytics, read-only",
+        "history": {
+          "axis": "original order date, including later cancellation/return effects",
+          "max_lookback_days": 365,
+          "refresh": "every2hours"
+        },
+        "pagination": "limit<=1000 offset; exact SKU completeness; selected and comparison periods must remainvalid",
+        "quota": {
+          "base": {
+            "burst": 1,
+            "interval_seconds": 1800,
+            "period_seconds": 3600,
+            "requests": 2
+          },
+          "personal_service_base_with_secret": {
+            "burst": 3,
+            "interval_seconds": 20,
+            "period_seconds": 60,
+            "requests": 3
+          },
+          "seller_scope": "one seller account, not one token",
+          "service_ceiling": "additional global service-identity ceiling applies where documented"
+        },
+        "schema": "selected exact interval orderCount/buyoutCount/cancelCount pernmID, not disaggregated daily estimates",
+        "timezone": "not explicitly declared in this operation/reachable date-period schema; no inheritance from other WB methods"
+      },
+      "implementation_and_live_acceptance": {
+        "candidate_sha": null,
+        "historical_pass_not_transferred": true,
+        "qualification": "This file records documentary facts. Final exact-SHA live/synthetic/source proofs are bound by the acceptance report; no verdict follows from this research inventory.",
+        "status": "PENDING_FINAL_CANDIDATE_EVIDENCE_BINDING"
+      },
+      "methods": [
+        {
+          "download": false,
+          "generate": false,
+          "http_method": "POST",
+          "path": "/api/analytics/v3/sales-funnel/products",
+          "stage": "list"
+        }
+      ],
+      "prior_gap_reconciliation": [],
+      "provider": "wb",
+      "required_for_primary_collection": true,
+      "role_in_original_spec": "order-date cohort funnel",
+      "template": "WB-03",
+      "unresolved_fields": [
+        {
+          "completion_evidence": "Separate corroborated source/lifecycle join, with ambiguity remainingunknown. WB06 itself is seller returns and movements, not automatic buyer-return truth.",
+          "criteria": [
+            "MP-T23"
+          ],
+          "field": "physical_return_qty",
+          "reason": "cancelCount combines cancellation/return outcomes and is not a physical-customer-return unit ledger.",
+          "status": "UNCONFIRMED_CURRENT_EVIDENCE"
+        },
+        {
+          "completion_evidence": "Official operation-specific date-basis clarification or explicitly bounded validated interpretation; do not claim UTC+3 from unrelated request schemas.",
+          "criteria": [
+            "MP-T03"
+          ],
+          "field": "provider_calendar_timezone",
+          "reason": "This exact operation/reachable schema declares calendar dates but no timezone.",
+          "status": "DOCUMENTARY_PARAMETER_UNDECLARED"
+        }
+      ]
+    },
+    {
+      "coverage_qualifications": [
+        {
+          "field": "unavailable_token_classes",
+          "reason": "The old live observation covered an authorized personal token. Current per-class quotas are documented. Unavailable base/service token classes require explicit branch qualification and applicable contract tests, not fabricated live calls or a blanket mandatory all-token-classes acceptance criterion.",
+          "status": "COVERAGE_QUALIFICATION_NOT_BLANKET_ACCEPTANCE_BLOCKER"
+        }
+      ],
+      "current_primary_evidence": [
+        {
+          "source": "wb_13-finances"
+        }
+      ],
+      "documented": {
+        "access": "Finance, read-only",
+        "history": {
+          "axis": "realization event, not order-cohort date",
+          "earliest": "2024-01-29"
+        },
+        "pagination": "rrdId fromlastrow; explicitHTTP204 terminal; never short-page terminal",
+        "quota": {
+          "base": {
+            "burst": 1,
+            "interval_seconds": 43200,
+            "period_seconds": 86400,
+            "requests": 2
+          },
+          "personal_service_base_with_secret": {
+            "burst": 1,
+            "interval_seconds": 60,
+            "period_seconds": 60,
+            "requests": 1
+          },
+          "seller_scope": "one seller account, not one token",
+          "service_ceiling": "additional global service-identity ceiling applies where documented"
+        },
+        "schema": "quantity-only projection of detailed sales reports; financial values excluded",
+        "timezone": "UTC+3 Moscow explicitly in SalesReportsDetailedReq dateFrom/dateTo"
+      },
+      "implementation_and_live_acceptance": {
+        "candidate_sha": null,
+        "historical_pass_not_transferred": true,
+        "qualification": "This file records documentary facts. Final exact-SHA live/synthetic/source proofs are bound by the acceptance report; no verdict follows from this research inventory.",
+        "status": "PENDING_FINAL_CANDIDATE_EVIDENCE_BINDING"
+      },
+      "methods": [
+        {
+          "download": false,
+          "generate": false,
+          "http_method": "POST",
+          "path": "/api/finance/v1/sales-reports/detailed",
+          "stage": "list"
+        }
+      ],
+      "prior_gap_reconciliation": [],
+      "provider": "wb",
+      "required_for_primary_collection": true,
+      "role_in_original_spec": "calendar realization quantities",
+      "template": "WB-04",
+      "unresolved_fields": [
+        {
+          "completion_evidence": "A proven unambiguous join using source identifiers and lifecycle guard, preserved provenance, duplicate control; unknown when no mapping is proved.",
+          "criteria": [
+            "MP-T23"
+          ],
+          "field": "physical_return_join",
+          "reason": "Financial/calendar return operation is not alone proof of physical logistics outcome. Same-named WB06 srid/orderDt/stickerId have return-order meanings.",
+          "status": "UNCONFIRMED_CURRENT_EVIDENCE"
+        }
+      ]
+    },
+    {
+      "coverage_qualifications": [
+        {
+          "field": "unavailable_token_classes",
+          "reason": "The old live observation covered an authorized personal token. Current per-class quotas are documented. Unavailable base/service token classes require explicit branch qualification and applicable contract tests, not fabricated live calls or a blanket mandatory all-token-classes acceptance criterion.",
+          "status": "COVERAGE_QUALIFICATION_NOT_BLANKET_ACCEPTANCE_BLOCKER"
+        },
+        {
+          "field": "optional_stocks",
+          "reason": "Absent stock access does not block primary collection.",
+          "status": "COVERAGE_QUALIFICATION_NOT_BLANKET_ACCEPTANCE_BLOCKER"
+        }
+      ],
+      "current_primary_evidence": [
+        {
+          "source": "wb_12-reports"
+        }
+      ],
+      "documented": {
+        "access": "Analytics, read-only",
+        "history": "snapshot only",
+        "pagination": "reporttask status thendownload; finalvalidatedreport",
+        "quota": {
+          "base": "4/hour, interval900s, burst1 for each documented stage",
+          "normal": {
+            "download": "1/min burst1",
+            "generate": "1/min burst5",
+            "poll": "1/5s burst5"
+          },
+          "seller_scope": "one seller account, not one token",
+          "service_ceiling": "additional global service-identity ceiling applies where documented"
+        },
+        "schema": "asynchronous warehouse_remains report",
+        "timezone": "not historicalretention"
+      },
+      "implementation_and_live_acceptance": {
+        "candidate_sha": null,
+        "historical_pass_not_transferred": true,
+        "qualification": "This file records documentary facts. Final exact-SHA live/synthetic/source proofs are bound by the acceptance report; no verdict follows from this research inventory.",
+        "status": "PENDING_FINAL_CANDIDATE_EVIDENCE_BINDING"
+      },
+      "methods": [
+        {
+          "download": false,
+          "generate": true,
+          "http_method": "GET",
+          "path": "/api/v1/warehouse_remains",
+          "stage": "generate"
+        },
+        {
+          "download": false,
+          "generate": false,
+          "http_method": "GET",
+          "path": "/api/v1/warehouse_remains/tasks/{report_id}/status",
+          "stage": "poll"
+        },
+        {
+          "download": true,
+          "generate": false,
+          "http_method": "GET",
+          "path": "/api/v1/warehouse_remains/tasks/{report_id}/download",
+          "stage": "download"
+        }
+      ],
+      "prior_gap_reconciliation": [],
+      "provider": "wb",
+      "required_for_primary_collection": false,
+      "role_in_original_spec": "optional current warehouse and transit stocks",
+      "template": "WB-05",
+      "unresolved_fields": []
+    },
+    {
+      "coverage_qualifications": [
+        {
+          "field": "unavailable_token_classes",
+          "reason": "The old live observation covered an authorized personal token. Current per-class quotas are documented. Unavailable base/service token classes require explicit branch qualification and applicable contract tests, not fabricated live calls or a blanket mandatory all-token-classes acceptance criterion.",
+          "status": "COVERAGE_QUALIFICATION_NOT_BLANKET_ACCEPTANCE_BLOCKER"
+        }
+      ],
+      "current_primary_evidence": [
+        {
+          "source": "wb_12-reports"
+        },
+        {
+          "review": {
+            "bytes": 15671,
+            "cache_relative_path": "wb06-evidence/WB06_CONTRACT_REVIEW_20261130.json",
+            "distribution": "sourcecache_not_in_package",
+            "official_url": null,
+            "sha256": "c2a0201bf801856b557f5ab399cc1970298a201cee9b56927299e18297545b2d",
+            "source_bytes_not_bundled": true
+          }
+        }
+      ],
+      "documented": {
+        "access": "Analytics, read-only; Authorizationheader",
+        "history": {
+          "active_archive": "status=active orarchive; defaultarchive; both needed for combined available ledger",
+          "dateFrom_required": true,
+          "dateTo_required": true,
+          "dateTo_strictly_after_dateFrom": true,
+          "max_date_difference_days": 31,
+          "retention_disclosed": false,
+          "unfiltered_full_collection": false
+        },
+        "pagination": "limit0..1000(default1000); offset(default0); count is total requestedperiod; mutable partitions require drift/duplicates/nonterminalempty protection; no stable snapshot guarantee",
+        "quota": {
+          "base": {
+            "burst": 1,
+            "interval_seconds": 1800,
+            "period_seconds": 3600,
+            "requests": 2
+          },
+          "base_with_secret": {
+            "burst": 10,
+            "interval_seconds": 60,
+            "period_seconds": 60,
+            "requests": 1
+          },
+          "personal": {
+            "burst": 10,
+            "interval_seconds": 60,
+            "period_seconds": 60,
+            "requests": 1
+          },
+          "service": {
+            "burst": 10,
+            "interval_seconds": 60,
+            "period_seconds": 60,
+            "requests": 1
+          }
+        },
+        "schema": "count+report required;18requiredrowfields; timestamps nullable as declared; no quantityfield, no status/type enum",
+        "semantics": "Returns TOseller plus movements. archive, completedDt and a row do not prove physical return FROMbuyer. WB06 srid is returnorderID, orderDt is returnorderdate, stickerId returnsticker; WB04 name-equivalence is not join guarantee.",
+        "timezone": "not explicitly declared; example naive timestamps are not a timezone contract"
+      },
+      "implementation_and_live_acceptance": {
+        "candidate_sha": null,
+        "historical_pass_not_transferred": true,
+        "qualification": "This file records documentary facts. Final exact-SHA live/synthetic/source proofs are bound by the acceptance report; no verdict follows from this research inventory.",
+        "status": "PENDING_FINAL_CANDIDATE_EVIDENCE_BINDING"
+      },
+      "methods": [
+        {
+          "http_method": "GET",
+          "operation_id": "getV1ItemReturns",
+          "origin": "https://seller-analytics-api.wildberries.ru",
+          "path": "/api/analytics/v1/item-returns"
+        }
+      ],
+      "prior_gap_reconciliation": [],
+      "provider": "wb",
+      "required_for_primary_collection": true,
+      "role_in_original_spec": "new seller-return and movement ledger; guarded auxiliary physical evidence",
+      "template": "WB-06",
+      "unresolved_fields": [
+        {
+          "completion_evidence": "Official/provider boundary/account metadata or a separately proved complete historical scope; emptywindows not a boundary.",
+          "criteria": [
+            "MP-T03",
+            "MP-T21"
+          ],
+          "criterion_traceability_qualification": "MP-T21 checks automatic enqueue/continuation without model or tab; unresolved lifetime availability is not automatically a failure of that behavioral criterion. Assess queue behavior separately.",
+          "field": "history.maximum_available_boundary",
+          "reason": "Both dates required;31days is a request window, not retention. No official earliest date or full unfiltered enumeration documented.",
+          "status": "UNCONFIRMED_CURRENT_EVIDENCE"
+        },
+        {
+          "completion_evidence": "Authoritative clarification or bounded verified source evidence; retain exact requested dates and report interpretation without silently borrowing another endpoint's semantics.",
+          "criteria": [
+            "MP-T03"
+          ],
+          "field": "date_filter_axis_inclusivity_timezone",
+          "reason": "Operation labels beginning/end of period without explicit selected timestamp axis, inclusivity or timezone.",
+          "status": "UNCONFIRMED_CURRENT_EVIDENCE"
+        },
+        {
+          "completion_evidence": "Safe classification+source provenance; positively proved lifecycle join for known rows; all ambiguous movements remainunknown. Current live/cabinet evidence required for quantity assertions.",
+          "criteria": [
+            "MP-T23",
+            "MP-T35"
+          ],
+          "field": "buyer_physical_return_and_join",
+          "reason": "No normative enum or immutable event-ID guarantee; seller movement and buyer return are not equivalent. Cross-method same-named identifiers differ semantically.",
+          "status": "UNCONFIRMED_CURRENT_EVIDENCE"
+        }
+      ]
+    },
+    {
+      "coverage_qualifications": [
+        {
+          "field": "unavailable_shop_models",
+          "reason": "The old authorized shop was FBS. Only methods/configurations applicable and available for the authorized shops need real calls under FULL_SPEC §6D. Other supported branches need contract/fault coverage and explicit N/A/unavailable live qualification. No requirement to create unrelated FBY/DBS/Express/LaaS shops was found.",
+          "status": "COVERAGE_QUALIFICATION_NOT_BLANKET_ACCEPTANCE_BLOCKER"
+        }
+      ],
+      "current_primary_evidence": [
+        {
+          "source": "ym_getAuthTokenInfo"
+        },
+        {
+          "source": "ym_getCampaigns"
+        },
+        {
+          "source": "ym_pagination"
+        },
+        {
+          "source": "ym_limits"
+        }
+      ],
+      "documented": {
+        "access": "auth/token explicitly Api-Key only despite generic console security boilerplate; any one enumerated validscope sufficient; campaigns also documentsOAuth",
+        "history": "identity snapshot",
+        "pagination": "campaigns pageToken/limit<=100; page/pageSize deprecated05Oct2026; terminal no nextPageToken",
+        "quota": {
+          "shared_rules": {
+            "counted_statuses": "2xx and 4xx count; 5xx do not",
+            "dynamic_headers": [
+              "X-RateLimit-Resource-Limit",
+              "X-RateLimit-Resource-Remaining",
+              "X-RateLimit-Resource-Until"
+            ],
+            "parallel_limit": 4,
+            "parallel_scope": "campaignId if in URL; businessId if in URL; otherwise Api-Key business or OAuth user",
+            "resource_quota_scope": "one login and one resource (official limits page)",
+            "source": "ym_limits"
+          },
+          "stages": {
+            "campaigns": "1000/hour",
+            "identity": "100/hour"
+          }
+        },
+        "schema": "ApiKey.authScopes and campaigns business/campaign/model identity; no official account-creation field found",
+        "timezone": "not applicable"
+      },
+      "implementation_and_live_acceptance": {
+        "candidate_sha": null,
+        "historical_pass_not_transferred": true,
+        "qualification": "This file records documentary facts. Final exact-SHA live/synthetic/source proofs are bound by the acceptance report; no verdict follows from this research inventory.",
+        "status": "PENDING_FINAL_CANDIDATE_EVIDENCE_BINDING"
+      },
+      "methods": [
+        {
+          "http_method": "POST",
+          "path": "/v2/auth/token",
+          "source": "ym_getAuthTokenInfo"
+        },
+        {
+          "http_method": "GET",
+          "path": "/v2/campaigns",
+          "source": "ym_getCampaigns"
+        }
+      ],
+      "prior_gap_reconciliation": [],
+      "provider": "yandex_market",
+      "required_for_primary_collection": true,
+      "role_in_original_spec": "Api-Key access and business/campaign identity",
+      "template": "YM-01",
+      "unresolved_fields": []
+    },
+    {
+      "coverage_qualifications": [
+        {
+          "field": "unavailable_shop_models",
+          "reason": "The old authorized shop was FBS. Only methods/configurations applicable and available for the authorized shops need real calls under FULL_SPEC §6D. Other supported branches need contract/fault coverage and explicit N/A/unavailable live qualification. No requirement to create unrelated FBY/DBS/Express/LaaS shops was found.",
+          "status": "COVERAGE_QUALIFICATION_NOT_BLANKET_ACCEPTANCE_BLOCKER"
+        }
+      ],
+      "current_primary_evidence": [
+        {
+          "source": "ym_getOfferMappings"
+        },
+        {
+          "source": "ym_pagination"
+        },
+        {
+          "source": "ym_limits"
+        }
+      ],
+      "documented": {
+        "access": [
+          "offers-and-cards-management:read-only",
+          "all-methods:read-only is a documented sufficient broad alternative; the method page enumerates narrower alternatives"
+        ],
+        "history": "catalogue snapshots, not retention archive",
+        "pagination": "nextPageToken until absent; shortpage not terminal",
+        "quota": {
+          "shared_rules": {
+            "counted_statuses": "2xx and 4xx count; 5xx do not",
+            "dynamic_headers": [
+              "X-RateLimit-Resource-Limit",
+              "X-RateLimit-Resource-Remaining",
+              "X-RateLimit-Resource-Until"
+            ],
+            "parallel_limit": 4,
+            "parallel_scope": "campaignId if in URL; businessId if in URL; otherwise Api-Key business or OAuth user",
+            "resource_quota_scope": "one login and one resource (official limits page)",
+            "source": "ym_limits"
+          },
+          "stages": {
+            "list": "100/minute default;600/minute Medium"
+          }
+        },
+        "schema": "offerMappings plus paging; archived filter handled separately",
+        "timezone": "not applicable"
+      },
+      "implementation_and_live_acceptance": {
+        "candidate_sha": null,
+        "historical_pass_not_transferred": true,
+        "qualification": "This file records documentary facts. Final exact-SHA live/synthetic/source proofs are bound by the acceptance report; no verdict follows from this research inventory.",
+        "status": "PENDING_FINAL_CANDIDATE_EVIDENCE_BINDING"
+      },
+      "methods": [
+        {
+          "http_method": "POST",
+          "path": "/v2/businesses/{businessId}/offer-mappings",
+          "source": "ym_getOfferMappings"
+        }
+      ],
+      "prior_gap_reconciliation": [],
+      "provider": "yandex_market",
+      "required_for_primary_collection": true,
+      "role_in_original_spec": "current and archived catalogue mappings",
+      "template": "YM-02",
+      "unresolved_fields": []
+    },
+    {
+      "coverage_qualifications": [
+        {
+          "field": "unavailable_shop_models",
+          "reason": "The old authorized shop was FBS. Only methods/configurations applicable and available for the authorized shops need real calls under FULL_SPEC §6D. Other supported branches need contract/fault coverage and explicit N/A/unavailable live qualification. No requirement to create unrelated FBY/DBS/Express/LaaS shops was found.",
+          "status": "COVERAGE_QUALIFICATION_NOT_BLANKET_ACCEPTANCE_BLOCKER"
+        }
+      ],
+      "current_primary_evidence": [
+        {
+          "source": "ym_getBusinessOrders"
+        },
+        {
+          "source": "ym_pagination"
+        },
+        {
+          "source": "ym_getBusinessSettings"
+        },
+        {
+          "source": "ym_getCampaigns"
+        },
+        {
+          "source": "ym_limits"
+        }
+      ],
+      "documented": {
+        "access": [
+          "inventory-and-order-processing:read-only",
+          "finance-and-accounting",
+          "all-methods:read-only is a documented sufficient broad alternative; the method page enumerates narrower alternatives"
+        ],
+        "history": {
+          "axis": "order creation",
+          "earliest_retention": null,
+          "from_inclusive": true,
+          "max_window_days": 30,
+          "no_date_filter": "last30days, NOT allavailable",
+          "subday_date_range": "upper boundary forced at leastone day",
+          "to_exclusive": true
+        },
+        "pagination": "pageToken, limit50, terminal no nextPageToken",
+        "quota": {
+          "shared_rules": {
+            "counted_statuses": "2xx and 4xx count; 5xx do not",
+            "dynamic_headers": [
+              "X-RateLimit-Resource-Limit",
+              "X-RateLimit-Resource-Remaining",
+              "X-RateLimit-Resource-Until"
+            ],
+            "parallel_limit": 4,
+            "parallel_scope": "campaignId if in URL; businessId if in URL; otherwise Api-Key business or OAuth user",
+            "resource_quota_scope": "one login and one resource (official limits page)",
+            "source": "ym_limits"
+          },
+          "stages": {
+            "list": "10000/hour"
+          }
+        },
+        "schema": "businessorders, campaign-scoped selected collection, explicitsource/fakefilters; current full schema saved",
+        "timezone": "response ISO8601 timestamps includeUTCoffset; request calendar date timezone not explicitly declared"
+      },
+      "implementation_and_live_acceptance": {
+        "candidate_sha": null,
+        "historical_pass_not_transferred": true,
+        "qualification": "This file records documentary facts. Final exact-SHA live/synthetic/source proofs are bound by the acceptance report; no verdict follows from this research inventory.",
+        "status": "PENDING_FINAL_CANDIDATE_EVIDENCE_BINDING"
+      },
+      "methods": [
+        {
+          "http_method": "POST",
+          "path": "/v1/businesses/{businessId}/orders",
+          "source": "ym_getBusinessOrders"
+        }
+      ],
+      "prior_gap_reconciliation": [],
+      "provider": "yandex_market",
+      "required_for_primary_collection": true,
+      "role_in_original_spec": "historical orders",
+      "template": "YM-03",
+      "unresolved_fields": [
+        {
+          "completion_evidence": "Official earliest boundary/accountcreationmetadata, terminal provider restriction or authoritative full-scope alternative; emptyoldwindows not enough.",
+          "criteria": [
+            "MP-T03",
+            "MP-T21"
+          ],
+          "criterion_traceability_qualification": "MP-T21 checks automatic enqueue/continuation without model or tab; unresolved lifetime availability is not automatically a failure of that behavioral criterion. Assess queue behavior separately.",
+          "field": "history.maximum_available_boundary",
+          "reason": "Current contract limits each creation-date window and defaults undated calls to30days. It does not expose oldest history; examined campaign/settings metadata has no documentedcreationdate.",
+          "status": "UNCONFIRMED_CURRENT_EVIDENCE"
+        },
+        {
+          "completion_evidence": "Official operation-specific clarification or bounded validated calendar interpretation; preserveoffsets and separate localreportbasis.",
+          "criteria": [
+            "MP-T03"
+          ],
+          "field": "provider_calendar_timezone",
+          "reason": "Calendar creationDate filters lack explicit timezone while timestamp responses haveoffsets.",
+          "status": "DOCUMENTARY_PARAMETER_UNDECLARED"
+        }
+      ]
+    },
+    {
+      "coverage_qualifications": [
+        {
+          "field": "unavailable_shop_models",
+          "reason": "The old authorized shop was FBS. Only methods/configurations applicable and available for the authorized shops need real calls under FULL_SPEC §6D. Other supported branches need contract/fault coverage and explicit N/A/unavailable live qualification. No requirement to create unrelated FBY/DBS/Express/LaaS shops was found.",
+          "status": "COVERAGE_QUALIFICATION_NOT_BLANKET_ACCEPTANCE_BLOCKER"
+        }
+      ],
+      "current_primary_evidence": [
+        {
+          "source": "ym_getReturns"
+        },
+        {
+          "source": "ym_pagination"
+        },
+        {
+          "source": "ym_limits"
+        }
+      ],
+      "documented": {
+        "access": [
+          "inventory-and-order-processing:read-only",
+          "all-methods:read-only is a documented sufficient broad alternative; the method page enumerates narrower alternatives"
+        ],
+        "history": {
+          "active_archive_filter": "none documented",
+          "coverage_claim": "allcurrentlyavailable endpointcollection for campaign at completion; not all lifetime/deleted history",
+          "no_filters": "omit fromDate/toDate/type/statuses/shipmentStatuses/orderIds",
+          "retention_disclosed": false,
+          "terminal": "nextPageToken absent",
+          "terminal_and_cancelled_statuses_in_contract": true,
+          "unfiltered_full_collection_supported": true
+        },
+        "pagination": "pageToken, limit<=100; shortpage not terminal",
+        "quota": {
+          "shared_rules": {
+            "counted_statuses": "2xx and 4xx count; 5xx do not",
+            "dynamic_headers": [
+              "X-RateLimit-Resource-Limit",
+              "X-RateLimit-Resource-Remaining",
+              "X-RateLimit-Resource-Until"
+            ],
+            "parallel_limit": 4,
+            "parallel_scope": "campaignId if in URL; businessId if in URL; otherwise Api-Key business or OAuth user",
+            "resource_quota_scope": "one login and one resource (official limits page)",
+            "source": "ym_limits"
+          },
+          "stages": {
+            "list": "5000/hour"
+          }
+        },
+        "schema": "All10queryparameters optional; only limit default50(max100); type omission explicitlyRETURN+UNREDEEMED; no documented defaultstatus/timefloor",
+        "timezone": "unfiltered enumeration needs no date boundary; optional datefilters refer to updatedate with timezone not explicitlydeclared; returnedtimestamps includeUTCoffset"
+      },
+      "implementation_and_live_acceptance": {
+        "candidate_sha": null,
+        "historical_pass_not_transferred": true,
+        "qualification": "This file records documentary facts. Final exact-SHA live/synthetic/source proofs are bound by the acceptance report; no verdict follows from this research inventory.",
+        "status": "PENDING_FINAL_CANDIDATE_EVIDENCE_BINDING"
+      },
+      "methods": [
+        {
+          "http_method": "GET",
+          "path": "/v2/campaigns/{campaignId}/returns",
+          "source": "ym_getReturns"
+        }
+      ],
+      "prior_gap_reconciliation": [
+        "Removed requirement for staticfloor/maxspan as a prerequisite to supported unfiltered terminalcollection. No hidden retentionabsence or lifetimecompleteness is invented."
+      ],
+      "provider": "yandex_market",
+      "required_for_primary_collection": true,
+      "role_in_original_spec": "returns and unredeemed orders",
+      "template": "YM-04",
+      "unresolved_fields": [
+        {
+          "completion_evidence": "New durable all_available scope with no date/status/typefilters; pagechain, terminalreceipt, sourceSHA and preservation of preexisting jobs/history.",
+          "criteria": [
+            "MP-T03",
+            "MP-T21"
+          ],
+          "criterion_traceability_qualification": "MP-T21 checks automatic enqueue/continuation without model or tab; unresolved lifetime availability is not automatically a failure of that behavioral criterion. Assess queue behavior separately.",
+          "field": "history.unfiltered_terminal_live",
+          "reason": "Current docs support complete unfiltered enumeration; fresh separate run not attached to this documentationinventory.",
+          "status": "PENDING_AUTHORIZED_IMPLEMENTATION_AND_LIVE"
+        },
+        {
+          "completion_evidence": "Document provider/local basis separately; validate bounded incremental selection or obtain official clarification.",
+          "criteria": [
+            "MP-T03"
+          ],
+          "field": "filtered_update_date_timezone",
+          "reason": "Timezone for optional fromDate/toDate calendar updatefilters is not explicit. It is immaterial to unfiltered full-enumeration boundary, but relevant to dated incremental interpretation.",
+          "status": "DOCUMENTARY_PARAMETER_UNDECLARED"
+        }
+      ]
+    },
+    {
+      "coverage_qualifications": [
+        {
+          "field": "unavailable_shop_models",
+          "reason": "The old authorized shop was FBS. Only methods/configurations applicable and available for the authorized shops need real calls under FULL_SPEC §6D. Other supported branches need contract/fault coverage and explicit N/A/unavailable live qualification. No requirement to create unrelated FBY/DBS/Express/LaaS shops was found.",
+          "status": "COVERAGE_QUALIFICATION_NOT_BLANKET_ACCEPTANCE_BLOCKER"
+        },
+        {
+          "field": "LaaS",
+          "reason": "Method applicability lists FBY/FBS/Express/DBS. A mandatory live LaaS realizationbranch cannot be inferred from othermethods.",
+          "status": "COVERAGE_QUALIFICATION_NOT_BLANKET_ACCEPTANCE_BLOCKER"
+        }
+      ],
+      "current_primary_evidence": [
+        {
+          "source": "ym_generateGoodsRealizationReport"
+        },
+        {
+          "source": "ym_getReportInfo"
+        },
+        {
+          "source": "ym_limits"
+        }
+      ],
+      "documented": {
+        "access": [
+          "finance-and-accounting",
+          "all-methods:read-only is a documented sufficient broad alternative; the method page enumerates narrower alternatives"
+        ],
+        "history": {
+          "axis": "calendar realizationmonth",
+          "earliest_year": null,
+          "month_max": 12,
+          "month_min": 1,
+          "unfiltered_enumeration": false
+        },
+        "models": [
+          "FBY",
+          "FBS",
+          "EXPRESS",
+          "DBS"
+        ],
+        "pagination": "reportID/poll/download; finalvalidatedCSV",
+        "quota": {
+          "shared_rules": {
+            "counted_statuses": "2xx and 4xx count; 5xx do not",
+            "dynamic_headers": [
+              "X-RateLimit-Resource-Limit",
+              "X-RateLimit-Resource-Remaining",
+              "X-RateLimit-Resource-Until"
+            ],
+            "parallel_limit": 4,
+            "parallel_scope": "campaignId if in URL; businessId if in URL; otherwise Api-Key business or OAuth user",
+            "resource_quota_scope": "one login and one resource (official limits page)",
+            "source": "ym_limits"
+          },
+          "stages": {
+            "generate": "1/120s default;1/60s Medium",
+            "poll": "100/minute"
+          }
+        },
+        "report_link_lifetime": "60minutes from inforesponse; repollsameID returnsnewlink",
+        "schema": "campaignId, month1..12 andyear required; CSVZIP per reporttab; delivered/returned/unredeemed quantities separate frommoney",
+        "timezone": "calendar month/year; no extra timezone input or explicit underlying timestampzone documented"
+      },
+      "implementation_and_live_acceptance": {
+        "candidate_sha": null,
+        "historical_pass_not_transferred": true,
+        "qualification": "This file records documentary facts. Final exact-SHA live/synthetic/source proofs are bound by the acceptance report; no verdict follows from this research inventory.",
+        "status": "PENDING_FINAL_CANDIDATE_EVIDENCE_BINDING"
+      },
+      "methods": [
+        {
+          "http_method": "POST",
+          "path": "/v2/reports/goods-realization/generate",
+          "source": "ym_generateGoodsRealizationReport"
+        },
+        {
+          "http_method": "GET",
+          "path": "/v2/reports/info/{reportId}",
+          "source": "ym_getReportInfo"
+        },
+        {
+          "auth": "none",
+          "http_method": "GET",
+          "path": null,
+          "stage": "provider-granted report download"
+        }
+      ],
+      "prior_gap_reconciliation": [],
+      "provider": "yandex_market",
+      "required_for_primary_collection": true,
+      "role_in_original_spec": "monthly calendar realization quantities",
+      "template": "YM-05",
+      "unresolved_fields": [
+        {
+          "completion_evidence": "Official earliestyear/accountcreationmetadata or explicitproviderboundary; earliestnonempty/emptyreport notproof.",
+          "criteria": [
+            "MP-T03",
+            "MP-T21"
+          ],
+          "criterion_traceability_qualification": "MP-T21 checks automatic enqueue/continuation without model or tab; unresolved lifetime availability is not automatically a failure of that behavioral criterion. Assess queue behavior separately.",
+          "field": "history.maximum_available_boundary",
+          "reason": "Month/year interface has no declared earliestyear or all-history enumeration. Reportinformationlink lifetime is not dataretention.",
+          "status": "UNCONFIRMED_CURRENT_EVIDENCE"
+        }
+      ]
+    },
+    {
+      "coverage_qualifications": [
+        {
+          "field": "unavailable_shop_models",
+          "reason": "The old authorized shop was FBS. Only methods/configurations applicable and available for the authorized shops need real calls under FULL_SPEC §6D. Other supported branches need contract/fault coverage and explicit N/A/unavailable live qualification. No requirement to create unrelated FBY/DBS/Express/LaaS shops was found.",
+          "status": "COVERAGE_QUALIFICATION_NOT_BLANKET_ACCEPTANCE_BLOCKER"
+        },
+        {
+          "field": "optional_stocks",
+          "reason": "Optionalstock permission/config absence does not block primarycollection; ambiguousavailable stockreport must failclosed.",
+          "status": "COVERAGE_QUALIFICATION_NOT_BLANKET_ACCEPTANCE_BLOCKER"
+        }
+      ],
+      "current_primary_evidence": [
+        {
+          "source": "ym_generateStocksReport"
+        },
+        {
+          "source": "ym_generateStocksOnWarehousesReport"
+        },
+        {
+          "source": "ym_getPartnerWarehouses"
+        },
+        {
+          "source": "ym_getPagedWarehouses"
+        },
+        {
+          "source": "ym_getReportInfo"
+        },
+        {
+          "source": "ym_pagination"
+        },
+        {
+          "source": "ym_limits"
+        }
+      ],
+      "documented": {
+        "access": {
+          "report_generation": [
+            "offers-and-cards-management:read-only",
+            "all-methods:read-only is a documented sufficient broad alternative; the method page enumerates narrower alternatives"
+          ],
+          "warehouse_discovery": [
+            "inventory-and-order-processing:read-only",
+            "all-methods:read-only is a documented sufficient broad alternative; the method page enumerates narrower alternatives"
+          ]
+        },
+        "documented_current_columns": [
+          "ERRORS",
+          "SHOP_SKU",
+          "PRODUCT_NAME",
+          "PLACEMENT_TYPE",
+          "WAREHOUSE_AND_SHOP",
+          "COUNT",
+          "RESERVE",
+          "PRICE",
+          "STATUS",
+          "COMMENT"
+        ],
+        "history": "current snapshot only",
+        "pagination": "warehousepageToken thenconfig-boundreportID/poll/download; never infer scope from unrelated model",
+        "quota": {
+          "shared_rules": {
+            "counted_statuses": "2xx and 4xx count; 5xx do not",
+            "dynamic_headers": [
+              "X-RateLimit-Resource-Limit",
+              "X-RateLimit-Resource-Remaining",
+              "X-RateLimit-Resource-Until"
+            ],
+            "parallel_limit": 4,
+            "parallel_scope": "campaignId if in URL; businessId if in URL; otherwise Api-Key business or OAuth user",
+            "resource_quota_scope": "one login and one resource (official limits page)",
+            "source": "ym_limits"
+          },
+          "stages": {
+            "generate_current": "1/120s default;1/60s Medium",
+            "generate_legacy": "1/120s default;1/60s Medium",
+            "poll": "100/minute",
+            "warehouses_v2": "100/hour",
+            "warehouses_v3": "100/hour"
+          }
+        },
+        "schema": "Current v3report for FBS/Express/DBS withoutwarehousegroups; legacy v2report forFBY/LaaS and configurations withwarehousegroups; schema/layoutchanges explicitlypossiblewithoutnotice",
+        "timezone": "not a historicalavailabilityboundary"
+      },
+      "implementation_and_live_acceptance": {
+        "candidate_sha": null,
+        "historical_pass_not_transferred": true,
+        "qualification": "This file records documentary facts. Final exact-SHA live/synthetic/source proofs are bound by the acceptance report; no verdict follows from this research inventory.",
+        "status": "PENDING_FINAL_CANDIDATE_EVIDENCE_BINDING"
+      },
+      "methods": [
+        {
+          "http_method": "POST",
+          "path": "/v3/businesses/{businessId}/warehouses",
+          "source": "ym_getPartnerWarehouses"
+        },
+        {
+          "http_method": "POST",
+          "path": "/v2/businesses/{businessId}/warehouses",
+          "source": "ym_getPagedWarehouses"
+        },
+        {
+          "http_method": "POST",
+          "path": "/v3/businesses/{businessId}/reports/stocks/generate",
+          "source": "ym_generateStocksReport"
+        },
+        {
+          "http_method": "POST",
+          "path": "/v2/reports/stocks-on-warehouses/generate",
+          "source": "ym_generateStocksOnWarehousesReport"
+        },
+        {
+          "http_method": "GET",
+          "path": "/v2/reports/info/{reportId}",
+          "source": "ym_getReportInfo"
+        },
+        {
+          "auth": "none",
+          "http_method": "GET",
+          "path": null,
+          "stage": "provider-granted report download"
+        }
+      ],
+      "prior_gap_reconciliation": [],
+      "provider": "yandex_market",
+      "required_for_primary_collection": false,
+      "role_in_original_spec": "optional current stocks, configuration-specific report",
+      "template": "YM-06",
+      "unresolved_fields": [
+        {
+          "completion_evidence": "Current candidate must validate actual report quantities and unambiguous scope; retain documentedandobserved signatures separately. Do not call optional schemaavailability a block of primary history.",
+          "criteria": [
+            "MP-T03"
+          ],
+          "field": "documented_vs_observed_csv_layout",
+          "reason": "Historical authorized FBS report usedWAREHOUSE withoutPLACEMENT_TYPE; current public table differs. It was accepted only after independent unique campaign/warehouse discovery. Provider expressly warns reportlayoutmaychange.",
+          "status": "OBSERVED_LAYOUT_REQUIRES_CURRENT_VALIDATION"
+        }
+      ]
+    }
+  ],
+  "prepared_at": "2026-11-30T04:11:28.020037+00:00",
+  "provenance": {
+    "baseline_sha": "db0d660f132ae3b7d3db7620fd4b1110fc75022f",
+    "full_research_manifest_distribution": "sourcecache_not_in_package",
+    "full_research_manifest_sha256": "09394289436f768333136f50cdfc8f8abdc946cab63408c1b98f10302161c7e0",
+    "original_inventory_distribution": "sourcecache_not_in_package",
+    "original_inventory_generated_at": "2026-11-30T03:42:07.857643+00:00",
+    "original_inventory_sha256": "e69627f3c2883b0cf87249b549518f40bd021e35084f47ba1bc09e9ac22fa084"
+  },
+  "remaining_external_evidence_requests": [
+    "Official earliestavailability/providerboundary or accountcreationmetadata for required-date OZ03/YM03/YM05 andWB06; no invented2000floor.",
+    "WB06 documented filter timestampaxis/inclusivity/timezone and returntype/status/eventidentity semantics; direct clarification may be needed where documentation omits them.",
+    "Officialcabinet read-only quantityevidence for same SKU/date/source scope, using owner-authorized access; no automaticproductionpermission implied."
+  ],
+  "schema": "marketplace-current-contract-curated/v1",
+  "scope_interpretation": {
+    "MP_T21_exact_gate_scope": "The literal criterion says the maximum-available collection is automatically ENQUEUED without model, browser tab or separate page confirmations. It does not separately say every real backfill must finish before this behavioral gate can pass. Queue behavior, continuation and absence of an arbitrary floor can be assessed independently; unknown provider availability remains an MP-T03 and overall history-coverage limitation. Related criteria on unresolved fields are traceability, not automatic status propagation.",
+    "access": "MP-T03 says access/scopes; it does not separately require proving the mathematically least possible role by provisioning every role combination.",
+    "cabinet": "MP-T35 API-to-local MATCH is distinct from officialcabinet quantityreconciliation; current access/status owned by root, oldbrowsererror not repeated by thisreview.",
+    "history": "MP-T21 is automatic maximum-available history collection. A supported unfiltered collection enumerated to documentedterminal can prove currentendpointavailability without a calendarfloor; it cannot prove undeclared lifetime retention.",
+    "mandatory_live": "FULL_SPEC §6D: every mandatory available method on authorized shops; minimally sufficient read-only calls. Missing permission/data blocks applicable live scenario, not invented global all-token/model combinations.",
+    "optional_stocks": "FULL_SPEC explicitly permits maincollection without optionalstockaccess.",
+    "physical": "MP-T23 requires separation of customer physicalreturns from cancellations/calendarfinancialreturns/movements; addingWB06 alone doesnot prove customerreturnunits.",
+    "unknown_history": "Required-date OZ03/YM03/YM05 and newlyaddedWB06 have no proved earliestboundary here; collecting emptywindows does not resolve it."
+  },
+  "sources": {
+    "oz_global": {
+      "derived_assets": [
+        {
+          "bytes": 2575,
+          "cache_relative_path": "provider-contract-evidence-20261130/ozon-global-getting-started.json",
+          "distribution": "sourcecache_not_in_package",
+          "official_url": "https://docs.ozon.ru/api/seller/swagger.json",
+          "sha256": "665c0674d3ceed40230aa0f880c2871152f1cb10433a852035ab379eb50f07a5",
+          "source_bytes_not_bundled": true
+        },
+        {
+          "bytes": 3873,
+          "cache_relative_path": "provider-contract-evidence-20261130/ozon-global-auth.json",
+          "distribution": "sourcecache_not_in_package",
+          "official_url": "https://docs.ozon.ru/api/seller/swagger.json",
+          "sha256": "0a73df090675521c69dfe308809496055fc2c158925de6529b181f31a17ba663",
+          "source_bytes_not_bundled": true
+        },
+        {
+          "bytes": 1450,
+          "cache_relative_path": "provider-contract-evidence-20261130/ozon-global-limits.json",
+          "distribution": "sourcecache_not_in_package",
+          "official_url": "https://docs.ozon.ru/api/seller/swagger.json",
+          "sha256": "aa36167317153ca45a0aa21752fe0794c16f09bee9ab0dfe08db18711daab122",
+          "source_bytes_not_bundled": true
+        }
+      ],
+      "pointers": {
+        "auth": "/tags/2/description",
+        "limits": "/tags/5/description",
+        "timezone": "/tags/1/description"
+      },
+      "source": "oz_swagger"
+    },
+    "oz_roles_reference": {
+      "authority": "OFFICIAL_REFERENCE",
+      "published": "2024-08-15",
+      "qualification": "Exact report/get paths mapped; current versions of several other paths absent. No alias or inherited minimum-role mapping assumed.",
+      "retrieval": "WEB_READER_CURRENT_20261130",
+      "url": "https://dev.ozon.ru/start/300-Mapping-rolei-i-metodov-Seller-API"
+    },
+    "oz_swagger": {
+      "authority": "CURRENT_OFFICIAL_OPENAPI",
+      "bytes": 4399284,
+      "cache_relative_path": "provider-contract-evidence-20261130/ozon-swagger-cookie-session.json",
+      "distribution": "sourcecache_not_in_package",
+      "official_url": "https://docs.ozon.ru/api/seller/swagger.json",
+      "retrieval_receipt": {
+        "bytes": 732,
+        "cache_relative_path": "provider-contract-evidence-20261130/ozon-swagger-cookie-session.receipt.json",
+        "distribution": "sourcecache_not_in_package",
+        "official_url": "https://docs.ozon.ru/api/seller/swagger.json",
+        "sha256": "ca77e75a4d1f9ef90634c0bad6594bcf6fcdc30568c7e40f282a6c75e52084e4",
+        "source_bytes_not_bundled": true
+      },
+      "sha256": "d9889263701e7d8a2d3f66b7626963325af5ced58d5572005f387d5ad0846e31",
+      "source_bytes_not_bundled": true,
+      "url": "https://docs.ozon.ru/api/seller/swagger.json"
+    },
+    "wb_01-general": {
+      "authority": "CURRENT_OFFICIAL_OPENAPI",
+      "bytes": 104974,
+      "cache_relative_path": "wb06-evidence/01-general.en.20261130.yaml",
+      "distribution": "sourcecache_not_in_package",
+      "official_url": "https://dev.wildberries.ru/api/swagger/yaml/en/01-general.yaml",
+      "same_bytes_as_20261128": true,
+      "sha256": "ce780f658bba2438e05a0bf98dc6fb57c9a1f62ae7f320239cb8239d377bbf3d",
+      "source_bytes_not_bundled": true,
+      "url": "https://dev.wildberries.ru/api/swagger/yaml/en/01-general.yaml"
+    },
+    "wb_02-items": {
+      "authority": "CURRENT_OFFICIAL_OPENAPI",
+      "bytes": 397540,
+      "cache_relative_path": "wb06-evidence/02-items.en.20261130.yaml",
+      "distribution": "sourcecache_not_in_package",
+      "official_url": "https://dev.wildberries.ru/api/swagger/yaml/en/02-items.yaml",
+      "same_bytes_as_20261128": true,
+      "sha256": "9fc743e41898af67d5891d5ba94cb851ac113e3a8486631b1f0f0f7437033ad6",
+      "source_bytes_not_bundled": true,
+      "url": "https://dev.wildberries.ru/api/swagger/yaml/en/02-items.yaml"
+    },
+    "wb_11-analytics": {
+      "authority": "CURRENT_OFFICIAL_OPENAPI",
+      "bytes": 249691,
+      "cache_relative_path": "wb06-evidence/11-analytics.en.20261130.yaml",
+      "distribution": "sourcecache_not_in_package",
+      "official_url": "https://dev.wildberries.ru/api/swagger/yaml/en/11-analytics.yaml",
+      "same_bytes_as_20261128": true,
+      "sha256": "3dc73c7179e7aa64ca604346f9d4921780e069253f12b2235ec223a6e15e8d5d",
+      "source_bytes_not_bundled": true,
+      "url": "https://dev.wildberries.ru/api/swagger/yaml/en/11-analytics.yaml"
+    },
+    "wb_12-reports": {
+      "authority": "CURRENT_OFFICIAL_OPENAPI",
+      "bytes": 140312,
+      "cache_relative_path": "wb06-evidence/12-reports.en.20261130.yaml",
+      "distribution": "sourcecache_not_in_package",
+      "official_url": "https://dev.wildberries.ru/api/swagger/yaml/en/12-reports.yaml",
+      "same_bytes_as_20261128": true,
+      "sha256": "5576a20b4c3cfb3e90e28b0d8754e3f3305f447a848771f43d7e6163333a9872",
+      "source_bytes_not_bundled": true,
+      "url": "https://dev.wildberries.ru/api/swagger/yaml/en/12-reports.yaml"
+    },
+    "wb_13-finances": {
+      "authority": "CURRENT_OFFICIAL_OPENAPI",
+      "bytes": 80970,
+      "cache_relative_path": "wb06-evidence/13-finances.en.20261130.yaml",
+      "distribution": "sourcecache_not_in_package",
+      "official_url": "https://dev.wildberries.ru/api/swagger/yaml/en/13-finances.yaml",
+      "same_bytes_as_20261128": true,
+      "sha256": "33030d3af496b73100f000de835554784a24e32abab462078263a74d15ab14df",
+      "source_bytes_not_bundled": true,
+      "url": "https://dev.wildberries.ru/api/swagger/yaml/en/13-finances.yaml"
+    },
+    "ym_generateGoodsRealizationReport": {
+      "authority": "CURRENT_OFFICIAL_DOCUMENTATION",
+      "console-contract.json": {
+        "bytes": 4548,
+        "cache_relative_path": "provider-contract-evidence-20261130/ym-generateGoodsRealizationReport-current.console-contract.json",
+        "distribution": "sourcecache_not_in_package",
+        "official_url": "https://yandex.ru/dev/market/partner-api/doc/ru/reference/reports/generateGoodsRealizationReport",
+        "sha256": "74ef89c3a0b3bf967d6e4170885a4c6d116b93cf16b4bab3f318544a2b10adee",
+        "source_bytes_not_bundled": true
+      },
+      "final_url": "https://yandex.ru/dev/market/partner-api/doc/ru/reference/reports/generateGoodsRealizationReport",
+      "html": {
+        "bytes": 795218,
+        "cache_relative_path": "provider-contract-evidence-20261130/ym-generateGoodsRealizationReport-current.html",
+        "distribution": "sourcecache_not_in_package",
+        "official_url": "https://yandex.ru/dev/market/partner-api/doc/ru/reference/reports/generateGoodsRealizationReport",
+        "sha256": "07490a7bafd762f565110df0f4f869259a514dd6cb8863b31fbbc03ad5754b05",
+        "source_bytes_not_bundled": true
+      },
+      "receipt": {
+        "bytes": 601,
+        "cache_relative_path": "provider-contract-evidence-20261130/ym-generateGoodsRealizationReport-current.receipt.json",
+        "distribution": "sourcecache_not_in_package",
+        "official_url": "https://yandex.ru/dev/market/partner-api/doc/ru/reference/reports/generateGoodsRealizationReport",
+        "sha256": "46a754567736715a9dea83c6b43a9710fea74259a1b66416bb3b134dbf090c47",
+        "source_bytes_not_bundled": true
+      },
+      "retrieved_at": "2026-11-30T03:11:57.839100+00:00",
+      "status": 200,
+      "text.txt": {
+        "bytes": 65721,
+        "cache_relative_path": "provider-contract-evidence-20261130/ym-generateGoodsRealizationReport-current.text.txt",
+        "distribution": "sourcecache_not_in_package",
+        "official_url": "https://yandex.ru/dev/market/partner-api/doc/ru/reference/reports/generateGoodsRealizationReport",
+        "sha256": "76d59c53ce968d621451cb7abc1d69ab66a15bcb669c5f50503a249a81b15bb1",
+        "source_bytes_not_bundled": true
+      },
+      "url": "https://yandex.ru/dev/market/partner-api/doc/ru/reference/reports/generateGoodsRealizationReport"
+    },
+    "ym_generateStocksOnWarehousesReport": {
+      "authority": "CURRENT_OFFICIAL_DOCUMENTATION",
+      "console-contract.json": {
+        "bytes": 7766,
+        "cache_relative_path": "provider-contract-evidence-20261130/ym-generateStocksOnWarehousesReport-current.console-contract.json",
+        "distribution": "sourcecache_not_in_package",
+        "official_url": "https://yandex.ru/dev/market/partner-api/doc/ru/reference/reports/generateStocksOnWarehousesReport",
+        "sha256": "6aca2d6963031cf477b4b8679ff9c440a8cfae42eb96aed15b94099ca49da4d5",
+        "source_bytes_not_bundled": true
+      },
+      "final_url": "https://yandex.ru/dev/market/partner-api/doc/ru/reference/reports/generateStocksOnWarehousesReport",
+      "html": {
+        "bytes": 581741,
+        "cache_relative_path": "provider-contract-evidence-20261130/ym-generateStocksOnWarehousesReport-current.html",
+        "distribution": "sourcecache_not_in_package",
+        "official_url": "https://yandex.ru/dev/market/partner-api/doc/ru/reference/reports/generateStocksOnWarehousesReport",
+        "sha256": "66a2801b8398aceb5b44999391bace97e692fea2ac2603abe4ac165535e7e5e3",
+        "source_bytes_not_bundled": true
+      },
+      "receipt": {
+        "bytes": 566,
+        "cache_relative_path": "provider-contract-evidence-20261130/ym-generateStocksOnWarehousesReport-current.receipt.json",
+        "distribution": "sourcecache_not_in_package",
+        "official_url": "https://yandex.ru/dev/market/partner-api/doc/ru/reference/reports/generateStocksOnWarehousesReport",
+        "sha256": "c1a77a63e929ea8c52e894c6d19c26263e4118049ea3c62234472fc1f67d0ffa",
+        "source_bytes_not_bundled": true
+      },
+      "retrieved_at": "2026-11-30T03:21:15.597796+00:00",
+      "status": 200,
+      "text.txt": {
+        "bytes": 20087,
+        "cache_relative_path": "provider-contract-evidence-20261130/ym-generateStocksOnWarehousesReport-current.text.txt",
+        "distribution": "sourcecache_not_in_package",
+        "official_url": "https://yandex.ru/dev/market/partner-api/doc/ru/reference/reports/generateStocksOnWarehousesReport",
+        "sha256": "cbcc4939323c9b56279ae2998e6c5040711e32e5f8ed9e8511c341d48497953d",
+        "source_bytes_not_bundled": true
+      },
+      "url": "https://yandex.ru/dev/market/partner-api/doc/ru/reference/reports/generateStocksOnWarehousesReport"
+    },
+    "ym_generateStocksReport": {
+      "authority": "CURRENT_OFFICIAL_DOCUMENTATION",
+      "console-contract.json": {
+        "bytes": 2933,
+        "cache_relative_path": "provider-contract-evidence-20261130/ym-generateStocksReport-current.console-contract.json",
+        "distribution": "sourcecache_not_in_package",
+        "official_url": "https://yandex.ru/dev/market/partner-api/doc/ru/reference/reports/generateStocksReport",
+        "sha256": "35c74a7542172e86bf7795148429329b21d2b612276035dc003aaf0bde71ffcf",
+        "source_bytes_not_bundled": true
+      },
+      "final_url": "https://yandex.ru/dev/market/partner-api/doc/ru/reference/reports/generateStocksReport",
+      "html": {
+        "bytes": 508777,
+        "cache_relative_path": "provider-contract-evidence-20261130/ym-generateStocksReport-current.html",
+        "distribution": "sourcecache_not_in_package",
+        "official_url": "https://yandex.ru/dev/market/partner-api/doc/ru/reference/reports/generateStocksReport",
+        "sha256": "1dbfdcff8051edc793ea90aa6e8d437c72606e0e67ced7d513b57700bbfd7cb2",
+        "source_bytes_not_bundled": true
+      },
+      "receipt": {
+        "bytes": 530,
+        "cache_relative_path": "provider-contract-evidence-20261130/ym-generateStocksReport-current.receipt.json",
+        "distribution": "sourcecache_not_in_package",
+        "official_url": "https://yandex.ru/dev/market/partner-api/doc/ru/reference/reports/generateStocksReport",
+        "sha256": "782514b9cf0d4bed45d230b095d42f056046752e51fb5150640099f99ce19883",
+        "source_bytes_not_bundled": true
+      },
+      "retrieved_at": "2026-11-30T03:21:15.547088+00:00",
+      "status": 200,
+      "text.txt": {
+        "bytes": 13723,
+        "cache_relative_path": "provider-contract-evidence-20261130/ym-generateStocksReport-current.text.txt",
+        "distribution": "sourcecache_not_in_package",
+        "official_url": "https://yandex.ru/dev/market/partner-api/doc/ru/reference/reports/generateStocksReport",
+        "sha256": "58085a775894f06025f2a697e137c43e02d4526b073f3efcaa4a262e5d164240",
+        "source_bytes_not_bundled": true
+      },
+      "url": "https://yandex.ru/dev/market/partner-api/doc/ru/reference/reports/generateStocksReport"
+    },
+    "ym_getAuthTokenInfo": {
+      "authority": "CURRENT_OFFICIAL_DOCUMENTATION",
+      "console-contract.json": {
+        "bytes": 642,
+        "cache_relative_path": "provider-contract-evidence-20261130/ym-getAuthTokenInfo-current.console-contract.json",
+        "distribution": "sourcecache_not_in_package",
+        "official_url": "https://yandex.ru/dev/market/partner-api/doc/ru/reference/auth/getAuthTokenInfo",
+        "sha256": "a189f5eb5357b4c1b7fb93cf48123b1b313ce874b87b72e21e9f2f95f64fb0ff",
+        "source_bytes_not_bundled": true
+      },
+      "final_url": "https://yandex.ru/dev/market/partner-api/doc/ru/reference/auth/getAuthTokenInfo",
+      "html": {
+        "bytes": 462099,
+        "cache_relative_path": "provider-contract-evidence-20261130/ym-getAuthTokenInfo-current.html",
+        "distribution": "sourcecache_not_in_package",
+        "official_url": "https://yandex.ru/dev/market/partner-api/doc/ru/reference/auth/getAuthTokenInfo",
+        "sha256": "c66d94593b4e55a2fcca36938337c4db89e72d00fde014d4c45fffe44d806854",
+        "source_bytes_not_bundled": true
+      },
+      "receipt": {
+        "bytes": 512,
+        "cache_relative_path": "provider-contract-evidence-20261130/ym-getAuthTokenInfo-current.receipt.json",
+        "distribution": "sourcecache_not_in_package",
+        "official_url": "https://yandex.ru/dev/market/partner-api/doc/ru/reference/auth/getAuthTokenInfo",
+        "sha256": "5cb58a8c723eb0040584074405bb51af9cbb015640de1b8b342da1d114dc209c",
+        "source_bytes_not_bundled": true
+      },
+      "retrieved_at": "2026-11-30T03:21:10.400351+00:00",
+      "status": 200,
+      "text.txt": {
+        "bytes": 10814,
+        "cache_relative_path": "provider-contract-evidence-20261130/ym-getAuthTokenInfo-current.text.txt",
+        "distribution": "sourcecache_not_in_package",
+        "official_url": "https://yandex.ru/dev/market/partner-api/doc/ru/reference/auth/getAuthTokenInfo",
+        "sha256": "21e9d19ae6c23e8a4f640bb6d65009cb15184b6a1503ac0bc210335fad460ce2",
+        "source_bytes_not_bundled": true
+      },
+      "url": "https://yandex.ru/dev/market/partner-api/doc/ru/reference/auth/getAuthTokenInfo"
+    },
+    "ym_getBusinessOrders": {
+      "authority": "CURRENT_OFFICIAL_DOCUMENTATION",
+      "console-contract.json": {
+        "bytes": 21814,
+        "cache_relative_path": "provider-contract-evidence-20261130/ym-getBusinessOrders-current.console-contract.json",
+        "distribution": "sourcecache_not_in_package",
+        "official_url": "https://yandex.ru/dev/market/partner-api/doc/ru/reference/orders/getBusinessOrders",
+        "sha256": "8ad734bca4e5a1f65c5f2c3daecf21f0653d5bcbdee25509752975686f91538c",
+        "source_bytes_not_bundled": true
+      },
+      "final_url": "https://yandex.ru/dev/market/partner-api/doc/ru/reference/orders/getBusinessOrders",
+      "html": {
+        "bytes": 2244810,
+        "cache_relative_path": "provider-contract-evidence-20261130/ym-getBusinessOrders-current.html",
+        "distribution": "sourcecache_not_in_package",
+        "official_url": "https://yandex.ru/dev/market/partner-api/doc/ru/reference/orders/getBusinessOrders",
+        "sha256": "8db7b667040d1c2080a3cd63cf00eca205261ce526585f6aa8585cfefa58f121",
+        "source_bytes_not_bundled": true
+      },
+      "receipt": {
+        "bytes": 561,
+        "cache_relative_path": "provider-contract-evidence-20261130/ym-getBusinessOrders-current.receipt.json",
+        "distribution": "sourcecache_not_in_package",
+        "official_url": "https://yandex.ru/dev/market/partner-api/doc/ru/reference/orders/getBusinessOrders",
+        "sha256": "6dbb0d3d174164136d3d19c45823f999cf5b60aa8927030726fdd6b106133d10",
+        "source_bytes_not_bundled": true
+      },
+      "retrieved_at": "2026-11-30T03:11:57.838657+00:00",
+      "status": 200,
+      "text.txt": {
+        "bytes": 116543,
+        "cache_relative_path": "provider-contract-evidence-20261130/ym-getBusinessOrders-current.text.txt",
+        "distribution": "sourcecache_not_in_package",
+        "official_url": "https://yandex.ru/dev/market/partner-api/doc/ru/reference/orders/getBusinessOrders",
+        "sha256": "d0a09015d97ae47d110f3866e1b8edbd0892e6ce1817d4f13505cda030091e29",
+        "source_bytes_not_bundled": true
+      },
+      "url": "https://yandex.ru/dev/market/partner-api/doc/ru/reference/orders/getBusinessOrders"
+    },
+    "ym_getBusinessSettings": {
+      "authority": "CURRENT_OFFICIAL_DOCUMENTATION",
+      "console-contract.json": {
+        "bytes": 1267,
+        "cache_relative_path": "provider-contract-evidence-20261130/ym-getBusinessSettings-current.console-contract.json",
+        "distribution": "sourcecache_not_in_package",
+        "official_url": "https://yandex.ru/dev/market/partner-api/doc/ru/reference/businesses/getBusinessSettings",
+        "sha256": "9f890971b842f06a24a8de363901d3688caf81954fdec85196bd32c3045a8fc6",
+        "source_bytes_not_bundled": true
+      },
+      "final_url": "https://yandex.ru/dev/market/partner-api/doc/ru/reference/businesses/getBusinessSettings",
+      "html": {
+        "bytes": 577202,
+        "cache_relative_path": "provider-contract-evidence-20261130/ym-getBusinessSettings-current.html",
+        "distribution": "sourcecache_not_in_package",
+        "official_url": "https://yandex.ru/dev/market/partner-api/doc/ru/reference/businesses/getBusinessSettings",
+        "sha256": "edc649bd066db5d6438c19b2fe22ece2785d42f1059dbc58d710dc0beb34787e",
+        "source_bytes_not_bundled": true
+      },
+      "receipt": {
+        "bytes": 533,
+        "cache_relative_path": "provider-contract-evidence-20261130/ym-getBusinessSettings-current.receipt.json",
+        "distribution": "sourcecache_not_in_package",
+        "official_url": "https://yandex.ru/dev/market/partner-api/doc/ru/reference/businesses/getBusinessSettings",
+        "sha256": "fa1aa3d784abed7d094d35a8140eb0ad7ce05f5ddacd98ba740f1de105cd752f",
+        "source_bytes_not_bundled": true
+      },
+      "retrieved_at": "2026-11-30T03:15:05.772882+00:00",
+      "status": 200,
+      "text.txt": {
+        "bytes": 15185,
+        "cache_relative_path": "provider-contract-evidence-20261130/ym-getBusinessSettings-current.text.txt",
+        "distribution": "sourcecache_not_in_package",
+        "official_url": "https://yandex.ru/dev/market/partner-api/doc/ru/reference/businesses/getBusinessSettings",
+        "sha256": "7446b83693ae1ba921ce64409a208aa562d4c723aab5d5a2d427a6c853f1651a",
+        "source_bytes_not_bundled": true
+      },
+      "url": "https://yandex.ru/dev/market/partner-api/doc/ru/reference/businesses/getBusinessSettings"
+    },
+    "ym_getCampaigns": {
+      "authority": "CURRENT_OFFICIAL_DOCUMENTATION",
+      "console-contract.json": {
+        "bytes": 3314,
+        "cache_relative_path": "provider-contract-evidence-20261130/ym-getCampaigns-current.console-contract.json",
+        "distribution": "sourcecache_not_in_package",
+        "official_url": "https://yandex.ru/dev/market/partner-api/doc/ru/reference/campaigns/getCampaigns",
+        "sha256": "e10939a4e2746fe555ef850a988db859c7f99a7910163bcfa1c3cafdb18fa1e2",
+        "source_bytes_not_bundled": true
+      },
+      "final_url": "https://yandex.ru/dev/market/partner-api/doc/ru/reference/campaigns/getCampaigns",
+      "html": {
+        "bytes": 559715,
+        "cache_relative_path": "provider-contract-evidence-20261130/ym-getCampaigns-current.html",
+        "distribution": "sourcecache_not_in_package",
+        "official_url": "https://yandex.ru/dev/market/partner-api/doc/ru/reference/campaigns/getCampaigns",
+        "sha256": "889d656ff7e94501a8d17d719782034acba5850ffdefa5af26d54025092aa668",
+        "source_bytes_not_bundled": true
+      },
+      "receipt": {
+        "bytes": 510,
+        "cache_relative_path": "provider-contract-evidence-20261130/ym-getCampaigns-current.receipt.json",
+        "distribution": "sourcecache_not_in_package",
+        "official_url": "https://yandex.ru/dev/market/partner-api/doc/ru/reference/campaigns/getCampaigns",
+        "sha256": "4f32b2edec3e63375dea24a227f5e87ef01a460ec3912245d7d2b6879430a53e",
+        "source_bytes_not_bundled": true
+      },
+      "retrieved_at": "2026-11-30T03:15:05.772465+00:00",
+      "status": 200,
+      "text.txt": {
+        "bytes": 18775,
+        "cache_relative_path": "provider-contract-evidence-20261130/ym-getCampaigns-current.text.txt",
+        "distribution": "sourcecache_not_in_package",
+        "official_url": "https://yandex.ru/dev/market/partner-api/doc/ru/reference/campaigns/getCampaigns",
+        "sha256": "4c2dce4fb0ad58ab287868e959ea359c1162ba0b1bc96c622ce75588462d4f19",
+        "source_bytes_not_bundled": true
+      },
+      "url": "https://yandex.ru/dev/market/partner-api/doc/ru/reference/campaigns/getCampaigns"
+    },
+    "ym_getOfferMappings": {
+      "authority": "CURRENT_OFFICIAL_DOCUMENTATION",
+      "console-contract.json": {
+        "bytes": 8223,
+        "cache_relative_path": "provider-contract-evidence-20261130/ym-getOfferMappings-current.console-contract.json",
+        "distribution": "sourcecache_not_in_package",
+        "official_url": "https://yandex.ru/dev/market/partner-api/doc/ru/reference/business-offer-mappings/getOfferMappings",
+        "sha256": "cc7688125861c931a56d500c01bf45b8a35511d3d895458e184b3db6460b2b64",
+        "source_bytes_not_bundled": true
+      },
+      "final_url": "https://yandex.ru/dev/market/partner-api/doc/ru/reference/business-offer-mappings/getOfferMappings",
+      "html": {
+        "bytes": 1836430,
+        "cache_relative_path": "provider-contract-evidence-20261130/ym-getOfferMappings-current.html",
+        "distribution": "sourcecache_not_in_package",
+        "official_url": "https://yandex.ru/dev/market/partner-api/doc/ru/reference/business-offer-mappings/getOfferMappings",
+        "sha256": "65b0664520ae2d8ccf56fbb82fb9b991f5fb73544ba3853810c9d6981da1006b",
+        "source_bytes_not_bundled": true
+      },
+      "receipt": {
+        "bytes": 551,
+        "cache_relative_path": "provider-contract-evidence-20261130/ym-getOfferMappings-current.receipt.json",
+        "distribution": "sourcecache_not_in_package",
+        "official_url": "https://yandex.ru/dev/market/partner-api/doc/ru/reference/business-offer-mappings/getOfferMappings",
+        "sha256": "236cda47b16ea4d7af806cff6a13f30de229ddca7a697f927944aca2dd76a019",
+        "source_bytes_not_bundled": true
+      },
+      "retrieved_at": "2026-11-30T03:21:10.401074+00:00",
+      "status": 200,
+      "text.txt": {
+        "bytes": 86312,
+        "cache_relative_path": "provider-contract-evidence-20261130/ym-getOfferMappings-current.text.txt",
+        "distribution": "sourcecache_not_in_package",
+        "official_url": "https://yandex.ru/dev/market/partner-api/doc/ru/reference/business-offer-mappings/getOfferMappings",
+        "sha256": "cf5378e3ad643c3f1572a70c760f50039398efe40301ec8f8ba0f77076cf9e16",
+        "source_bytes_not_bundled": true
+      },
+      "url": "https://yandex.ru/dev/market/partner-api/doc/ru/reference/business-offer-mappings/getOfferMappings"
+    },
+    "ym_getPagedWarehouses": {
+      "authority": "CURRENT_OFFICIAL_DOCUMENTATION",
+      "console-contract.json": {
+        "bytes": 5985,
+        "cache_relative_path": "provider-contract-evidence-20261130/ym-getPagedWarehouses-current.console-contract.json",
+        "distribution": "sourcecache_not_in_package",
+        "official_url": "https://yandex.ru/dev/market/partner-api/doc/ru/reference/warehouses/getPagedWarehouses",
+        "sha256": "a2340595cc43726e18eb4b54d03720ee58b322ef09e65c82b385b1ee79624724",
+        "source_bytes_not_bundled": true
+      },
+      "final_url": "https://yandex.ru/dev/market/partner-api/doc/ru/reference/warehouses/getPagedWarehouses",
+      "html": {
+        "bytes": 680765,
+        "cache_relative_path": "provider-contract-evidence-20261130/ym-getPagedWarehouses-current.html",
+        "distribution": "sourcecache_not_in_package",
+        "official_url": "https://yandex.ru/dev/market/partner-api/doc/ru/reference/warehouses/getPagedWarehouses",
+        "sha256": "699f5bef2234af1deb77f7df1542133ee0746e5b85e5542038d27f64bc0c357d",
+        "source_bytes_not_bundled": true
+      },
+      "receipt": {
+        "bytes": 530,
+        "cache_relative_path": "provider-contract-evidence-20261130/ym-getPagedWarehouses-current.receipt.json",
+        "distribution": "sourcecache_not_in_package",
+        "official_url": "https://yandex.ru/dev/market/partner-api/doc/ru/reference/warehouses/getPagedWarehouses",
+        "sha256": "4636f63ec87a643b8fc2d29b9d685503e5edc995f62dfb33fcbcb607f0eb0677",
+        "source_bytes_not_bundled": true
+      },
+      "retrieved_at": "2026-11-30T03:21:10.401929+00:00",
+      "status": 200,
+      "text.txt": {
+        "bytes": 20315,
+        "cache_relative_path": "provider-contract-evidence-20261130/ym-getPagedWarehouses-current.text.txt",
+        "distribution": "sourcecache_not_in_package",
+        "official_url": "https://yandex.ru/dev/market/partner-api/doc/ru/reference/warehouses/getPagedWarehouses",
+        "sha256": "4e4184aa4e5e70f9184321df0fdbcea624126acfa2bc560485024619a1de8b02",
+        "source_bytes_not_bundled": true
+      },
+      "url": "https://yandex.ru/dev/market/partner-api/doc/ru/reference/warehouses/getPagedWarehouses"
+    },
+    "ym_getPartnerWarehouses": {
+      "authority": "CURRENT_OFFICIAL_DOCUMENTATION",
+      "console-contract.json": {
+        "bytes": 3755,
+        "cache_relative_path": "provider-contract-evidence-20261130/ym-getPartnerWarehouses-current.console-contract.json",
+        "distribution": "sourcecache_not_in_package",
+        "official_url": "https://yandex.ru/dev/market/partner-api/doc/ru/reference/warehouses/getPartnerWarehouses",
+        "sha256": "82e2c47dbba14ef09db2167d048b958c315e753b57e2fdde0665c546ba220052",
+        "source_bytes_not_bundled": true
+      },
+      "final_url": "https://yandex.ru/dev/market/partner-api/doc/ru/reference/warehouses/getPartnerWarehouses",
+      "html": {
+        "bytes": 648647,
+        "cache_relative_path": "provider-contract-evidence-20261130/ym-getPartnerWarehouses-current.html",
+        "distribution": "sourcecache_not_in_package",
+        "official_url": "https://yandex.ru/dev/market/partner-api/doc/ru/reference/warehouses/getPartnerWarehouses",
+        "sha256": "a1ae38ac3697d2d3593be0951b438b7ddb82b94b0e7cca3817ed4e2f58893e83",
+        "source_bytes_not_bundled": true
+      },
+      "receipt": {
+        "bytes": 536,
+        "cache_relative_path": "provider-contract-evidence-20261130/ym-getPartnerWarehouses-current.receipt.json",
+        "distribution": "sourcecache_not_in_package",
+        "official_url": "https://yandex.ru/dev/market/partner-api/doc/ru/reference/warehouses/getPartnerWarehouses",
+        "sha256": "6c53c13aa7ee7cce05a5641ad903a6659520723a73cec9c4292e9a24d416abe5",
+        "source_bytes_not_bundled": true
+      },
+      "retrieved_at": "2026-11-30T03:21:10.401509+00:00",
+      "status": 200,
+      "text.txt": {
+        "bytes": 20228,
+        "cache_relative_path": "provider-contract-evidence-20261130/ym-getPartnerWarehouses-current.text.txt",
+        "distribution": "sourcecache_not_in_package",
+        "official_url": "https://yandex.ru/dev/market/partner-api/doc/ru/reference/warehouses/getPartnerWarehouses",
+        "sha256": "e2de50244608c7274686ae551bcaf59b658291a8257ea06aa69cad571c1afc10",
+        "source_bytes_not_bundled": true
+      },
+      "url": "https://yandex.ru/dev/market/partner-api/doc/ru/reference/warehouses/getPartnerWarehouses"
+    },
+    "ym_getReportInfo": {
+      "authority": "CURRENT_OFFICIAL_DOCUMENTATION",
+      "console-contract.json": {
+        "bytes": 1812,
+        "cache_relative_path": "provider-contract-evidence-20261130/ym-getReportInfo-current.console-contract.json",
+        "distribution": "sourcecache_not_in_package",
+        "official_url": "https://yandex.ru/dev/market/partner-api/doc/ru/reference/reports/getReportInfo",
+        "sha256": "90394cad7b5ca8933702a61ceeb758ca97aaf683d50f84382667a759aae94c91",
+        "source_bytes_not_bundled": true
+      },
+      "final_url": "https://yandex.ru/dev/market/partner-api/doc/ru/reference/reports/getReportInfo",
+      "html": {
+        "bytes": 488751,
+        "cache_relative_path": "provider-contract-evidence-20261130/ym-getReportInfo-current.html",
+        "distribution": "sourcecache_not_in_package",
+        "official_url": "https://yandex.ru/dev/market/partner-api/doc/ru/reference/reports/getReportInfo",
+        "sha256": "0d2bb1111727e2620afb47ee2e7fe61196eb225024abac53867d0db20ea4c265",
+        "source_bytes_not_bundled": true
+      },
+      "receipt": {
+        "bytes": 509,
+        "cache_relative_path": "provider-contract-evidence-20261130/ym-getReportInfo-current.receipt.json",
+        "distribution": "sourcecache_not_in_package",
+        "official_url": "https://yandex.ru/dev/market/partner-api/doc/ru/reference/reports/getReportInfo",
+        "sha256": "968cafd1d4d634f281e202a53fbf7e7c1bbafb9e3553b43cd54e30dc09b23665",
+        "source_bytes_not_bundled": true
+      },
+      "retrieved_at": "2026-11-30T03:21:15.731392+00:00",
+      "status": 200,
+      "text.txt": {
+        "bytes": 14500,
+        "cache_relative_path": "provider-contract-evidence-20261130/ym-getReportInfo-current.text.txt",
+        "distribution": "sourcecache_not_in_package",
+        "official_url": "https://yandex.ru/dev/market/partner-api/doc/ru/reference/reports/getReportInfo",
+        "sha256": "08b4039786a6e32e88c4d8227430362983e7fa9627eb59b48de9ca51ddde113f",
+        "source_bytes_not_bundled": true
+      },
+      "url": "https://yandex.ru/dev/market/partner-api/doc/ru/reference/reports/getReportInfo"
+    },
+    "ym_getReturns": {
+      "authority": "CURRENT_OFFICIAL_DOCUMENTATION",
+      "console-contract.json": {
+        "bytes": 7900,
+        "cache_relative_path": "provider-contract-evidence-20261130/ym-getReturns-current.console-contract.json",
+        "distribution": "sourcecache_not_in_package",
+        "official_url": "https://yandex.ru/dev/market/partner-api/doc/ru/reference/returns/getReturns",
+        "sha256": "db863524110c217e3c368227b95266b475b46c40f7ef0ccf1da6dda2db093506",
+        "source_bytes_not_bundled": true
+      },
+      "final_url": "https://yandex.ru/dev/market/partner-api/doc/ru/reference/returns/getReturns",
+      "html": {
+        "bytes": 1139521,
+        "cache_relative_path": "provider-contract-evidence-20261130/ym-getReturns-current.html",
+        "distribution": "sourcecache_not_in_package",
+        "official_url": "https://yandex.ru/dev/market/partner-api/doc/ru/reference/returns/getReturns",
+        "sha256": "54aad65b2c9b0a15b5fc775053ff54d3bcc969183792f74b047fd1d8e2d118a7",
+        "source_bytes_not_bundled": true
+      },
+      "receipt": {
+        "bytes": 542,
+        "cache_relative_path": "provider-contract-evidence-20261130/ym-getReturns-current.receipt.json",
+        "distribution": "sourcecache_not_in_package",
+        "official_url": "https://yandex.ru/dev/market/partner-api/doc/ru/reference/returns/getReturns",
+        "sha256": "e37a1c00990ee04ff4d60acd3631d2661b59c67225480a7b87dd3dd3e228bb5c",
+        "source_bytes_not_bundled": true
+      },
+      "retrieved_at": "2026-11-30T03:11:57.838178+00:00",
+      "status": 200,
+      "text.txt": {
+        "bytes": 55330,
+        "cache_relative_path": "provider-contract-evidence-20261130/ym-getReturns-current.text.txt",
+        "distribution": "sourcecache_not_in_package",
+        "official_url": "https://yandex.ru/dev/market/partner-api/doc/ru/reference/returns/getReturns",
+        "sha256": "f1837b7225b931d98c3031453798435b75c3b12c9455a60b42b31db18d702eeb",
+        "source_bytes_not_bundled": true
+      },
+      "url": "https://yandex.ru/dev/market/partner-api/doc/ru/reference/returns/getReturns"
+    },
+    "ym_limits": {
+      "authority": "CURRENT_OFFICIAL_DOCUMENTATION",
+      "final_url": "https://yandex.ru/dev/market/partner-api/doc/ru/concepts/limits",
+      "html": {
+        "bytes": 218472,
+        "cache_relative_path": "provider-contract-evidence-20261130/ym-limits-current.html",
+        "distribution": "sourcecache_not_in_package",
+        "official_url": "https://yandex.ru/dev/market/partner-api/doc/ru/concepts/limits",
+        "sha256": "3accaca7002c2460dcdceec27af556f61409bebb0694902e3b32b698c72b9767",
+        "source_bytes_not_bundled": true
+      },
+      "receipt": {
+        "bytes": 470,
+        "cache_relative_path": "provider-contract-evidence-20261130/ym-limits-current.receipt.json",
+        "distribution": "sourcecache_not_in_package",
+        "official_url": "https://yandex.ru/dev/market/partner-api/doc/ru/concepts/limits",
+        "sha256": "b69d1181f2d55debaa635c9e7db5217496cef5cc18b087883023f8452372eb89",
+        "source_bytes_not_bundled": true
+      },
+      "retrieved_at": "2026-11-30T03:15:05.772023+00:00",
+      "status": 200,
+      "text.txt": {
+        "bytes": 10000,
+        "cache_relative_path": "provider-contract-evidence-20261130/ym-limits-current.text.txt",
+        "distribution": "sourcecache_not_in_package",
+        "official_url": "https://yandex.ru/dev/market/partner-api/doc/ru/concepts/limits",
+        "sha256": "0c3fb057aecaa3948e1e43629948a87fb7efbc75465f120bd4cb5433fbd17b5d",
+        "source_bytes_not_bundled": true
+      },
+      "url": "https://yandex.ru/dev/market/partner-api/doc/ru/concepts/limits"
+    },
+    "ym_pagination": {
+      "authority": "CURRENT_OFFICIAL_DOCUMENTATION",
+      "final_url": "https://yandex.ru/dev/market/partner-api/doc/ru/concepts/pagination",
+      "html": {
+        "bytes": 194197,
+        "cache_relative_path": "provider-contract-evidence-20261130/ym-pagination-current.html",
+        "distribution": "sourcecache_not_in_package",
+        "official_url": "https://yandex.ru/dev/market/partner-api/doc/ru/concepts/pagination",
+        "sha256": "5d68d0a4cb54a8fd530199e068c6e8fdd56cad61e1359213893d2033cfcb634e",
+        "source_bytes_not_bundled": true
+      },
+      "receipt": {
+        "bytes": 482,
+        "cache_relative_path": "provider-contract-evidence-20261130/ym-pagination-current.receipt.json",
+        "distribution": "sourcecache_not_in_package",
+        "official_url": "https://yandex.ru/dev/market/partner-api/doc/ru/concepts/pagination",
+        "sha256": "99b060aebcfc2506ea02d2eba84834a6907071ff82796ecf2a11bbf9c777418b",
+        "source_bytes_not_bundled": true
+      },
+      "retrieved_at": "2026-11-30T03:15:05.771324+00:00",
+      "status": 200,
+      "text.txt": {
+        "bytes": 5285,
+        "cache_relative_path": "provider-contract-evidence-20261130/ym-pagination-current.text.txt",
+        "distribution": "sourcecache_not_in_package",
+        "official_url": "https://yandex.ru/dev/market/partner-api/doc/ru/concepts/pagination",
+        "sha256": "7e3d7b9ac8d3d30c95ba50c0b8c791db02580e03fe690498762aff59da567832",
+        "source_bytes_not_bundled": true
+      },
+      "url": "https://yandex.ru/dev/market/partner-api/doc/ru/concepts/pagination"
+    }
+  },
+  "status": "DOCUMENTARY_FACTS_NOT_PRODUCT_ACCEPTANCE",
+  "templates": 19
+}

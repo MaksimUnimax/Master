@@ -1,0 +1,604 @@
+{
+  "schema": "authorized-public-acceptance-summary/v2",
+  "candidate_sha": "35b4e438fc652b75a179a52d12e047f5e96ef173",
+  "created_at": "2026-11-30T15:46:37.216930+00:00",
+  "status": "FINAL_PRODUCT_DECISIONS",
+  "release_gate": "BLOCKED",
+  "acceptance_passed": false,
+  "counts": {
+    "PASS": 45,
+    "BLOCKED": 3
+  },
+  "acceptance": [
+    {
+      "id": "MP-T01",
+      "candidate_sha": "35b4e438fc652b75a179a52d12e047f5e96ef173",
+      "criterion": "18/18 служебных шаблонов OZ-01–07, WB-01–05, YM-01–06 имеют действующие обработчики; все пользовательские операции и управление задачами доступны через общий контракт. Нет заглушек.",
+      "final_status": "PASS",
+      "rationale": "Реестр текущего кандидата содержит все обязательные действующие шаблоны, включая добавленный WB06. Свежие проверки обработчиков и DUAL подтвердили общий контракт пользовательских операций и управления задачами; текущий live gate наблюдал обязательные доступные шаблоны.",
+      "scope_qualification": "Original criterion text remains18/18 because immutable spec is preserved. Owner's30Nov addition extends actual required coverage to19/19 with WB-06; this is a scope addendum, not silent rewriting of original spec."
+    },
+    {
+      "id": "MP-T02",
+      "candidate_sha": "35b4e438fc652b75a179a52d12e047f5e96ef173",
+      "criterion": "100% деклараций проходят проверку схемы: версия, вход/выход, scope, effect, handler, происхождение, квоты, error_policy, progress_policy, тесты; для каждого неприменимого случая есть обоснование.",
+      "final_status": "PASS",
+      "rationale": "Свежие позитивные и отрицательные проверки подтвердили типизированные паспорта: обязательные поля, встроенные JSON-схемы, разрешённые callable handlers, origin и scope, квоты, исполняемую error policy, progress policy и тестовые декларации. Повреждённые и небезопасные паспорта отклонены, неприменимые варианты явно квалифицированы.",
+      "scope_qualification": null
+    },
+    {
+      "id": "MP-T03",
+      "candidate_sha": "35b4e438fc652b75a179a52d12e047f5e96ef173",
+      "criterion": "Для каждого метода подтверждены по действующим официальным документам и живой проверке схема, доступы, максимальная история, окно, часовой пояс, пагинация, квота и область квоты; отсутствие доступа явно блокирует живую приёмку.",
+      "final_status": "BLOCKED",
+      "rationale": "BLOCKED: официальные источники и текущий live gate подтверждают проверенные схемы, методы, пагинацию и наблюдённый доступ, но per-method inventory сохраняет конкретные неподтверждённые поля максимальной истории, оси дат и часового пояса, включая WB06. Терминальные all_available collections учитываются отдельно от календарной истории; пустые старые окна и operational guard не объявлены границей хранения.",
+      "scope_qualification": "Fresh full Ozon schemas/UTC/default shared quotas are documentary facts; least-possible-role and unavailable-all-model live requirements are not invented. Unknown dated-source availability, WB06 filter-axis/TZ/identity and applicable actual access remain explicitly field-scoped."
+    },
+    {
+      "id": "MP-T04",
+      "candidate_sha": "35b4e438fc652b75a179a52d12e047f5e96ef173",
+      "criterion": "Все внешние вызовы проходят один координатор квот; одинаковые работы и перекрывающиеся незакрытые интервалы переиспользуются; разные каналы и ключи того же продавца не размножают квоту.",
+      "final_status": "PASS",
+      "rationale": "Свежие shared-executor, quota и repeated-start проверки подтвердили общий Backend/limiter и одну логическую работу. Bounded transport batching не добавило provider scheduler, durable queue или отдельную квоту; distinct requestIds сохраняют отдельные immutable receipts, replay/conflict используют прежний контракт.",
+      "scope_qualification": null
+    },
+    {
+      "id": "MP-T05",
+      "candidate_sha": "35b4e438fc652b75a179a52d12e047f5e96ef173",
+      "criterion": "Retry-After в секундах: 0 преждевременных повторов; при восстановлении API задание завершается корректно.",
+      "final_status": "PASS",
+      "rationale": "Свежие Retry-After seconds и real-clock проверки подтвердили сохранение due, отсутствие преждевременных повторов и завершение той же задачи после восстановления транспорта. Внедрённые 429 имеют отдельную маркировку происхождения.",
+      "scope_qualification": null
+    },
+    {
+      "id": "MP-T06",
+      "candidate_sha": "35b4e438fc652b75a179a52d12e047f5e96ef173",
+      "criterion": "Retry-After HTTP-date и документированные заголовки провайдера: учтена наиболее строгая граница; проверены расхождения часов.",
+      "final_status": "PASS",
+      "rationale": "Текущие проверки Retry-After HTTP-date, документированных заголовков и расхождения часов подтвердили применение наиболее строгой границы ожидания. Консервативное локальное pacing отдельно от документированной квоты провайдера.",
+      "scope_qualification": null
+    },
+    {
+      "id": "MP-T07",
+      "candidate_sha": "35b4e438fc652b75a179a52d12e047f5e96ef173",
+      "criterion": "Отсутствующие, повреждённые, нулевые и просроченные заголовки: документированный fallback и ограниченный backoff+jitter; нет немедленного цикла.",
+      "final_status": "PASS",
+      "rationale": "Свежие сценарии отсутствующих, повреждённых, нулевых и просроченных заголовков подтвердили документированный fallback, ограниченный backoff с jitter и отсутствие немедленного цикла повторов.",
+      "scope_qualification": null
+    },
+    {
+      "id": "MP-T08",
+      "candidate_sha": "35b4e438fc652b75a179a52d12e047f5e96ef173",
+      "criterion": "Не менее трёх 429 подряд на первом и промежуточном этапах каждого применимого шаблона, затем успех. Тот же job_id, checkpoint и report_id; итог совпадает с эталоном.",
+      "final_status": "PASS",
+      "rationale": "Текущая runtime-матрица подтвердила требуемые серии из не менее трёх 429 на первом и промежуточном применимых этапах шаблонов с последующим успехом. Сохранились job, checkpoint и известный report ID, итог совпал с эталоном; неприменимые стадии явно обоснованы.",
+      "scope_qualification": null
+    },
+    {
+      "id": "MP-T09",
+      "candidate_sha": "35b4e438fc652b75a179a52d12e047f5e96ef173",
+      "criterion": "Постоянный 429 до исчерпания активного бюджета: устойчивая отложенная задача, понятный статус, освобождён worker, приложение не падает и не зацикливается.",
+      "final_status": "PASS",
+      "rationale": "Свежие сценарии постоянного 429 подтвердили устойчивое отложенное состояние после активного бюджета, понятный статус и освобождение worker. Транспортные и runtime-проверки не выявили зацикливания или падения приложения.",
+      "scope_qualification": null
+    },
+    {
+      "id": "MP-T10",
+      "candidate_sha": "35b4e438fc652b75a179a52d12e047f5e96ef173",
+      "criterion": "Перезапуск в cooldown сохраняет next_retry_at; ни одного преждевременного вызова; продолжение с подтверждённого этапа.",
+      "final_status": "PASS",
+      "rationale": "Текущие cooldown/restart и real-clock проверки подтвердили сохранение next_retry_at и продолжение с подтверждённого этапа без раннего HTTP. Сохранённый прогресс отдельно сопоставлен с текущими snapshot/queue proofs; прежние страницы не объявлены заново наблюдёнными в текущем запуске.",
+      "scope_qualification": null
+    },
+    {
+      "id": "MP-T11",
+      "candidate_sha": "35b4e438fc652b75a179a52d12e047f5e96ef173",
+      "criterion": "Ограничение одной области квоты не блокирует другие разрешённые области; проверены несколько ключей одного продавца и несколько worker-процессов.",
+      "final_status": "PASS",
+      "rationale": "Текущие runtime и смешанная нагрузка подтвердили изоляцию quota scopes, несколько ключей одного продавца и несколько workers: ограничение одной области не остановило разрешённые работы других областей.",
+      "scope_qualification": null
+    },
+    {
+      "id": "MP-T12",
+      "candidate_sha": "35b4e438fc652b75a179a52d12e047f5e96ef173",
+      "criterion": "408/5xx, timeout, reset, временный DNS: ограниченное восстановление чтения; после исчерпания бюджета — типизированный статус, старые данные сохранены.",
+      "final_status": "PASS",
+      "rationale": "Свежие 408/5xx, timeout, reset и временные DNS-сценарии подтвердили ограниченное восстановление чтения; при исчерпании бюджета получен типизированный статус с сохранением ранее опубликованных данных.",
+      "scope_qualification": null
+    },
+    {
+      "id": "MP-T13",
+      "candidate_sha": "35b4e438fc652b75a179a52d12e047f5e96ef173",
+      "criterion": "400/401/403/404/409/410/422, TLS, неверный origin: корректная классификация, нет слепых повторов, обхода доступа или фиктивных нулей.",
+      "final_status": "PASS",
+      "rationale": "Текущие проверки HTTP access/auth/conflict ошибок, TLS и origin подтвердили заданную классификацию без слепых повторов, обхода доступа и публикации фиктивного нуля.",
+      "scope_qualification": null
+    },
+    {
+      "id": "MP-T14",
+      "candidate_sha": "35b4e438fc652b75a179a52d12e047f5e96ef173",
+      "criterion": "Generate/poll/download/validate/publish: 429/5xx и обрывы на каждом применимом этапе; известный report_id переиспользуется, неизвестный исход генерации не дублируется.",
+      "final_status": "PASS",
+      "rationale": "Свежие fault-stage проверки generate/poll/download/validate/publish подтвердили повторное использование известного report ID и отсутствие повторной генерации при неизвестном исходе. Проверка month binding сохранила уже начатый manual checkpoint при присоединении истории.",
+      "scope_qualification": null
+    },
+    {
+      "id": "MP-T15",
+      "candidate_sha": "35b4e438fc652b75a179a52d12e047f5e96ef173",
+      "criterion": "Пропуск/повтор страницы, неверный курсор, неполный ответ, изменение total: неполнота явно отмечена, нет потери страниц и повторного счёта.",
+      "final_status": "PASS",
+      "rationale": "Текущие контракты и runtime-проверки обнаружили пропущенные и повторные страницы, неверные курсоры, неполные ответы и total drift до публикации. Live terminal chains и WB06 partitions подтверждены отдельно; неготовая цепочка не получила фиктивную полноту.",
+      "scope_qualification": null
+    },
+    {
+      "id": "MP-T16",
+      "candidate_sha": "35b4e438fc652b75a179a52d12e047f5e96ef173",
+      "criterion": "Ошибочный HTTP 200, невалидный JSON, повреждённый архив, неизвестная схема и превышение размера блокируют публикацию; проверенный ноль отличим от неполноты.",
+      "final_status": "PASS",
+      "rationale": "Свежие негативные проверки JSON, архивов, схемы, размера и ошибочного HTTP 200 блокировали публикацию. Исправленный независимый YM05 observer обработал нормативные заголовки и сохранил строгую проверку подтверждённого нуля; неполнота осталась отдельным состоянием.",
+      "scope_qualification": null
+    },
+    {
+      "id": "MP-T17",
+      "candidate_sha": "35b4e438fc652b75a179a52d12e047f5e96ef173",
+      "criterion": "Сбой до/после commit, недоступность БД, истёкший lease, два workers: атомарный или идемпотентно восстанавливаемый checkpoint; ни одной потерянной/задвоенной строки.",
+      "final_status": "PASS",
+      "rationale": "Свежие атомарность/recovery и SyncAdmission проверки подтвердили SAVEPOINT isolation отдельных expected errors, abort всего выбранного batch при SQLite/rollback/outercommit failure и отсутствие успешного ответа до durable outercommit. Crash-before/after и interruption/handoff не потеряли квитанции или ожидающие запросы. Эти проверки не заявлены доказательством power loss.",
+      "scope_qualification": null
+    },
+    {
+      "id": "MP-T18",
+      "candidate_sha": "35b4e438fc652b75a179a52d12e047f5e96ef173",
+      "criterion": "Запуск, статус, отмена, продолжение, повтор из разных каналов используют одну задачу; после отмены нет новых запросов; ожидание не привязано к браузеру/чату.",
+      "final_status": "PASS",
+      "rationale": "Свежие проверки общего job-контракта подтвердили запуск, статус, отмену, продолжение и повтор через оба канала с одной задачей. После отмены новые HTTP не выполнялись; ожидание и восстановление продолжались через durable состояние.",
+      "scope_qualification": null
+    },
+    {
+      "id": "MP-T19",
+      "candidate_sha": "35b4e438fc652b75a179a52d12e047f5e96ef173",
+      "criterion": "Ротация ключа, удаление подключения, блокировка/архив аккаунта и смена магазина инвалидируют старые допуски/lease; сохранённые данные не смешиваются.",
+      "final_status": "PASS",
+      "rationale": "Текущая матрица ротации, удаления подключения, блокировки или архива аккаунта и смены магазина подтвердила generation/lease fences и сохранение разделения данных. Pending selector binding и старые опубликованные результаты не подменены новой областью доступа.",
+      "scope_qualification": null
+    },
+    {
+      "id": "MP-T20",
+      "candidate_sha": "35b4e438fc652b75a179a52d12e047f5e96ef173",
+      "criterion": "Физически отдельные локальные хранилища по владельцу и площадке, идентичность магазина и поколение подключения; доказана изоляция и сохранность существующих данных при миграции.",
+      "final_status": "PASS",
+      "rationale": "Свежие workspace/provider isolation, coordinator/context tests и отдельная migration/rollback gate подтвердили существующие данные и границы владельца. Coordinator принадлежит конкретному IdentityStore; совпадающие requestId в разных workspaces не объединены. Прежняя SQLite journal/durability policy сохранена.",
+      "scope_qualification": null
+    },
+    {
+      "id": "MP-T21",
+      "candidate_sha": "35b4e438fc652b75a179a52d12e047f5e96ef173",
+      "criterion": "После первого подтверждённого подключения автоматически ставится сбор максимально доступной истории каждого источника; работа не требует модели, вкладки или повторного подтверждения отдельных страниц.",
+      "final_status": "PASS",
+      "rationale": "Свежие first-connect, seed/upgrade, stop/resume и month-binding проверки подтвердили автоматическую постановку и продолжение максимально доступной истории через общий Backend. Текущие source/queue proofs подтверждают сохранение закрытых окон и pending progress без требования модели, открытой вкладки или постраничного подтверждения. PASS относится к буквальному autoqueue/resume; неизвестная максимальная глубина датированных источников остаётся MP-T03 и общей границей релиза.",
+      "scope_qualification": "Буквальный autoqueue/resume gate. Полное завершение неизвестной максимальной истории не добавляется к MP21; unknown floor и operational year2000 attention guard остаются MP03/overall qualification."
+    },
+    {
+      "id": "MP-T22",
+      "candidate_sha": "35b4e438fc652b75a179a52d12e047f5e96ef173",
+      "criterion": "Сохраняются точные окна и доказательства полноты, прогресс первичной загрузки и ежедневного обновления; незрелые когорты/поздние возвраты уточняются, закрытые окна повторно не загружаются без причины.",
+      "final_status": "PASS",
+      "rationale": "Свежие проверки initial/daily, незрелых когорт, поздних возвратов и frontier reuse подтвердили точные окна, доказательства полноты и обоснованное обновление. Текущие snapshots отдельно показывают сохранённые terminal jobs, coverage и допустимые изменения; повтор закрытых окон без причины не допускается. Исторические counts и receipts не представлены исполнениями нового SHA.",
+      "scope_qualification": "A complete current unfiltered collection is distinct from complete lifetime history; exact dated windows and retained facts remain separate. No deletion/regression of previously retained rows."
+    },
+    {
+      "id": "MP-T23",
+      "candidate_sha": "35b4e438fc652b75a179a52d12e047f5e96ef173",
+      "criterion": "Сверка заказанных, доставленных, отменённых, невыкупленных и физических возвращённых единиц; корректны частичные возвраты, даты, единицы и дедупликация по подтверждённым идентификаторам.",
+      "final_status": "BLOCKED",
+      "rationale": "BLOCKED: текущие независимые API-local comparisons и проверки quantity/identity логики не завершают независимую сверку всех реальных заказанных, доставленных, отменённых, невыкупленных и физически возвращённых единиц. Неоднозначность физических исходов сохранена; WB06 seller movements не получили credit покупательских возвратов.",
+      "scope_qualification": "A WB06 movement or seller receipt is not a buyer physical return. Same-named WB04/WB06 fields and Ozon id/exemplar_id are not aliases without evidence. Judge actual outcomes/identity/reconciliation and keep unknown data honest; synthetic PASS alone is not real physical reconciliation."
+    },
+    {
+      "id": "MP-T24",
+      "candidate_sha": "35b4e438fc652b75a179a52d12e047f5e96ef173",
+      "criterion": "Перенесена количественная формула Octoport для WB/Ozon и аналогичная проверенная формула YM; 365 дней зрелой истории, SKU → категория → магазин при достаточном покрытии, числитель/знаменатель и дата; нет произвольных значений.",
+      "final_status": "PASS",
+      "rationale": "Свежие проверки количественной формулы, зрелого coverage и SKU→категория→магазин fallback подтвердили расчёт только при достаточном основании с числителем, знаменателем и датой. Неизвестное основание осталось unknown. Календарное покрытие доступного API не объявлено доказательством 365 дней зрелой физической истории.",
+      "scope_qualification": "365 mature days is formula/coverage logic. First-time365calendar-day WB availability need not fabricate additional older mature data. Unknown insufficient basis is correct behavior, not a required fictitious live rate."
+    },
+    {
+      "id": "MP-T25",
+      "candidate_sha": "35b4e438fc652b75a179a52d12e047f5e96ef173",
+      "criterion": "Порог зрелости 30 дней с учётом незавершённых статусов; прогноз итоговых потерь от исходного количества, не меньше уже известных; поздний возврат уточняет исходную когорту; факт и оценка раздельны.",
+      "final_status": "PASS",
+      "rationale": "Текущие проверки подтвердили порог зрелости 30 дней с незавершёнными статусами, прогноз от исходного количества и нижнюю границу уже известных потерь. Поздний возврат уточнил исходную когорту; фактические и прогнозные показатели остались раздельными.",
+      "scope_qualification": null
+    },
+    {
+      "id": "MP-T26",
+      "candidate_sha": "35b4e438fc652b75a179a52d12e047f5e96ef173",
+      "criterion": "v36 доведён: независимые nullable проценты брака возвратов и потерь производства; неизвестный не увеличивает расход; брак только физических возвратов; контрольный пример 85 изделий, 765 полезных, 850 общих единиц.",
+      "final_status": "PASS",
+      "rationale": "Свежие full/DUAL проверки подтвердили два независимых nullable процента и нормативный расчёт 85 изделий, 765 полезных и 850 общих единиц. Unknown не увеличил расход, seller movement не стал физическим возвратом. Scoped PASS относится к nullable/defect арифметике и её канальному контракту; BLOCKED physical_reconciliation и MP-T23 этим не закрыты.",
+      "scope_qualification": "Scoped logic PASS после fresh full/DUAL: nullable defect arithmetic для MP26, explicit mapping/aggregation для MP28. BLOCKED physical_reconciliation остаётся обязательным input с отдельной областью; этот PASS не закрывает MP-T23 или недоказанные реальные физические исходы."
+    },
+    {
+      "id": "MP-T27",
+      "candidate_sha": "35b4e438fc652b75a179a52d12e047f5e96ef173",
+      "criterion": "Единое ядро расчёта по действующей рецептуре, остаткам, упаковкам и коэффициентам, сезонность и перенос остатков; никаких синтетических проводок исторических продаж, двойного учёта или переписывания факта.",
+      "final_status": "PASS",
+      "rationale": "Ревью и свежие full/DUAL проверки подтвердили единое хозяйственное ядро с действующей рецептурой, остатками, упаковками, коэффициентами, сезонностью и переносом остатков. Исторические продажи не создали синтетических проводок, двойного расхода или переписывания факта.",
+      "scope_qualification": null
+    },
+    {
+      "id": "MP-T28",
+      "candidate_sha": "35b4e438fc652b75a179a52d12e047f5e96ef173",
+      "criterion": "Явное сопоставление SKU с изделием; объединённая аналитика трёх площадок без дублей и двойного учёта ручной проводки; несопоставленные данные не скрыты.",
+      "final_status": "PASS",
+      "rationale": "Свежие full/DUAL проверки подтвердили явное SKU→изделие mapping, объединение трёх площадок, сохранение unmapped данных и защиту от повторного учёта ручной проводки. Scoped PASS относится к mapping/aggregation логике и namespaces; независимая полнота реальных физических исходов остаётся BLOCKED в physical_reconciliation и MP-T23.",
+      "scope_qualification": "Scoped logic PASS после fresh full/DUAL: nullable defect arithmetic для MP26, explicit mapping/aggregation для MP28. BLOCKED physical_reconciliation остаётся обязательным input с отдельной областью; этот PASS не закрывает MP-T23 или недоказанные реальные физические исходы."
+    },
+    {
+      "id": "MP-T29",
+      "candidate_sha": "35b4e438fc652b75a179a52d12e047f5e96ef173",
+      "criterion": "Повторные отчёты/расчёты читают БД без внешнего HTTP и LLM; автоматический сбор, retry и расчёты — 0 вызовов DeepSeek, 0 модельных списаний; биллинг свободной команды штатный.",
+      "final_status": "PASS",
+      "rationale": "Текущие локальные повторные чтения и расчёты прошли без внешнего HTTP и вызовов модели; wallet и free-command проверки подтвердили штатные финансовые assertions. Реальный сбор посчитан отдельно по текущему журналу фаз. Synthetic token/meter records не названы реальными model calls или списаниями, а HTTP прежних SHA не добавлены к текущим.",
+      "scope_qualification": "Do not mix synthetic model meter records with real model calls or count historical/current HTTP together without labels. Actual billing regressions must be current."
+    },
+    {
+      "id": "MP-T30",
+      "candidate_sha": "35b4e438fc652b75a179a52d12e047f5e96ef173",
+      "criterion": "DUAL-01–DUAL-08 пройдены: полный сценарий без ИИ в кабинете и только через чат; совпадают обработчики, параметры, результаты, права, подтверждения и состояние БД.",
+      "final_status": "PASS",
+      "rationale": "Текущие DUAL proofs сопоставили все 8 критериев и 17 операций с canonical executions Chromium, Opera, native и full. Полный кабинетный и chat-only сценарии подтвердили общие обработчики, параметры, результаты, права, подтверждения и состояние БД.",
+      "scope_qualification": null
+    },
+    {
+      "id": "MP-T31",
+      "candidate_sha": "35b4e438fc652b75a179a52d12e047f5e96ef173",
+      "criterion": "100 параллельных клиентских запросов и 1000 запусков одинакового окна; одна логическая задача, нет внешних дублей при локальном чтении, итог эталонный.",
+      "final_status": "PASS",
+      "rationale": "Текущий обязательный stress и fresh concurrency cases выполнили100параллельных clients/1000distinct requestId starts одного окна. Одна логическая задача и индивидуальные immutable receipts сохранены; результаты и отсутствие внешних дублей проверены по текущему raw. DEV timing не добавлялся к mandatory duration.",
+      "scope_qualification": null
+    },
+    {
+      "id": "MP-T32",
+      "candidate_sha": "35b4e438fc652b75a179a52d12e047f5e96ef173",
+      "criterion": "≥1000 событий тестового HTTP-транспорта на адаптер; случайные, постоянные и серийные 429/5xx; 0 преждевременных повторов, 0 падений, 0 повреждений данных.",
+      "final_status": "PASS",
+      "rationale": "Свежие transport proofs на текущем SHA подтвердили не менее 1000 фактических тестовых HTTP-событий на каждом адаптере и предусмотренные случайные, постоянные и серийные ошибки. Преждевременных повторов, падений и повреждений данных не выявлено; короткий supplement не получил длительность для MP-T34.",
+      "scope_qualification": "At least1000 actual HTTP events per adapter, not1000 total nor only UI calls. A short supplement may qualify transport coverage but has zero duration credit for MP34."
+    },
+    {
+      "id": "MP-T33",
+      "candidate_sha": "35b4e438fc652b75a179a52d12e047f5e96ef173",
+      "criterion": "≥20 изолированных тестовых магазинов/клиентов, 3 площадки, первичный и ежедневный сбор, общий лимит одного продавца; справедливость очереди и 0 межклиентских утечек.",
+      "final_status": "PASS",
+      "rationale": "Текущий смешанный прогон подтвердил исходный минимум изолированных магазинов на трёх площадках, совместную работу initial и daily операций, общий seller limit, справедливость и изоляцию. Это проверка операций и очереди; полная lifetime history каждого тестового магазина этим не утверждается.",
+      "scope_qualification": ">=20 isolated shops/3providers with initial and daily operations, fairness, seller quota and isolation. This is not a claim that every test shop's maximum lifetime backfill completed."
+    },
+    {
+      "id": "MP-T34",
+      "candidate_sha": "35b4e438fc652b75a179a52d12e047f5e96ef173",
+      "criterion": "≥30 минут смешанной нагрузки на стенде с рестартами, ошибками, отменой; опубликованы метрики p50/p95/p99, throughput, CPU/RAM, очередь, retry и восстановление; соблюдены согласованные ресурсные пределы.",
+      "final_status": "PASS",
+      "rationale": "Один непрерывный прогон текущего кандидата выполнил исходный минимум 30 минут с ошибками, рестартами и отменой. Первичные метрики latency, throughput, CPU/RAM, очереди, retry и восстановления опубликованы и сопоставлены с согласованными пределами; старые и прерванные длительности не суммировались.",
+      "scope_qualification": ">=1800 continuous real monotonic seconds for one current source. Aborted or prior-SHA minutes never accumulate. Original budgets and failures remain visible."
+    },
+    {
+      "id": "MP-T35",
+      "candidate_sha": "35b4e438fc652b75a179a52d12e047f5e96ef173",
+      "criterion": "Проверены все обязательные доступные методы на выделенных авторизованных магазинах трёх площадок; количества сверены с официальным кабинетом; естественные 429 задокументированы, отсутствие естественного 429 не маскируется.",
+      "final_status": "BLOCKED",
+      "rationale": "BLOCKED: текущие доступные методы и API-local quantities подтверждаются их fresh proofs; natural429 отделены от injected retries. Existing owner uploads рассмотрены, но Ozon realization scope/as-of и реальные WB physical/lifecycle outcomes ими не установлены. Независимая same-SKU/period/units/timezone кабинетная сверка или подходящие официальные выгрузки остаются обязательным внешним условием.",
+      "scope_qualification": "All mandatory available methods on authorized shops. Official cabinet/export reconciliation remains independent from API-to-local MATCH. Natural429 absence is honest and allowed; no overload or synthetic substitution."
+    },
+    {
+      "id": "MP-T36",
+      "candidate_sha": "35b4e438fc652b75a179a52d12e047f5e96ef173",
+      "criterion": "Разобраны обе ошибки экспорта, новый контракт XLSX/CSV проверяет лист коэффициентов и прежние данные; все профильные, серверные, JS и браузерные тесты текущей объединённой сборки прошли без пропуска обязательных проверок.",
+      "final_status": "PASS",
+      "rationale": "Текущая объединённая сборка прошла профильные, серверные, JS/Node и обязательные браузерные проверки экспорта XLSX/CSV, листа коэффициентов и сохранения прежних данных. Исходные ошибки и их диагностика сохранены в реестре; обязательные проверки не заменены историческими PASS или skips.",
+      "scope_qualification": null
+    },
+    {
+      "id": "MP-T37",
+      "candidate_sha": "35b4e438fc652b75a179a52d12e047f5e96ef173",
+      "criterion": "0 ключей/ПД покупателей/подписанных URL в логах, модели и публичных ответах; запрещены произвольный origin/SQL, небезопасные архивы, TLS bypass, межклиентские чтения, мутации площадок и обход лимитов.",
+      "final_status": "PASS",
+      "rationale": "Текущие security cases, prefinal actual-known-secret scan A и независимый аудит публичного слоя подтверждают проверенный состав материалов и запреты origin/SQL/TLS/archive/cross-client нарушений. Итоговый R3 точного payload — отдельное обязательное доказательство по evidence/packaging/ACTUAL_SECRET_SCAN_R3.json; его фактический результат и связь с окончательными файлами проверяются verify_delivery.py перед выдачей. DELIVERY_MANIFEST содержит hash R3; сама матрица его не встраивает, чтобы не образовать цикл. Prefinal A не заменяет эту итоговую проверку.",
+      "scope_qualification": "Final scan must cover exact delivered payload and all containers/Git blobs, including unlabeled Brotli pack members. An intermediate partial-coverage scan cannot certify final safety."
+    },
+    {
+      "id": "MP-T38",
+      "candidate_sha": "35b4e438fc652b75a179a52d12e047f5e96ef173",
+      "criterion": "Один интегрированный кандидат на актуальной базе, полный manifest/hash, миграции и backup/restore, журналы, воспроизводимый запуск, матрица доказательств и список реальных блокеров; ни одного неподтверждённого статуса PASS.",
+      "final_status": "PASS",
+      "rationale": "Единый кандидат на проверенной актуальной базе связан с текущими доказательствами, миграцией и rollback; полный bundle и точная публичная реконструкция bytes/modes проверены. Матрица сохраняет реальные BLOCKED и исходные статусы всех объявленных попыток. Полноту окончательного комплекта подтверждают DELIVERY_MANIFEST, отдельный R3, verify_delivery.py и внешняя аттестация ZIP с CRC, SHA-256 и Unix modes каждого файла. Успех этих поздних проверок обязателен для выдачи; ZIP hash находится снаружи архива. Целостность поставки не снимает release blockers.",
+      "scope_qualification": "Integrity/complete-evidence PASS не снимает известные обязательные BLOCKED. ZIP hash external, matrix references immutable prefinal scan A, final R3 and DELIVERY_MANIFEST checked before delivery."
+    },
+    {
+      "id": "MP-T39",
+      "candidate_sha": "35b4e438fc652b75a179a52d12e047f5e96ef173",
+      "criterion": "Проверены актуальный live SHA, чужие изменения, совместимость кандидат/БД, согласованный единый поток, резервная копия и откат; без допуска владельца только готовый кандидат, после разрешённой выкладки smoke и повторная сверка.",
+      "final_status": "PASS",
+      "rationale": "Текущий кандидат включает проверенные совместимые изменения актуальной базы; свежие read-only production/source/readiness, backup/migration/rollback proofs согласованы с этой базой. Production не изменялся этой приёмкой. До будущего переключения необходимы актуализация readiness и отдельное разрешение владельца на конкретный SHA и environment; после разрешённой выкладки нужен штатный smoke.",
+      "scope_qualification": "No production without separate explicit owner permission. Read-only readiness and unchanged production are provable; a rollout is not required just to qualify prepared readiness."
+    },
+    {
+      "id": "MP-T40",
+      "candidate_sha": "35b4e438fc652b75a179a52d12e047f5e96ef173",
+      "criterion": "Ревью кода подтверждает единое хозяйственное ядро, общий шаблонный исполнитель, единый durable scheduler/limiter и один авторитетный источник состояния; переиспользованы проверенные механизмы, не добавлена отдельная логика ИИ.",
+      "final_status": "PASS",
+      "rationale": "Ревью текущих исходников и canonical full/DUAL проверки подтвердили одно хозяйственное ядро, общий шаблонный исполнитель, durable scheduler/limiter и авторитетное состояние. UI и чат используют общий путь; отдельная вычислительная логика ИИ не добавлена.",
+      "scope_qualification": null
+    }
+  ],
+  "dual_control": [
+    {
+      "id": "DUAL-01",
+      "candidate_sha": "35b4e438fc652b75a179a52d12e047f5e96ef173",
+      "criterion": "Реестр всех пользовательских операций в области релиза сопоставлен с элементом UI и доступным инструментом/командой чата. Нет операций, которые доступны только в одном канале.",
+      "final_status": "PASS",
+      "rationale": "Все 17 пользовательских операций текущего кандидата сопоставлены с UI и chat-входом. Свежие canonical proofs и source review подтвердили общий контракт и отсутствие операции, доступной только одному каналу.",
+      "scope_qualification": null
+    },
+    {
+      "id": "DUAL-02",
+      "candidate_sha": "35b4e438fc652b75a179a52d12e047f5e96ef173",
+      "criterion": "На одинаковых исходных данных и параметрах оба входа вызывают один авторитетный обработчик и дают эквивалентный результат, состояние БД и квитанцию.",
+      "final_status": "PASS",
+      "rationale": "Текущие native/full и два браузерных прогона подтвердили на одинаковых входах общий авторитетный обработчик и эквивалентные результат, состояние БД и квитанцию. Перекрывающиеся native/full сценарии не посчитаны независимыми дважды.",
+      "scope_qualification": null
+    },
+    {
+      "id": "DUAL-03",
+      "candidate_sha": "35b4e438fc652b75a179a52d12e047f5e96ef173",
+      "criterion": "Полный сценарий через кабинет при отключённом DeepSeek и отсутствии монет; ноль вызовов модели.",
+      "final_status": "PASS",
+      "rationale": "Текущий полный кабинетный сценарий выполнен при отключённой модели и отсутствии монет; выполненные локальные операции не вызвали DeepSeek. Синтетические meter records выделены отдельно.",
+      "scope_qualification": null
+    },
+    {
+      "id": "DUAL-04",
+      "candidate_sha": "35b4e438fc652b75a179a52d12e047f5e96ef173",
+      "criterion": "Полный сценарий через чат без открытия разделов кабинета; все обязательные поля, разрешения и подтверждения соблюдены.",
+      "final_status": "PASS",
+      "rationale": "Текущий полный chat-only сценарий выполнен без открытия разделов кабинета, с теми же обязательными полями, разрешениями и подтверждениями.",
+      "scope_qualification": null
+    },
+    {
+      "id": "DUAL-05",
+      "candidate_sha": "35b4e438fc652b75a179a52d12e047f5e96ef173",
+      "criterion": "Взаимная видимость изменений, одинаковые ошибки, отмена, восстановление и защита от дублей, включая смену канала во время работы с задачей.",
+      "final_status": "PASS",
+      "rationale": "Свежие canonical и браузерные проверки подтвердили взаимную видимость изменений, эквивалентные ошибки, отмену, восстановление и дедупликацию, включая переключение канала одной durable задачи.",
+      "scope_qualification": null
+    },
+    {
+      "id": "DUAL-06",
+      "candidate_sha": "35b4e438fc652b75a179a52d12e047f5e96ef173",
+      "criterion": "Проверены одинаковая изоляция клиентов, роли, запреты и безопасный ввод секретов.",
+      "final_status": "PASS",
+      "rationale": "Текущие security и два канальных прогона подтвердили общие роли, запреты, client isolation и безопасный секретный ввод. Независимый публичный аудит проверил публикуемые проекции без приватных секретов и коммерческих данных; финальный R3 остаётся обязательным поздним условием выдачи.",
+      "scope_qualification": null
+    },
+    {
+      "id": "DUAL-07",
+      "candidate_sha": "35b4e438fc652b75a179a52d12e047f5e96ef173",
+      "criterion": "Ревью исходников подтверждает отсутствие дублирующих расчётов и параллельной архитектуры; оба пути используют общий контракт и ядро.",
+      "final_status": "PASS",
+      "rationale": "Ревью текущих исходников и canonical mapping подтвердили единый контракт и ядро для обоих каналов, без второго пути расчёта или параллельного планировщика.",
+      "scope_qualification": null
+    },
+    {
+      "id": "DUAL-08",
+      "candidate_sha": "35b4e438fc652b75a179a52d12e047f5e96ef173",
+      "criterion": "Каждая новая функция сразу проектируется и реализуется для обоих способов управления. Неполный паритет отмечается как дефект/блокер, а не как принятая функция.",
+      "final_status": "PASS",
+      "rationale": "Текущие проверки обоих каналов подтвердили общий доступ к WB06 movements/partial status, раздельным all_available и dated scopes и управлению задачами. Эти функции не представлены одноканальным исключением; quantity parity не закрывает внешние физические и кабинетные сверки.",
+      "scope_qualification": null
+    }
+  ],
+  "user_operations": [
+    {
+      "id": "USER-01",
+      "candidate_sha": "35b4e438fc652b75a179a52d12e047f5e96ef173",
+      "criterion": "Подключить магазин",
+      "final_status": "PASS",
+      "rationale": "Оба канала выполнили подключение магазина через общий handler с одинаковыми правами, обязательными полями, подтверждением и безопасным вводом секрета; проверены результат и сохранённое состояние.",
+      "scope_qualification": null
+    },
+    {
+      "id": "USER-02",
+      "candidate_sha": "35b4e438fc652b75a179a52d12e047f5e96ef173",
+      "criterion": "Прочитать подключения",
+      "final_status": "PASS",
+      "rationale": "Оба канала прочитали одинаковую разрешённую проекцию подключений через общий handler, без раскрытия ключей и межклиентского состояния.",
+      "scope_qualification": null
+    },
+    {
+      "id": "USER-03",
+      "candidate_sha": "35b4e438fc652b75a179a52d12e047f5e96ef173",
+      "criterion": "Заменить ключ",
+      "final_status": "PASS",
+      "rationale": "Оба канала заменили ключ через общий подтверждаемый контракт; проверены одинаковые generation/lease последствия, сохранность данных и отсутствие раскрытия секрета.",
+      "scope_qualification": null
+    },
+    {
+      "id": "USER-04",
+      "candidate_sha": "35b4e438fc652b75a179a52d12e047f5e96ef173",
+      "criterion": "Проверить доступ",
+      "final_status": "PASS",
+      "rationale": "Оба канала вызвали общий контракт проверки доступа и показали эквивалентный результат, ограничения и квитанцию в разрешённом scope.",
+      "scope_qualification": null
+    },
+    {
+      "id": "USER-05",
+      "candidate_sha": "35b4e438fc652b75a179a52d12e047f5e96ef173",
+      "criterion": "Отключить магазин",
+      "final_status": "PASS",
+      "rationale": "Оба канала выполнили отключение через общий контракт с одинаковым подтверждением и инвалидацией допуска; сохранённые данные и изоляция проверены.",
+      "scope_qualification": null
+    },
+    {
+      "id": "USER-06",
+      "candidate_sha": "35b4e438fc652b75a179a52d12e047f5e96ef173",
+      "criterion": "Статус истории и полноты",
+      "final_status": "PASS",
+      "rationale": "Оба канала показали одинаковые окна, прогресс, unknown/partial и состояние initial/daily. All_available collection не представлена полной календарной историей.",
+      "scope_qualification": null
+    },
+    {
+      "id": "USER-07",
+      "candidate_sha": "35b4e438fc652b75a179a52d12e047f5e96ef173",
+      "criterion": "Собрать недостающий период",
+      "final_status": "PASS",
+      "rationale": "Оба канала поставили недостающий период через общий Backend с одинаковыми selectors, правами и durable job; проверены reuse, статус и квитанция.",
+      "scope_qualification": null
+    },
+    {
+      "id": "USER-08",
+      "candidate_sha": "35b4e438fc652b75a179a52d12e047f5e96ef173",
+      "criterion": "Обновить уже собранные данные",
+      "final_status": "PASS",
+      "rationale": "Оба канала инициировали явное обновление уже собранных данных через общий контракт с одинаковыми подтверждением, scope и сохранением lastgood до публикации.",
+      "scope_qualification": null
+    },
+    {
+      "id": "USER-09",
+      "candidate_sha": "35b4e438fc652b75a179a52d12e047f5e96ef173",
+      "criterion": "Остановить / продолжить / повторить",
+      "final_status": "PASS",
+      "rationale": "Оба канала остановили, продолжили и повторили одну durable задачу через общий control contract. Проверены видимость результата, отсутствие HTTP после отмены и сохранение checkpoint при смене канала.",
+      "scope_qualification": null
+    },
+    {
+      "id": "USER-10",
+      "candidate_sha": "35b4e438fc652b75a179a52d12e047f5e96ef173",
+      "criterion": "Продажи: факт и оценка",
+      "final_status": "PASS",
+      "rationale": "Оба канала прочитали одинаковые продажи с разделением факта и оценки, дат и качества основания; сформированные результаты и локальное состояние сопоставлены.",
+      "scope_qualification": null
+    },
+    {
+      "id": "USER-11",
+      "candidate_sha": "35b4e438fc652b75a179a52d12e047f5e96ef173",
+      "criterion": "Коэффициенты потерь",
+      "final_status": "PASS",
+      "rationale": "Оба канала получили одинаковые коэффициенты потерь с основанием, зрелостью и unknown при недостаточном покрытии. Scoped parity не утверждает завершённую реальную физическую сверку MP-T23.",
+      "scope_qualification": null
+    },
+    {
+      "id": "USER-12",
+      "candidate_sha": "35b4e438fc652b75a179a52d12e047f5e96ef173",
+      "criterion": "Каталог / поиск / несвязанные SKU",
+      "final_status": "PASS",
+      "rationale": "Оба канала выполнили каталог, поиск и просмотр несвязанных SKU через общий handler; одинаковые результаты и явная видимость unmapped проверены.",
+      "scope_qualification": null
+    },
+    {
+      "id": "USER-13",
+      "candidate_sha": "35b4e438fc652b75a179a52d12e047f5e96ef173",
+      "criterion": "Связать SKU с изделием / снять связь",
+      "final_status": "PASS",
+      "rationale": "Оба канала создали и сняли явную связь SKU с изделием через общий подтверждаемый mapping contract; состояния, isolation и квитанции совпали.",
+      "scope_qualification": null
+    },
+    {
+      "id": "USER-14",
+      "candidate_sha": "35b4e438fc652b75a179a52d12e047f5e96ef173",
+      "criterion": "Два коэффициента брака",
+      "final_status": "PASS",
+      "rationale": "Оба канала прочитали и изменили два независимых nullable коэффициента брака через общий контракт; одинаковые права, значения и расчётные последствия проверены. Это parity/nullable logic, без снятия BLOCKED physical reconciliation.",
+      "scope_qualification": null
+    },
+    {
+      "id": "USER-15",
+      "candidate_sha": "35b4e438fc652b75a179a52d12e047f5e96ef173",
+      "criterion": "Сезонный план закупок",
+      "final_status": "PASS",
+      "rationale": "Оба канала сформировали одинаковый сезонный план закупок через хозяйственное ядро с рецептурой, остатками, упаковками и переносом остатков.",
+      "scope_qualification": null
+    },
+    {
+      "id": "USER-16",
+      "candidate_sha": "35b4e438fc652b75a179a52d12e047f5e96ef173",
+      "criterion": "Фактический расход / материальная стоимость / краткий план",
+      "final_status": "PASS",
+      "rationale": "Оба канала получили одинаковые фактический расход, материальную стоимость и краткий план через единое ядро, без синтетических проводок исторических продаж или двойного учёта.",
+      "scope_qualification": null
+    },
+    {
+      "id": "USER-17",
+      "candidate_sha": "35b4e438fc652b75a179a52d12e047f5e96ef173",
+      "criterion": "Экспорт полного отчёта / плана",
+      "final_status": "PASS",
+      "rationale": "Оба канала сформировали полный отчёт и план по одному export contract; проверены одинаковое содержимое XLSX/CSV, лист коэффициентов, прежние данные и доступная квитанция.",
+      "scope_qualification": null
+    }
+  ],
+  "user_operation_counts": {
+    "PASS": 17
+  },
+  "public_evidence": [
+    {
+      "path": "PROVIDER_OBSERVATION_STATUS.json",
+      "sha256": "7bb7cc6efe57c4c339f8fb23628dc1a3dc68da810a515c45498603ca25538444",
+      "bytes": 4465
+    },
+    {
+      "path": "PUBLIC_CURRENT_FOLLOWUP_SUMMARY.json",
+      "sha256": "770a0dc4b80107aff777e46046f604fcdafba47b20cba14ffe9c086ab3f5fa93",
+      "bytes": 3539
+    },
+    {
+      "path": "PUBLIC_DUAL_SUMMARY.json",
+      "sha256": "dd1e9251643fc7131b856bbd47cf67e0a99a59548deecf3125668acec35cba6d",
+      "bytes": 14858
+    },
+    {
+      "path": "PUBLIC_REGRESSION_SUMMARY.json",
+      "sha256": "af748f9c1ce12547bcd30399452a505347cbaec63a5209c9b512b95ef6ac8879",
+      "bytes": 6334
+    },
+    {
+      "path": "PUBLIC_STRESS_SUMMARY.json",
+      "sha256": "59c7d2ea67021dea2704fd4ad7062825aaef4702bd0f57d10076751af6c4783b",
+      "bytes": 9595
+    },
+    {
+      "path": "provider-contracts/CURATED_MANIFEST.json",
+      "sha256": "482c9555a81045a68b2f39dcf2195e73f9957930764bccab4126fded99661f05",
+      "bytes": 1364
+    },
+    {
+      "path": "provider-contracts/MARKETPLACE_EXTERNAL_FIELDS_20261130.json",
+      "sha256": "50388ab3b7924b2bbcc2893b1bb67aa31c8cf27568c9f9824297fcca148a13bb",
+      "bytes": 114119
+    },
+    {
+      "path": "provider-contracts/OFFICIAL_RETRIEVAL_RECEIPTS.json",
+      "sha256": "0f39c5046ccb2785247f37579c57aec118c9f52c05fb77fcb5450af9f02592a6",
+      "bytes": 23731
+    },
+    {
+      "path": "provider-contracts/README_RU.md",
+      "sha256": "bcc9bdf6a5686a4c5c30c117eee7fbc91b486717ceb467da1a7376442ae01450",
+      "bytes": 8511
+    },
+    {
+      "path": "provider-contracts/SOURCE_CACHE_INDEX.json",
+      "sha256": "81b234e761092a4344270d22315b578b2a4e4ec8bb86eec1c50e46309fc2b74f",
+      "bytes": 30404
+    },
+    {
+      "path": "provider-contracts/YM05_OFFICIAL_OBSERVER_CONTRACT_CORRECTION.json",
+      "sha256": "7a8aeec7181703e552d20c976f2c830e1a787d8ab4e2f1dbd3e6cb522bb23ae6",
+      "bytes": 3494
+    }
+  ],
+  "production_changed": false,
+  "production_authorized": false,
+  "real_merchant_quantities_published": false,
+  "private_credentials_or_databases_published": false,
+  "proof_scope": "Safe current summaries. Primary execution journals, exact delivery integrity, actual-secret scan and publication receipt are in the separate owner package. Paths inside synthetic summaries refer to that owner evidence tree.",
+  "historical_results_credited": false
+}

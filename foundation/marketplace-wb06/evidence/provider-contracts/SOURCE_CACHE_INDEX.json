@@ -1,0 +1,583 @@
+{
+  "cached_assets": [
+    {
+      "bytes": 4227,
+      "cache_relative_path": "provider-contract-evidence-20261130/OZ-01-current.components.json",
+      "distribution": "sourcecache_not_in_package",
+      "official_url": "https://docs.ozon.ru/api/seller/swagger.json",
+      "sha256": "e44f9056bdfd087d367b1af893db8a02d17536f0febfcec708a543e871ea8d02",
+      "source_key": "oz_swagger"
+    },
+    {
+      "bytes": 50382,
+      "cache_relative_path": "provider-contract-evidence-20261130/OZ-02-current.components.json",
+      "distribution": "sourcecache_not_in_package",
+      "official_url": "https://docs.ozon.ru/api/seller/swagger.json",
+      "sha256": "3ba59697f0eec35d48855cb37f8871fd63b0b115eadd7d2515968e5eba6090c9",
+      "source_key": "oz_swagger"
+    },
+    {
+      "bytes": 19402,
+      "cache_relative_path": "provider-contract-evidence-20261130/OZ-03-current.components.json",
+      "distribution": "sourcecache_not_in_package",
+      "official_url": "https://docs.ozon.ru/api/seller/swagger.json",
+      "sha256": "a574812c64c83092001ea9c9b76b4604f61baaedee63e3779c766d518dc93863",
+      "source_key": "oz_swagger"
+    },
+    {
+      "bytes": 30941,
+      "cache_relative_path": "provider-contract-evidence-20261130/OZ-04-current.components.json",
+      "distribution": "sourcecache_not_in_package",
+      "official_url": "https://docs.ozon.ru/api/seller/swagger.json",
+      "sha256": "7271ec6d00faa6488949981cc6af95cd0aac2f8fcb57be2374866bb82f76d353",
+      "source_key": "oz_swagger"
+    },
+    {
+      "bytes": 87722,
+      "cache_relative_path": "provider-contract-evidence-20261130/OZ-05-current.components.json",
+      "distribution": "sourcecache_not_in_package",
+      "official_url": "https://docs.ozon.ru/api/seller/swagger.json",
+      "sha256": "c01bf730731577b60ba37f0dbed4b142e8f679f929aeccbc9ddc76a047657ec4",
+      "source_key": "oz_swagger"
+    },
+    {
+      "bytes": 94735,
+      "cache_relative_path": "provider-contract-evidence-20261130/OZ-06-current.components.json",
+      "distribution": "sourcecache_not_in_package",
+      "official_url": "https://docs.ozon.ru/api/seller/swagger.json",
+      "sha256": "6b9bcb85894790360ff569b9aab74eb204a1534aa2b1ef40c59521e9dab22ada",
+      "source_key": "oz_swagger"
+    },
+    {
+      "bytes": 14812,
+      "cache_relative_path": "provider-contract-evidence-20261130/OZ-07-current.components.json",
+      "distribution": "sourcecache_not_in_package",
+      "official_url": "https://docs.ozon.ru/api/seller/swagger.json",
+      "sha256": "9fec72d13c719acb2d0d5c90a53cf434042a26a29476773b92cf6c33422e6bfa",
+      "source_key": "oz_swagger"
+    },
+    {
+      "bytes": 3873,
+      "cache_relative_path": "provider-contract-evidence-20261130/ozon-global-auth.json",
+      "distribution": "sourcecache_not_in_package",
+      "official_url": "https://docs.ozon.ru/api/seller/swagger.json",
+      "sha256": "0a73df090675521c69dfe308809496055fc2c158925de6529b181f31a17ba663",
+      "source_key": "oz_global"
+    },
+    {
+      "bytes": 2575,
+      "cache_relative_path": "provider-contract-evidence-20261130/ozon-global-getting-started.json",
+      "distribution": "sourcecache_not_in_package",
+      "official_url": "https://docs.ozon.ru/api/seller/swagger.json",
+      "sha256": "665c0674d3ceed40230aa0f880c2871152f1cb10433a852035ab379eb50f07a5",
+      "source_key": "oz_global"
+    },
+    {
+      "bytes": 1450,
+      "cache_relative_path": "provider-contract-evidence-20261130/ozon-global-limits.json",
+      "distribution": "sourcecache_not_in_package",
+      "official_url": "https://docs.ozon.ru/api/seller/swagger.json",
+      "sha256": "aa36167317153ca45a0aa21752fe0794c16f09bee9ab0dfe08db18711daab122",
+      "source_key": "oz_global"
+    },
+    {
+      "bytes": 4399284,
+      "cache_relative_path": "provider-contract-evidence-20261130/ozon-swagger-cookie-session.json",
+      "distribution": "sourcecache_not_in_package",
+      "official_url": "https://docs.ozon.ru/api/seller/swagger.json",
+      "sha256": "d9889263701e7d8a2d3f66b7626963325af5ced58d5572005f387d5ad0846e31",
+      "source_key": "oz_swagger"
+    },
+    {
+      "bytes": 732,
+      "cache_relative_path": "provider-contract-evidence-20261130/ozon-swagger-cookie-session.receipt.json",
+      "distribution": "sourcecache_not_in_package",
+      "official_url": "https://docs.ozon.ru/api/seller/swagger.json",
+      "sha256": "ca77e75a4d1f9ef90634c0bad6594bcf6fcdc30568c7e40f282a6c75e52084e4",
+      "source_key": "oz_swagger"
+    },
+    {
+      "bytes": 4548,
+      "cache_relative_path": "provider-contract-evidence-20261130/ym-generateGoodsRealizationReport-current.console-contract.json",
+      "distribution": "sourcecache_not_in_package",
+      "official_url": "https://yandex.ru/dev/market/partner-api/doc/ru/reference/reports/generateGoodsRealizationReport",
+      "sha256": "74ef89c3a0b3bf967d6e4170885a4c6d116b93cf16b4bab3f318544a2b10adee",
+      "source_key": "ym_generateGoodsRealizationReport"
+    },
+    {
+      "bytes": 795218,
+      "cache_relative_path": "provider-contract-evidence-20261130/ym-generateGoodsRealizationReport-current.html",
+      "distribution": "sourcecache_not_in_package",
+      "official_url": "https://yandex.ru/dev/market/partner-api/doc/ru/reference/reports/generateGoodsRealizationReport",
+      "sha256": "07490a7bafd762f565110df0f4f869259a514dd6cb8863b31fbbc03ad5754b05",
+      "source_key": "ym_generateGoodsRealizationReport"
+    },
+    {
+      "bytes": 601,
+      "cache_relative_path": "provider-contract-evidence-20261130/ym-generateGoodsRealizationReport-current.receipt.json",
+      "distribution": "sourcecache_not_in_package",
+      "official_url": "https://yandex.ru/dev/market/partner-api/doc/ru/reference/reports/generateGoodsRealizationReport",
+      "sha256": "46a754567736715a9dea83c6b43a9710fea74259a1b66416bb3b134dbf090c47",
+      "source_key": "ym_generateGoodsRealizationReport"
+    },
+    {
+      "bytes": 65721,
+      "cache_relative_path": "provider-contract-evidence-20261130/ym-generateGoodsRealizationReport-current.text.txt",
+      "distribution": "sourcecache_not_in_package",
+      "official_url": "https://yandex.ru/dev/market/partner-api/doc/ru/reference/reports/generateGoodsRealizationReport",
+      "sha256": "76d59c53ce968d621451cb7abc1d69ab66a15bcb669c5f50503a249a81b15bb1",
+      "source_key": "ym_generateGoodsRealizationReport"
+    },
+    {
+      "bytes": 7766,
+      "cache_relative_path": "provider-contract-evidence-20261130/ym-generateStocksOnWarehousesReport-current.console-contract.json",
+      "distribution": "sourcecache_not_in_package",
+      "official_url": "https://yandex.ru/dev/market/partner-api/doc/ru/reference/reports/generateStocksOnWarehousesReport",
+      "sha256": "6aca2d6963031cf477b4b8679ff9c440a8cfae42eb96aed15b94099ca49da4d5",
+      "source_key": "ym_generateStocksOnWarehousesReport"
+    },
+    {
+      "bytes": 581741,
+      "cache_relative_path": "provider-contract-evidence-20261130/ym-generateStocksOnWarehousesReport-current.html",
+      "distribution": "sourcecache_not_in_package",
+      "official_url": "https://yandex.ru/dev/market/partner-api/doc/ru/reference/reports/generateStocksOnWarehousesReport",
+      "sha256": "66a2801b8398aceb5b44999391bace97e692fea2ac2603abe4ac165535e7e5e3",
+      "source_key": "ym_generateStocksOnWarehousesReport"
+    },
+    {
+      "bytes": 566,
+      "cache_relative_path": "provider-contract-evidence-20261130/ym-generateStocksOnWarehousesReport-current.receipt.json",
+      "distribution": "sourcecache_not_in_package",
+      "official_url": "https://yandex.ru/dev/market/partner-api/doc/ru/reference/reports/generateStocksOnWarehousesReport",
+      "sha256": "c1a77a63e929ea8c52e894c6d19c26263e4118049ea3c62234472fc1f67d0ffa",
+      "source_key": "ym_generateStocksOnWarehousesReport"
+    },
+    {
+      "bytes": 20087,
+      "cache_relative_path": "provider-contract-evidence-20261130/ym-generateStocksOnWarehousesReport-current.text.txt",
+      "distribution": "sourcecache_not_in_package",
+      "official_url": "https://yandex.ru/dev/market/partner-api/doc/ru/reference/reports/generateStocksOnWarehousesReport",
+      "sha256": "cbcc4939323c9b56279ae2998e6c5040711e32e5f8ed9e8511c341d48497953d",
+      "source_key": "ym_generateStocksOnWarehousesReport"
+    },
+    {
+      "bytes": 2933,
+      "cache_relative_path": "provider-contract-evidence-20261130/ym-generateStocksReport-current.console-contract.json",
+      "distribution": "sourcecache_not_in_package",
+      "official_url": "https://yandex.ru/dev/market/partner-api/doc/ru/reference/reports/generateStocksReport",
+      "sha256": "35c74a7542172e86bf7795148429329b21d2b612276035dc003aaf0bde71ffcf",
+      "source_key": "ym_generateStocksReport"
+    },
+    {
+      "bytes": 508777,
+      "cache_relative_path": "provider-contract-evidence-20261130/ym-generateStocksReport-current.html",
+      "distribution": "sourcecache_not_in_package",
+      "official_url": "https://yandex.ru/dev/market/partner-api/doc/ru/reference/reports/generateStocksReport",
+      "sha256": "1dbfdcff8051edc793ea90aa6e8d437c72606e0e67ced7d513b57700bbfd7cb2",
+      "source_key": "ym_generateStocksReport"
+    },
+    {
+      "bytes": 530,
+      "cache_relative_path": "provider-contract-evidence-20261130/ym-generateStocksReport-current.receipt.json",
+      "distribution": "sourcecache_not_in_package",
+      "official_url": "https://yandex.ru/dev/market/partner-api/doc/ru/reference/reports/generateStocksReport",
+      "sha256": "782514b9cf0d4bed45d230b095d42f056046752e51fb5150640099f99ce19883",
+      "source_key": "ym_generateStocksReport"
+    },
+    {
+      "bytes": 13723,
+      "cache_relative_path": "provider-contract-evidence-20261130/ym-generateStocksReport-current.text.txt",
+      "distribution": "sourcecache_not_in_package",
+      "official_url": "https://yandex.ru/dev/market/partner-api/doc/ru/reference/reports/generateStocksReport",
+      "sha256": "58085a775894f06025f2a697e137c43e02d4526b073f3efcaa4a262e5d164240",
+      "source_key": "ym_generateStocksReport"
+    },
+    {
+      "bytes": 642,
+      "cache_relative_path": "provider-contract-evidence-20261130/ym-getAuthTokenInfo-current.console-contract.json",
+      "distribution": "sourcecache_not_in_package",
+      "official_url": "https://yandex.ru/dev/market/partner-api/doc/ru/reference/auth/getAuthTokenInfo",
+      "sha256": "a189f5eb5357b4c1b7fb93cf48123b1b313ce874b87b72e21e9f2f95f64fb0ff",
+      "source_key": "ym_getAuthTokenInfo"
+    },
+    {
+      "bytes": 462099,
+      "cache_relative_path": "provider-contract-evidence-20261130/ym-getAuthTokenInfo-current.html",
+      "distribution": "sourcecache_not_in_package",
+      "official_url": "https://yandex.ru/dev/market/partner-api/doc/ru/reference/auth/getAuthTokenInfo",
+      "sha256": "c66d94593b4e55a2fcca36938337c4db89e72d00fde014d4c45fffe44d806854",
+      "source_key": "ym_getAuthTokenInfo"
+    },
+    {
+      "bytes": 512,
+      "cache_relative_path": "provider-contract-evidence-20261130/ym-getAuthTokenInfo-current.receipt.json",
+      "distribution": "sourcecache_not_in_package",
+      "official_url": "https://yandex.ru/dev/market/partner-api/doc/ru/reference/auth/getAuthTokenInfo",
+      "sha256": "5cb58a8c723eb0040584074405bb51af9cbb015640de1b8b342da1d114dc209c",
+      "source_key": "ym_getAuthTokenInfo"
+    },
+    {
+      "bytes": 10814,
+      "cache_relative_path": "provider-contract-evidence-20261130/ym-getAuthTokenInfo-current.text.txt",
+      "distribution": "sourcecache_not_in_package",
+      "official_url": "https://yandex.ru/dev/market/partner-api/doc/ru/reference/auth/getAuthTokenInfo",
+      "sha256": "21e9d19ae6c23e8a4f640bb6d65009cb15184b6a1503ac0bc210335fad460ce2",
+      "source_key": "ym_getAuthTokenInfo"
+    },
+    {
+      "bytes": 21814,
+      "cache_relative_path": "provider-contract-evidence-20261130/ym-getBusinessOrders-current.console-contract.json",
+      "distribution": "sourcecache_not_in_package",
+      "official_url": "https://yandex.ru/dev/market/partner-api/doc/ru/reference/orders/getBusinessOrders",
+      "sha256": "8ad734bca4e5a1f65c5f2c3daecf21f0653d5bcbdee25509752975686f91538c",
+      "source_key": "ym_getBusinessOrders"
+    },
+    {
+      "bytes": 2244810,
+      "cache_relative_path": "provider-contract-evidence-20261130/ym-getBusinessOrders-current.html",
+      "distribution": "sourcecache_not_in_package",
+      "official_url": "https://yandex.ru/dev/market/partner-api/doc/ru/reference/orders/getBusinessOrders",
+      "sha256": "8db7b667040d1c2080a3cd63cf00eca205261ce526585f6aa8585cfefa58f121",
+      "source_key": "ym_getBusinessOrders"
+    },
+    {
+      "bytes": 561,
+      "cache_relative_path": "provider-contract-evidence-20261130/ym-getBusinessOrders-current.receipt.json",
+      "distribution": "sourcecache_not_in_package",
+      "official_url": "https://yandex.ru/dev/market/partner-api/doc/ru/reference/orders/getBusinessOrders",
+      "sha256": "6dbb0d3d174164136d3d19c45823f999cf5b60aa8927030726fdd6b106133d10",
+      "source_key": "ym_getBusinessOrders"
+    },
+    {
+      "bytes": 116543,
+      "cache_relative_path": "provider-contract-evidence-20261130/ym-getBusinessOrders-current.text.txt",
+      "distribution": "sourcecache_not_in_package",
+      "official_url": "https://yandex.ru/dev/market/partner-api/doc/ru/reference/orders/getBusinessOrders",
+      "sha256": "d0a09015d97ae47d110f3866e1b8edbd0892e6ce1817d4f13505cda030091e29",
+      "source_key": "ym_getBusinessOrders"
+    },
+    {
+      "bytes": 1267,
+      "cache_relative_path": "provider-contract-evidence-20261130/ym-getBusinessSettings-current.console-contract.json",
+      "distribution": "sourcecache_not_in_package",
+      "official_url": "https://yandex.ru/dev/market/partner-api/doc/ru/reference/businesses/getBusinessSettings",
+      "sha256": "9f890971b842f06a24a8de363901d3688caf81954fdec85196bd32c3045a8fc6",
+      "source_key": "ym_getBusinessSettings"
+    },
+    {
+      "bytes": 577202,
+      "cache_relative_path": "provider-contract-evidence-20261130/ym-getBusinessSettings-current.html",
+      "distribution": "sourcecache_not_in_package",
+      "official_url": "https://yandex.ru/dev/market/partner-api/doc/ru/reference/businesses/getBusinessSettings",
+      "sha256": "edc649bd066db5d6438c19b2fe22ece2785d42f1059dbc58d710dc0beb34787e",
+      "source_key": "ym_getBusinessSettings"
+    },
+    {
+      "bytes": 533,
+      "cache_relative_path": "provider-contract-evidence-20261130/ym-getBusinessSettings-current.receipt.json",
+      "distribution": "sourcecache_not_in_package",
+      "official_url": "https://yandex.ru/dev/market/partner-api/doc/ru/reference/businesses/getBusinessSettings",
+      "sha256": "fa1aa3d784abed7d094d35a8140eb0ad7ce05f5ddacd98ba740f1de105cd752f",
+      "source_key": "ym_getBusinessSettings"
+    },
+    {
+      "bytes": 15185,
+      "cache_relative_path": "provider-contract-evidence-20261130/ym-getBusinessSettings-current.text.txt",
+      "distribution": "sourcecache_not_in_package",
+      "official_url": "https://yandex.ru/dev/market/partner-api/doc/ru/reference/businesses/getBusinessSettings",
+      "sha256": "7446b83693ae1ba921ce64409a208aa562d4c723aab5d5a2d427a6c853f1651a",
+      "source_key": "ym_getBusinessSettings"
+    },
+    {
+      "bytes": 3314,
+      "cache_relative_path": "provider-contract-evidence-20261130/ym-getCampaigns-current.console-contract.json",
+      "distribution": "sourcecache_not_in_package",
+      "official_url": "https://yandex.ru/dev/market/partner-api/doc/ru/reference/campaigns/getCampaigns",
+      "sha256": "e10939a4e2746fe555ef850a988db859c7f99a7910163bcfa1c3cafdb18fa1e2",
+      "source_key": "ym_getCampaigns"
+    },
+    {
+      "bytes": 559715,
+      "cache_relative_path": "provider-contract-evidence-20261130/ym-getCampaigns-current.html",
+      "distribution": "sourcecache_not_in_package",
+      "official_url": "https://yandex.ru/dev/market/partner-api/doc/ru/reference/campaigns/getCampaigns",
+      "sha256": "889d656ff7e94501a8d17d719782034acba5850ffdefa5af26d54025092aa668",
+      "source_key": "ym_getCampaigns"
+    },
+    {
+      "bytes": 510,
+      "cache_relative_path": "provider-contract-evidence-20261130/ym-getCampaigns-current.receipt.json",
+      "distribution": "sourcecache_not_in_package",
+      "official_url": "https://yandex.ru/dev/market/partner-api/doc/ru/reference/campaigns/getCampaigns",
+      "sha256": "4f32b2edec3e63375dea24a227f5e87ef01a460ec3912245d7d2b6879430a53e",
+      "source_key": "ym_getCampaigns"
+    },
+    {
+      "bytes": 18775,
+      "cache_relative_path": "provider-contract-evidence-20261130/ym-getCampaigns-current.text.txt",
+      "distribution": "sourcecache_not_in_package",
+      "official_url": "https://yandex.ru/dev/market/partner-api/doc/ru/reference/campaigns/getCampaigns",
+      "sha256": "4c2dce4fb0ad58ab287868e959ea359c1162ba0b1bc96c622ce75588462d4f19",
+      "source_key": "ym_getCampaigns"
+    },
+    {
+      "bytes": 8223,
+      "cache_relative_path": "provider-contract-evidence-20261130/ym-getOfferMappings-current.console-contract.json",
+      "distribution": "sourcecache_not_in_package",
+      "official_url": "https://yandex.ru/dev/market/partner-api/doc/ru/reference/business-offer-mappings/getOfferMappings",
+      "sha256": "cc7688125861c931a56d500c01bf45b8a35511d3d895458e184b3db6460b2b64",
+      "source_key": "ym_getOfferMappings"
+    },
+    {
+      "bytes": 1836430,
+      "cache_relative_path": "provider-contract-evidence-20261130/ym-getOfferMappings-current.html",
+      "distribution": "sourcecache_not_in_package",
+      "official_url": "https://yandex.ru/dev/market/partner-api/doc/ru/reference/business-offer-mappings/getOfferMappings",
+      "sha256": "65b0664520ae2d8ccf56fbb82fb9b991f5fb73544ba3853810c9d6981da1006b",
+      "source_key": "ym_getOfferMappings"
+    },
+    {
+      "bytes": 551,
+      "cache_relative_path": "provider-contract-evidence-20261130/ym-getOfferMappings-current.receipt.json",
+      "distribution": "sourcecache_not_in_package",
+      "official_url": "https://yandex.ru/dev/market/partner-api/doc/ru/reference/business-offer-mappings/getOfferMappings",
+      "sha256": "236cda47b16ea4d7af806cff6a13f30de229ddca7a697f927944aca2dd76a019",
+      "source_key": "ym_getOfferMappings"
+    },
+    {
+      "bytes": 86312,
+      "cache_relative_path": "provider-contract-evidence-20261130/ym-getOfferMappings-current.text.txt",
+      "distribution": "sourcecache_not_in_package",
+      "official_url": "https://yandex.ru/dev/market/partner-api/doc/ru/reference/business-offer-mappings/getOfferMappings",
+      "sha256": "cf5378e3ad643c3f1572a70c760f50039398efe40301ec8f8ba0f77076cf9e16",
+      "source_key": "ym_getOfferMappings"
+    },
+    {
+      "bytes": 5985,
+      "cache_relative_path": "provider-contract-evidence-20261130/ym-getPagedWarehouses-current.console-contract.json",
+      "distribution": "sourcecache_not_in_package",
+      "official_url": "https://yandex.ru/dev/market/partner-api/doc/ru/reference/warehouses/getPagedWarehouses",
+      "sha256": "a2340595cc43726e18eb4b54d03720ee58b322ef09e65c82b385b1ee79624724",
+      "source_key": "ym_getPagedWarehouses"
+    },
+    {
+      "bytes": 680765,
+      "cache_relative_path": "provider-contract-evidence-20261130/ym-getPagedWarehouses-current.html",
+      "distribution": "sourcecache_not_in_package",
+      "official_url": "https://yandex.ru/dev/market/partner-api/doc/ru/reference/warehouses/getPagedWarehouses",
+      "sha256": "699f5bef2234af1deb77f7df1542133ee0746e5b85e5542038d27f64bc0c357d",
+      "source_key": "ym_getPagedWarehouses"
+    },
+    {
+      "bytes": 530,
+      "cache_relative_path": "provider-contract-evidence-20261130/ym-getPagedWarehouses-current.receipt.json",
+      "distribution": "sourcecache_not_in_package",
+      "official_url": "https://yandex.ru/dev/market/partner-api/doc/ru/reference/warehouses/getPagedWarehouses",
+      "sha256": "4636f63ec87a643b8fc2d29b9d685503e5edc995f62dfb33fcbcb607f0eb0677",
+      "source_key": "ym_getPagedWarehouses"
+    },
+    {
+      "bytes": 20315,
+      "cache_relative_path": "provider-contract-evidence-20261130/ym-getPagedWarehouses-current.text.txt",
+      "distribution": "sourcecache_not_in_package",
+      "official_url": "https://yandex.ru/dev/market/partner-api/doc/ru/reference/warehouses/getPagedWarehouses",
+      "sha256": "4e4184aa4e5e70f9184321df0fdbcea624126acfa2bc560485024619a1de8b02",
+      "source_key": "ym_getPagedWarehouses"
+    },
+    {
+      "bytes": 3755,
+      "cache_relative_path": "provider-contract-evidence-20261130/ym-getPartnerWarehouses-current.console-contract.json",
+      "distribution": "sourcecache_not_in_package",
+      "official_url": "https://yandex.ru/dev/market/partner-api/doc/ru/reference/warehouses/getPartnerWarehouses",
+      "sha256": "82e2c47dbba14ef09db2167d048b958c315e753b57e2fdde0665c546ba220052",
+      "source_key": "ym_getPartnerWarehouses"
+    },
+    {
+      "bytes": 648647,
+      "cache_relative_path": "provider-contract-evidence-20261130/ym-getPartnerWarehouses-current.html",
+      "distribution": "sourcecache_not_in_package",
+      "official_url": "https://yandex.ru/dev/market/partner-api/doc/ru/reference/warehouses/getPartnerWarehouses",
+      "sha256": "a1ae38ac3697d2d3593be0951b438b7ddb82b94b0e7cca3817ed4e2f58893e83",
+      "source_key": "ym_getPartnerWarehouses"
+    },
+    {
+      "bytes": 536,
+      "cache_relative_path": "provider-contract-evidence-20261130/ym-getPartnerWarehouses-current.receipt.json",
+      "distribution": "sourcecache_not_in_package",
+      "official_url": "https://yandex.ru/dev/market/partner-api/doc/ru/reference/warehouses/getPartnerWarehouses",
+      "sha256": "6c53c13aa7ee7cce05a5641ad903a6659520723a73cec9c4292e9a24d416abe5",
+      "source_key": "ym_getPartnerWarehouses"
+    },
+    {
+      "bytes": 20228,
+      "cache_relative_path": "provider-contract-evidence-20261130/ym-getPartnerWarehouses-current.text.txt",
+      "distribution": "sourcecache_not_in_package",
+      "official_url": "https://yandex.ru/dev/market/partner-api/doc/ru/reference/warehouses/getPartnerWarehouses",
+      "sha256": "e2de50244608c7274686ae551bcaf59b658291a8257ea06aa69cad571c1afc10",
+      "source_key": "ym_getPartnerWarehouses"
+    },
+    {
+      "bytes": 1812,
+      "cache_relative_path": "provider-contract-evidence-20261130/ym-getReportInfo-current.console-contract.json",
+      "distribution": "sourcecache_not_in_package",
+      "official_url": "https://yandex.ru/dev/market/partner-api/doc/ru/reference/reports/getReportInfo",
+      "sha256": "90394cad7b5ca8933702a61ceeb758ca97aaf683d50f84382667a759aae94c91",
+      "source_key": "ym_getReportInfo"
+    },
+    {
+      "bytes": 488751,
+      "cache_relative_path": "provider-contract-evidence-20261130/ym-getReportInfo-current.html",
+      "distribution": "sourcecache_not_in_package",
+      "official_url": "https://yandex.ru/dev/market/partner-api/doc/ru/reference/reports/getReportInfo",
+      "sha256": "0d2bb1111727e2620afb47ee2e7fe61196eb225024abac53867d0db20ea4c265",
+      "source_key": "ym_getReportInfo"
+    },
+    {
+      "bytes": 509,
+      "cache_relative_path": "provider-contract-evidence-20261130/ym-getReportInfo-current.receipt.json",
+      "distribution": "sourcecache_not_in_package",
+      "official_url": "https://yandex.ru/dev/market/partner-api/doc/ru/reference/reports/getReportInfo",
+      "sha256": "968cafd1d4d634f281e202a53fbf7e7c1bbafb9e3553b43cd54e30dc09b23665",
+      "source_key": "ym_getReportInfo"
+    },
+    {
+      "bytes": 14500,
+      "cache_relative_path": "provider-contract-evidence-20261130/ym-getReportInfo-current.text.txt",
+      "distribution": "sourcecache_not_in_package",
+      "official_url": "https://yandex.ru/dev/market/partner-api/doc/ru/reference/reports/getReportInfo",
+      "sha256": "08b4039786a6e32e88c4d8227430362983e7fa9627eb59b48de9ca51ddde113f",
+      "source_key": "ym_getReportInfo"
+    },
+    {
+      "bytes": 7900,
+      "cache_relative_path": "provider-contract-evidence-20261130/ym-getReturns-current.console-contract.json",
+      "distribution": "sourcecache_not_in_package",
+      "official_url": "https://yandex.ru/dev/market/partner-api/doc/ru/reference/returns/getReturns",
+      "sha256": "db863524110c217e3c368227b95266b475b46c40f7ef0ccf1da6dda2db093506",
+      "source_key": "ym_getReturns"
+    },
+    {
+      "bytes": 1139521,
+      "cache_relative_path": "provider-contract-evidence-20261130/ym-getReturns-current.html",
+      "distribution": "sourcecache_not_in_package",
+      "official_url": "https://yandex.ru/dev/market/partner-api/doc/ru/reference/returns/getReturns",
+      "sha256": "54aad65b2c9b0a15b5fc775053ff54d3bcc969183792f74b047fd1d8e2d118a7",
+      "source_key": "ym_getReturns"
+    },
+    {
+      "bytes": 542,
+      "cache_relative_path": "provider-contract-evidence-20261130/ym-getReturns-current.receipt.json",
+      "distribution": "sourcecache_not_in_package",
+      "official_url": "https://yandex.ru/dev/market/partner-api/doc/ru/reference/returns/getReturns",
+      "sha256": "e37a1c00990ee04ff4d60acd3631d2661b59c67225480a7b87dd3dd3e228bb5c",
+      "source_key": "ym_getReturns"
+    },
+    {
+      "bytes": 55330,
+      "cache_relative_path": "provider-contract-evidence-20261130/ym-getReturns-current.text.txt",
+      "distribution": "sourcecache_not_in_package",
+      "official_url": "https://yandex.ru/dev/market/partner-api/doc/ru/reference/returns/getReturns",
+      "sha256": "f1837b7225b931d98c3031453798435b75c3b12c9455a60b42b31db18d702eeb",
+      "source_key": "ym_getReturns"
+    },
+    {
+      "bytes": 218472,
+      "cache_relative_path": "provider-contract-evidence-20261130/ym-limits-current.html",
+      "distribution": "sourcecache_not_in_package",
+      "official_url": "https://yandex.ru/dev/market/partner-api/doc/ru/concepts/limits",
+      "sha256": "3accaca7002c2460dcdceec27af556f61409bebb0694902e3b32b698c72b9767",
+      "source_key": "ym_limits"
+    },
+    {
+      "bytes": 470,
+      "cache_relative_path": "provider-contract-evidence-20261130/ym-limits-current.receipt.json",
+      "distribution": "sourcecache_not_in_package",
+      "official_url": "https://yandex.ru/dev/market/partner-api/doc/ru/concepts/limits",
+      "sha256": "b69d1181f2d55debaa635c9e7db5217496cef5cc18b087883023f8452372eb89",
+      "source_key": "ym_limits"
+    },
+    {
+      "bytes": 10000,
+      "cache_relative_path": "provider-contract-evidence-20261130/ym-limits-current.text.txt",
+      "distribution": "sourcecache_not_in_package",
+      "official_url": "https://yandex.ru/dev/market/partner-api/doc/ru/concepts/limits",
+      "sha256": "0c3fb057aecaa3948e1e43629948a87fb7efbc75465f120bd4cb5433fbd17b5d",
+      "source_key": "ym_limits"
+    },
+    {
+      "bytes": 194197,
+      "cache_relative_path": "provider-contract-evidence-20261130/ym-pagination-current.html",
+      "distribution": "sourcecache_not_in_package",
+      "official_url": "https://yandex.ru/dev/market/partner-api/doc/ru/concepts/pagination",
+      "sha256": "5d68d0a4cb54a8fd530199e068c6e8fdd56cad61e1359213893d2033cfcb634e",
+      "source_key": "ym_pagination"
+    },
+    {
+      "bytes": 482,
+      "cache_relative_path": "provider-contract-evidence-20261130/ym-pagination-current.receipt.json",
+      "distribution": "sourcecache_not_in_package",
+      "official_url": "https://yandex.ru/dev/market/partner-api/doc/ru/concepts/pagination",
+      "sha256": "99b060aebcfc2506ea02d2eba84834a6907071ff82796ecf2a11bbf9c777418b",
+      "source_key": "ym_pagination"
+    },
+    {
+      "bytes": 5285,
+      "cache_relative_path": "provider-contract-evidence-20261130/ym-pagination-current.text.txt",
+      "distribution": "sourcecache_not_in_package",
+      "official_url": "https://yandex.ru/dev/market/partner-api/doc/ru/concepts/pagination",
+      "sha256": "7e3d7b9ac8d3d30c95ba50c0b8c791db02580e03fe690498762aff59da567832",
+      "source_key": "ym_pagination"
+    },
+    {
+      "bytes": 104974,
+      "cache_relative_path": "wb06-evidence/01-general.en.20261130.yaml",
+      "distribution": "sourcecache_not_in_package",
+      "official_url": "https://dev.wildberries.ru/api/swagger/yaml/en/01-general.yaml",
+      "sha256": "ce780f658bba2438e05a0bf98dc6fb57c9a1f62ae7f320239cb8239d377bbf3d",
+      "source_key": "wb_01-general"
+    },
+    {
+      "bytes": 397540,
+      "cache_relative_path": "wb06-evidence/02-items.en.20261130.yaml",
+      "distribution": "sourcecache_not_in_package",
+      "official_url": "https://dev.wildberries.ru/api/swagger/yaml/en/02-items.yaml",
+      "sha256": "9fc743e41898af67d5891d5ba94cb851ac113e3a8486631b1f0f0f7437033ad6",
+      "source_key": "wb_02-items"
+    },
+    {
+      "bytes": 249691,
+      "cache_relative_path": "wb06-evidence/11-analytics.en.20261130.yaml",
+      "distribution": "sourcecache_not_in_package",
+      "official_url": "https://dev.wildberries.ru/api/swagger/yaml/en/11-analytics.yaml",
+      "sha256": "3dc73c7179e7aa64ca604346f9d4921780e069253f12b2235ec223a6e15e8d5d",
+      "source_key": "wb_11-analytics"
+    },
+    {
+      "bytes": 140312,
+      "cache_relative_path": "wb06-evidence/12-reports.en.20261130.yaml",
+      "distribution": "sourcecache_not_in_package",
+      "official_url": "https://dev.wildberries.ru/api/swagger/yaml/en/12-reports.yaml",
+      "sha256": "5576a20b4c3cfb3e90e28b0d8754e3f3305f447a848771f43d7e6163333a9872",
+      "source_key": "wb_12-reports"
+    },
+    {
+      "bytes": 80970,
+      "cache_relative_path": "wb06-evidence/13-finances.en.20261130.yaml",
+      "distribution": "sourcecache_not_in_package",
+      "official_url": "https://dev.wildberries.ru/api/swagger/yaml/en/13-finances.yaml",
+      "sha256": "33030d3af496b73100f000de835554784a24e32abab462078263a74d15ab14df",
+      "source_key": "wb_13-finances"
+    },
+    {
+      "bytes": 15671,
+      "cache_relative_path": "wb06-evidence/WB06_CONTRACT_REVIEW_20261130.json",
+      "distribution": "sourcecache_not_in_package",
+      "official_url": null,
+      "sha256": "c2a0201bf801856b557f5ab399cc1970298a201cee9b56927299e18297545b2d",
+      "source_key": null
+    }
+  ],
+  "distribution": "PUBLIC_SAFE",
+  "qualification": "These cached raw/derived source bytes are intentionally NOT included in this curated package. URL plus exact retrieval hash identifies the observed version. A future URL response can differ. A hash receipt alone cannot reconstruct omitted bytes.",
+  "schema": "external-official-source-cache-index/v1"
+}

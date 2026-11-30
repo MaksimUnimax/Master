@@ -1,0 +1,38 @@
+{
+  "production_sha": "2c24e458eb0529318493caef23cef96c7d37e032",
+  "candidate_sha": "35b4e438fc652b75a179a52d12e047f5e96ef173",
+  "base_core_sha256": {
+    "products/harness-platform/platform_core/chat_api.py": "737918130f6358357df127116a96d59ae1cc749e336a9c57abbf1ce06c6b571b",
+    "products/harness-platform/platform_core/market_collect.py": "3b7d4e14d87363cb8afb7d7b77f4741e7e783a70a1868496de3dbda223ab66e4",
+    "products/harness-platform/platform_core/market_data.py": "cfdb0ffc1adb350928e74881b05d9ef8ae2d1669ef30c79f8bc52df8fb187e20",
+    "products/harness-platform/platform_core/web_ui.py": "241c4018cb26732967dde903035493bf771a6835c0a68e7c9ae94042b1e96994",
+    "products/harness-platform/platform_core/workshop_write_permissions.py": "b55b28ead516e77991270c6d61c0c43921770049389504a5b71ff1ae954a372f",
+    "products/harness-platform/tests/test_browser_session.py": "6d2c5ff68469317dc563c26251e7ce82eadec78c733b52659ff8693edf443674"
+  },
+  "target_core_sha256": {
+    "products/harness-platform/platform_core/chat_api.py": "716b609c914e5d66437204b5da49b0d4b80566580725512348f4b29d0d7fb006",
+    "products/harness-platform/platform_core/market_collect.py": "afccb109738db5c2a4b2068dfaf93d5e4d772ca21f4b74fcb11ae43ac3141cce",
+    "products/harness-platform/platform_core/market_data.py": "555a43b077fb713283826df7a8a15b840fd002a4d7881b81c64691d1e49e895b",
+    "products/harness-platform/platform_core/web_ui.py": "4274f61e490710c7736b9491125f2c785102c775561e62a4baa1f462fbea6b72",
+    "products/harness-platform/platform_core/workshop_write_permissions.py": "e91f2163166181eeed6142ec6b90af2096b00135763f3e16cbde87b4db81e5d3",
+    "products/harness-platform/tests/test_browser_session.py": "9ee79ff49ed1db557c85696529b5dd4ecd27bfa167b3120522c820663eb92123"
+  },
+  "patch_sha256": "5fe45e3d889b18a5a87fb030ee8f3835edf3feb7ab374bcef21a667272062f52",
+  "patch_bytes": 18130,
+  "apply_options": [
+    "--unidiff-zero"
+  ],
+  "prior_core_patch_sha256": "5fe45e3d889b18a5a87fb030ee8f3835edf3feb7ab374bcef21a667272062f52",
+  "added_deleted_lines_unchanged": true,
+  "source_base_binding": {
+    "production_sha": "2c24e458eb0529318493caef23cef96c7d37e032",
+    "source_snapshot_sha256": "6f4632bc257fcdcdd92a149c17eeb397b94b5fd824bb0db5e6945f6391268f39",
+    "source_snapshot_summary_sha256": "548264c29386d6e9629afc79db013a4e8fd89efab39ae2e718f21274d2b26ffe",
+    "official_v40_manifest_sha256": "2ab8df5d9bc6708f55cbc60cffc270bb1b6dc63bd7b4e8925a84172298c00662",
+    "official_v40_changed_files": 15,
+    "source_snapshot_copied_files": 556
+  },
+  "delta_qualification": "The complete six-file zero-context private-core patch, including hunk positions, is byte-identical to the b561 package. This prototype changes only two reviewed authored files.",
+  "prior_candidate_sha": "b561a2af8cd0d3b970dbe9d94d516a051801f859",
+  "six_private_diffs_byte_identical": true
+}

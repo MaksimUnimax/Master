@@ -1,0 +1,181 @@
+{
+  "acceptance_scope": "live provider observations only",
+  "all_11_ozon_exact_paths_advertised_and_called": true,
+  "candidate_sha": "35b4e438fc652b75a179a52d12e047f5e96ef173",
+  "commercial_quantities_included": false,
+  "customer_return_credit_from_wb06": false,
+  "disposition": "CURRENT_FROZEN_CANDIDATE",
+  "evidence_consistency": "PASS",
+  "final_acceptance_credit": true,
+  "live_provider_gate_pending": false,
+  "natural_429_recovery": {
+    "clock_basis": "wall clock and provider Date only; no recorded natural monotonic samples",
+    "downstream_api_local_reconciliation": "MATCH",
+    "failed_attempt_quantity_or_receipt_credit": false,
+    "historical_scope_cooldown_snapshot_available": false,
+    "local_conservative_interval_seconds": 60,
+    "natural_monotonic_proof_claimed": false,
+    "retry_after_persisted_due_seconds": 0.07278132438659668,
+    "retry_after_seconds": 1.0,
+    "retry_start_gap_seconds": 60.141249656677246,
+    "same_job_epoch_step_stage_retry": true,
+    "stage": "generate",
+    "status": "PASS_OBSERVED_NATURAL_429_RECOVERY",
+    "strict_base_interval_seconds": 60,
+    "template": "OZ-03"
+  },
+  "overall_release_approval_not_assessed": true,
+  "schema": "provider-observation-status/v1",
+  "templates": [
+    {
+      "api_local_reconciliation": [
+        "NOT_APPLICABLE_IDENTITY"
+      ],
+      "result": "OBSERVED_COMPLETE",
+      "template": "OZ-01"
+    },
+    {
+      "api_local_reconciliation": [
+        "MATCH"
+      ],
+      "result": "OBSERVED_COMPLETE",
+      "template": "OZ-02"
+    },
+    {
+      "api_local_reconciliation": [
+        "MATCH"
+      ],
+      "result": "OBSERVED_COMPLETE",
+      "template": "OZ-03"
+    },
+    {
+      "api_local_reconciliation": [
+        "MATCH"
+      ],
+      "result": "OBSERVED_COMPLETE",
+      "template": "OZ-04"
+    },
+    {
+      "api_local_reconciliation": [
+        "MATCH"
+      ],
+      "result": "OBSERVED_COMPLETE",
+      "template": "OZ-05"
+    },
+    {
+      "api_local_reconciliation": [
+        "MATCH"
+      ],
+      "result": "OBSERVED_COMPLETE",
+      "template": "OZ-06"
+    },
+    {
+      "api_local_reconciliation": [
+        "MATCH"
+      ],
+      "result": "OBSERVED_COMPLETE",
+      "template": "OZ-07"
+    },
+    {
+      "api_local_reconciliation": [
+        "NOT_APPLICABLE_IDENTITY"
+      ],
+      "result": "OBSERVED_COMPLETE",
+      "template": "WB-01"
+    },
+    {
+      "api_local_reconciliation": [
+        "MATCH"
+      ],
+      "result": "OBSERVED_COMPLETE",
+      "template": "WB-02"
+    },
+    {
+      "api_local_reconciliation": [
+        "MATCH"
+      ],
+      "result": "OBSERVED_COMPLETE",
+      "template": "WB-03"
+    },
+    {
+      "api_local_reconciliation": [
+        "MATCH"
+      ],
+      "result": "OBSERVED_COMPLETE",
+      "template": "WB-04"
+    },
+    {
+      "api_local_reconciliation": [
+        "MATCH"
+      ],
+      "result": "OBSERVED_COMPLETE",
+      "template": "WB-05"
+    },
+    {
+      "api_local_reconciliation": [
+        "MATCH"
+      ],
+      "result": "OBSERVED_COMPLETE",
+      "template": "WB-06"
+    },
+    {
+      "api_local_reconciliation": [
+        "NOT_APPLICABLE_IDENTITY"
+      ],
+      "result": "OBSERVED_COMPLETE",
+      "template": "YM-01"
+    },
+    {
+      "api_local_reconciliation": [
+        "MATCH"
+      ],
+      "result": "OBSERVED_COMPLETE",
+      "template": "YM-02"
+    },
+    {
+      "api_local_reconciliation": [
+        "MATCH"
+      ],
+      "result": "OBSERVED_COMPLETE",
+      "template": "YM-03"
+    },
+    {
+      "api_local_reconciliation": [
+        "MATCH"
+      ],
+      "result": "OBSERVED_COMPLETE",
+      "template": "YM-04"
+    },
+    {
+      "api_local_reconciliation": [
+        "MATCH"
+      ],
+      "result": "OBSERVED_COMPLETE",
+      "template": "YM-05"
+    },
+    {
+      "api_local_reconciliation": [
+        "MATCH"
+      ],
+      "result": "OBSERVED_COMPLETE",
+      "template": "YM-06"
+    }
+  ],
+  "unfiltered_return_collections": {
+    "OZ-04": {
+      "calendar_complete": false,
+      "cursor_chain_valid": true,
+      "explicit_unfiltered_scope_observed": true,
+      "terminal_page_observed": true,
+      "undocumented_retention_floor_claimed": false
+    },
+    "YM-04": {
+      "calendar_complete": false,
+      "cursor_chain_valid": true,
+      "explicit_unfiltered_scope_observed": true,
+      "terminal_page_observed": true,
+      "undocumented_retention_floor_claimed": false
+    }
+  },
+  "ym06_current_fbs_scope_and_csv_observed": true
+}

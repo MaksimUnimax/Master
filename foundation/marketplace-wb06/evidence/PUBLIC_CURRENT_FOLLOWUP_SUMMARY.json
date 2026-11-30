@@ -1,0 +1,86 @@
+{
+  "schema": "public-current-live-followup-summary/v2",
+  "candidate_sha": "35b4e438fc652b75a179a52d12e047f5e96ef173",
+  "status": "PASS_SCOPED_CURRENT_OBSERVATIONS",
+  "scope": "Current provider and saved-queue observations; overall release approval is not implied.",
+  "total_current_actual_http": 71,
+  "phase_actual_http": {
+    "main": 49,
+    "dated": 2,
+    "initial": 20
+  },
+  "natural_429": 1,
+  "natural_429_recovery": {
+    "status": "PASS_OBSERVED_NATURAL_429_RECOVERY",
+    "retry_after_seconds": 1.0,
+    "local_conservative_interval_seconds": 60,
+    "retry_start_gap_seconds": 60.141249656677246,
+    "retry_after_persisted_due_seconds": 0.07278132438659668,
+    "clock_basis": "wall clock and provider Date only; no recorded natural monotonic samples",
+    "natural_monotonic_proof_claimed": false,
+    "historical_scope_cooldown_snapshot_available": false
+  },
+  "current_template_count": 19,
+  "independent_main_dated_numeric_comparisons": 40,
+  "initial": {
+    "actual_http": 20,
+    "wall_seconds": 13.051066946936771,
+    "stop_reason": "HTTP_BUDGET_REACHED",
+    "completed_immediate_matches": 11,
+    "incomplete_jobs": 6,
+    "completed_from_inherited_checkpoint_without_current_full_chain_credit": 3,
+    "manual_state_reset": false,
+    "all_completed_chains_observed_this_run": false,
+    "all_MATCH_chains_observed_this_run": true
+  },
+  "preserved_old_terminal_wb_jobs": 56,
+  "coverage_entries_retained_unchanged": 404,
+  "wb_calendar_query_coverage": {
+    "WB-03": {
+      "calendar_query_coverage_complete": true,
+      "covered_calendar_days": 365,
+      "covered_intervals": [
+        {
+          "from": "2025-11-30",
+          "to": "2026-11-29"
+        }
+      ],
+      "gaps": [],
+      "requested_calendar_days": 365,
+      "requested_from": "2025-11-30",
+      "requested_to": "2026-11-29"
+    },
+    "WB-04": {
+      "calendar_query_coverage_complete": true,
+      "covered_calendar_days": 1036,
+      "covered_intervals": [
+        {
+          "from": "2024-01-29",
+          "to": "2026-11-29"
+        }
+      ],
+      "gaps": [],
+      "requested_calendar_days": 1036,
+      "requested_from": "2024-01-29",
+      "requested_to": "2026-11-29"
+    }
+  },
+  "all_store_history_states": {
+    "ozon": "discovering",
+    "wb": "discovering",
+    "yandex_market": "discovering"
+  },
+  "all_history_complete_claimed": false,
+  "cabinet_reconciliation_claimed": false,
+  "wb06_customer_physical_return_credit": false,
+  "available_collections_are_not_lifetime_or_calendar_history": true,
+  "current_return_scope_count": 4,
+  "current_return_scopes_unchanged_by_initial_continuation": true,
+  "historical_executions_credited": false,
+  "prior_f05_june_tooling_qualification": "Historical only; no June retry or old HTTP is credited to this candidate. Current YM05 is included in the fresh19-template gate.",
+  "commercial_quantities_or_actual_identifiers": false,
+  "private_database_or_key_opened_by_auditor": false,
+  "source_files": 599,
+  "production_changed_by_this_work": false,
+  "built_in_history_reconciliation_scope": "The ordinary runner captured builtin reconciliation immediately on completion. Three completed suffixes retain earlier checkpoints and receive no current full-chain MATCH credit. This audit independently binds its receipt hashes, current epochs/steps, raw HTTP and before/after queue state; full reconciliation bodies were not exported and their numeric comparisons are not independently recomputed here. Main/dated independent numerical comparisons remain separate."
+}

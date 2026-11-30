@@ -1,0 +1,154 @@
+{
+  "candidate_sha": "35b4e438fc652b75a179a52d12e047f5e96ef173",
+  "scope": "Synthetic fixtures, isolated test state and actual installed runtimes; not live-marketplace or official-cabinet acceptance.",
+  "paths_relative_to": "evidence/synthetic-final-35b4e438-r1",
+  "path_scope": "Owner delivery archive; raw evidence paths are not files in the public repository.",
+  "live_provider_calls": 0,
+  "live_model_calls": 0,
+  "synthetic_model_qualification": "Native protocol fixtures generate synthetic model messages and may create synthetic token, meter and charge records in isolated state. Zero live model calls does not mean zero synthetic billing records.",
+  "source_guard_qualification": "Every stage is wrapped by before/after checks of all frozen source files. Main DUAL runners record a narrower start inventory; that inventory is not described as an independent full-tree end guard.",
+  "whole_source_files": 599,
+  "final_source_bytes_modes_and_noncache_extras_passed": true,
+  "generated_python_cache_files_excluded_from_tracked_source": 30,
+  "source_manifest_sha256": "55222f4109fa1d4bc56bfc2924b22b0c615800dc0b29f9cb1981842c9c6235c4",
+  "final_surface_guard_sha256": "b7dbacda7b568dd68f94184b7937279e9a3c51a9b4da50328e9f9066dac573f1",
+  "status": "PASS",
+  "stages": {
+    "full": {
+      "status": "PASS",
+      "counts": {
+        "tests_run": 813,
+        "distinct_declared_scenarios": 548,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "unexpected_successes": 0,
+        "expected_failures": 0,
+        "js_files": 72,
+        "js_failures": 0
+      },
+      "evidence_run": "full",
+      "wall_seconds": 3176.946,
+      "whole_source_guarded_files": 599,
+      "whole_source_before_after_unchanged": true,
+      "result_sha256": "12f79713c3d556853478bbbdea90cff335979c625aaf2e8d8ae86b63b5c35576",
+      "result_relative_path": "full/raw/result.json",
+      "source_manifest_sha256": "55222f4109fa1d4bc56bfc2924b22b0c615800dc0b29f9cb1981842c9c6235c4",
+      "raw_result": {
+        "path": "full/raw/result.json",
+        "sha256": "12f79713c3d556853478bbbdea90cff335979c625aaf2e8d8ae86b63b5c35576",
+        "bytes": 521558
+      },
+      "execution": {
+        "path": "full/execution.json",
+        "sha256": "8ab04b9a0c671089e310120ca9b6b4090a882a1bc86ca0cb85737f8b12b6e6c5",
+        "bytes": 2794
+      },
+      "source_start": {
+        "path": "full/whole-tree-start-guard.json",
+        "sha256": "4d5a6d2a5e51230321d0aa14447aa4d2c0594470e3bae0d25399bfc98aaef4f1",
+        "bytes": 322
+      },
+      "source_end": {
+        "path": "full/whole-tree-final-guard.json",
+        "sha256": "e35615d034f2da598f2dcb22cc2765acdc2375dc18bd19dfc1eebce666a324ff",
+        "bytes": 322
+      },
+      "kind": "unittest_result",
+      "inner_source_start_inventory_files": 418,
+      "suite_sha256": "05b724ddc8f8b1367c446f0764bade0a28e6a23d5c9aae3150563ce16dc73df8"
+    },
+    "native": {
+      "status": "PASS",
+      "counts": {
+        "tests_run": 44,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "evidence_run": "native",
+      "wall_seconds": 489.763,
+      "whole_source_guarded_files": 599,
+      "whole_source_before_after_unchanged": true,
+      "result_sha256": "ca403a199d9159f9a8bbb5b258e4479b45050ef6c75534b33d073156c21285a4",
+      "result_relative_path": "native/raw/result.json",
+      "source_manifest_sha256": "55222f4109fa1d4bc56bfc2924b22b0c615800dc0b29f9cb1981842c9c6235c4",
+      "raw_result": {
+        "path": "native/raw/result.json",
+        "sha256": "ca403a199d9159f9a8bbb5b258e4479b45050ef6c75534b33d073156c21285a4",
+        "bytes": 8574
+      },
+      "execution": {
+        "path": "native/execution.json",
+        "sha256": "bf1783388c0db5db100ee5752bcea9ac6fb4129c4e6b03ab308e27fa0859a37b",
+        "bytes": 2699
+      },
+      "source_start": {
+        "path": "native/whole-tree-start-guard.json",
+        "sha256": "875a2fb33eb8fb33391cdc50032969cab65e47ada6b2b6a52808e0d27e73d935",
+        "bytes": 322
+      },
+      "source_end": {
+        "path": "native/whole-tree-final-guard.json",
+        "sha256": "da7e97fc66d35128e1187ecfd73145a0387cb03320d7a212bc5c61bf5bc72983",
+        "bytes": 322
+      },
+      "kind": "unittest_result",
+      "inner_source_start_inventory_files": 384,
+      "suite_sha256": "b015f7827cdf5af282a524946a082eb11c3318600fc93dccf47cfdd5d68e0d98"
+    },
+    "node": {
+      "status": "PASS",
+      "counts": {
+        "tests": 73,
+        "suites": 0,
+        "pass": 73,
+        "fail": 0,
+        "cancelled": 0,
+        "skipped": 0,
+        "todo": 0,
+        "test_files": 13
+      },
+      "evidence_run": "node",
+      "wall_seconds": 17.355,
+      "whole_source_guarded_files": 599,
+      "whole_source_before_after_unchanged": true,
+      "result_sha256": "df84f016d5f02e90896b2fe1d4f9710e869033a43101f5810c814d95ca2cb292",
+      "result_relative_path": "node/raw/result.json",
+      "source_manifest_sha256": "55222f4109fa1d4bc56bfc2924b22b0c615800dc0b29f9cb1981842c9c6235c4",
+      "raw_result": {
+        "path": "node/raw/result.json",
+        "sha256": "df84f016d5f02e90896b2fe1d4f9710e869033a43101f5810c814d95ca2cb292",
+        "bytes": 208
+      },
+      "execution": {
+        "path": "node/execution.json",
+        "sha256": "b5671490ebdda90e12b2c1ce4be41a4260141922fda974bef765918fe8e52df1",
+        "bytes": 3147
+      },
+      "source_start": {
+        "path": "node/whole-tree-start-guard.json",
+        "sha256": "872aa4de80d9e329b38310ad5053648929e39c131fb5ba602e981c850eb41d6c",
+        "bytes": 322
+      },
+      "source_end": {
+        "path": "node/whole-tree-final-guard.json",
+        "sha256": "6f0187d1f50c6e137d4298e38b065568d56e9a827e6224a3b11cfd33bcf34c28",
+        "bytes": 322
+      },
+      "kind": "node_tap_summary"
+    }
+  },
+  "runtime_versions": {
+    "python": "3.12.3 (main, Aug 31 2026, 10:18:26) [GCC 13.3.0]",
+    "packages": {
+      "httpx": "0.28.1",
+      "starlette": "1.6.0",
+      "mcp": "2.2.0",
+      "cryptography": "50.0.0",
+      "openpyxl": "3.1.5",
+      "playwright": "1.62.0"
+    }
+  },
+  "count_qualification": "Full-suite executions include inherited cases; distinct_declared_scenarios counts distinct source declarations. Native and Node are separately required executions; totals are not deduplicated across stages."
+}

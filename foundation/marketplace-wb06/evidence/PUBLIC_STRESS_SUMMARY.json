@@ -1,0 +1,349 @@
+{
+  "candidate_commit": "35b4e438fc652b75a179a52d12e047f5e96ef173",
+  "status": "PASS",
+  "gates": {
+    "MP-T31": "PASS",
+    "MP-T32": "PASS",
+    "MP-T33": "PASS",
+    "MP-T34": "PASS"
+  },
+  "scope": "MP-T31–34 synthetic shops, real loopback TCP. No live marketplace or seller-cabinet proof.",
+  "paths_relative_to": "evidence/synthetic-final-35b4e438-r1",
+  "path_scope": "Owner delivery archive; raw evidence paths are not files in the public repository.",
+  "aggregator_sha256": "1cd81da96457013f3c073f4cc2888d3b49f7026df199105fddfe53589dd96001",
+  "source_guards": {
+    "passed": true,
+    "files": 599,
+    "changed": [],
+    "per_run": {
+      "mixed": true,
+      "transport": true
+    },
+    "raw_counts": {
+      "mixed": {
+        "passed": true,
+        "checks": {
+          "events_match_report": true,
+          "events_match_db": true,
+          "providers_match": true,
+          "templates_match": true,
+          "faults_match": true
+        },
+        "observed_shops": 24
+      },
+      "transport": {
+        "passed": true,
+        "checks": {
+          "events_match_report": true,
+          "events_match_db": true,
+          "providers_match": true,
+          "templates_match": true,
+          "faults_match": true
+        },
+        "observed_shops": 24
+      }
+    }
+  },
+  "fixed_budgets": {
+    "ui_p95_ms": 2000,
+    "ui_p99_ms": 5000,
+    "worker_step_p95_ms": 2000,
+    "rss_total_mb": 1536,
+    "mean_cpu_cores": 4,
+    "open_descriptors_total": 512,
+    "queued_tasks": 50000,
+    "early_requests": 0,
+    "uncontrolled_crashes": 0,
+    "cross_client_leaks": 0,
+    "integrity_errors": 0,
+    "model_calls": 0,
+    "minimum_wall_seconds": 1800,
+    "minimum_shops": 20,
+    "parallel_clients": 100,
+    "duplicate_starts": 1000
+  },
+  "fixed_budgets_unchanged": true,
+  "rss_unit": "MiB (bytes divided by 1024**2)",
+  "mixed_load": {
+    "status": "FAIL",
+    "errors": [
+      "adapter_event_minimum"
+    ],
+    "clock": {
+      "quota": "accelerated deterministic",
+      "latency": "monotonic wall",
+      "load_wall_seconds": 1800.026,
+      "logical_start": 1795860000,
+      "logical_end": 1796542234.001
+    },
+    "clients": 24,
+    "worker_processes": 4,
+    "counts": {
+      "parallel_clients": 100,
+      "duplicate_starts": 1000,
+      "single_group": 1,
+      "cancellations_resumed": 1486,
+      "cross_client_denials": 1508,
+      "worker_process_restarts": 90,
+      "controlled_retries_after_validation": 92,
+      "injected_process_crashes_after_local_commit": 30,
+      "daily_maintenance_enqueues": 24,
+      "samples_with_durable_deferred": 339
+    },
+    "http_events": 3899,
+    "http_attempts_db": 3899,
+    "http_by_adapter": {
+      "ozon": 1058,
+      "wb": 314,
+      "yandex_market": 2527
+    },
+    "http_by_template": {
+      "OZ-01": 139,
+      "WB-01": 24,
+      "YM-01": 229,
+      "WB-02": 117,
+      "WB-03": 32,
+      "WB-04": 43,
+      "WB-05": 58,
+      "WB-06": 40,
+      "YM-02": 311,
+      "YM-04": 1134,
+      "YM-03": 500,
+      "YM-06": 88,
+      "YM-05": 265,
+      "OZ-02": 142,
+      "OZ-03": 203,
+      "OZ-04": 145,
+      "OZ-05": 137,
+      "OZ-06": 155,
+      "OZ-07": 137
+    },
+    "faults": {
+      "success": 2795,
+      "429": 868,
+      "malformed": 92,
+      "503": 57,
+      "disconnect": 65,
+      "timeout": 22
+    },
+    "retry_events": 1012,
+    "receipt_recoveries": 30,
+    "recovery_latency": {
+      "count": 30,
+      "p50_ms": 134149.646,
+      "p95_ms": 179418.8,
+      "p99_ms": 187144.768,
+      "max_ms": 212498.562
+    },
+    "ui_latency": {
+      "count": 5500,
+      "p50_ms": 25.701,
+      "p95_ms": 857.083,
+      "p99_ms": 1111.759,
+      "max_ms": 6382.867
+    },
+    "worker_step_latency": {
+      "count": 14500,
+      "p50_ms": 36.502,
+      "p95_ms": 256.909,
+      "p99_ms": 578.101,
+      "max_ms": 5833.804
+    },
+    "mean_cpu_cores": 0.296,
+    "throughput_http_per_second": 2.166,
+    "model_calls": 0,
+    "live_provider_calls": 0,
+    "local_http_calls": 0,
+    "duplicate_logical_jobs": 0,
+    "reference_quantity_rows": {
+      "OZ-03": 16,
+      "OZ-04": 8,
+      "OZ-05": 8,
+      "OZ-06": 16,
+      "WB-03": 16,
+      "WB-06": 16,
+      "YM-03": 8,
+      "YM-04": 8
+    },
+    "wb06_partition_http": [
+      {
+        "partition": "active",
+        "outcome": "429",
+        "count": 6
+      },
+      {
+        "partition": "active",
+        "outcome": "success",
+        "count": 17
+      },
+      {
+        "partition": "archive",
+        "outcome": "success",
+        "count": 17
+      }
+    ]
+  },
+  "blocking_long_errors": [],
+  "baseline": {
+    "requests": 1000,
+    "max_parallel_clients": 100,
+    "logical_groups": 1,
+    "duplicate_windows": 0,
+    "provider_http_during_enqueue": 0
+  },
+  "resource_peaks": {
+    "rss_total_mb": 325.062,
+    "open_descriptors_total": 69,
+    "open_sockets_total": 25,
+    "queued_tasks": 446
+  },
+  "violation_count": 0,
+  "physical_database_checks": {
+    "count": 24,
+    "distinct_workspaces": 24,
+    "integrity_failures": 0,
+    "foreign_rows": 0
+  },
+  "initial_and_daily_completed_operations": {
+    "yandex_market": {
+      "initial": 8,
+      "daily": 8
+    },
+    "wb": {
+      "initial": 8,
+      "daily": 8
+    },
+    "ozon": {
+      "initial": 8,
+      "daily": 8
+    }
+  },
+  "per_provider_shop_http_distribution": {
+    "yandex_market": {
+      "shops": 8,
+      "minimum_http": 172,
+      "maximum_http": 450,
+      "total_http": 2527
+    },
+    "wb": {
+      "shops": 8,
+      "minimum_http": 24,
+      "maximum_http": 71,
+      "total_http": 314
+    },
+    "ozon": {
+      "shops": 8,
+      "minimum_http": 93,
+      "maximum_http": 167,
+      "total_http": 1058
+    }
+  },
+  "collection_qualification": "Every shop completed initial and daily operations. This does not claim complete live historical backfill.",
+  "selected_mixed_run": "mixed",
+  "selected_transport_run": "transport",
+  "previous_mixed_attempts": [],
+  "mp32_evidence_run": "transport",
+  "transport_supplement": {
+    "status": "SMOKE",
+    "transport_gate_status": "PASS",
+    "errors": [],
+    "http_events": 3368,
+    "http_by_adapter": {
+      "ozon": 1139,
+      "wb": 1105,
+      "yandex_market": 1124
+    },
+    "faults": {
+      "success": 2567,
+      "429": 625,
+      "503": 61,
+      "malformed": 56,
+      "disconnect": 59
+    },
+    "retry_events": 745,
+    "receipt_recoveries": 1,
+    "model_calls": 0,
+    "live_provider_calls": 0
+  },
+  "other_or_supplemental_duration_credit_seconds": 0,
+  "qualification": "Original raw statuses are preserved. A separately proven adapter event floor is the only mixed-run error the MP-T32 supplement may satisfy. Rotation/fencing belongs to the separate full regression on this same SHA.",
+  "evidence_files": {
+    "mixed/execution.json": {
+      "sha256": "e515cc4248cae22e321f0abddbb0a44861ca534690bd2f97b36d6497b3e5a95d",
+      "bytes": 2953
+    },
+    "mixed/whole-tree-start-guard.json": {
+      "sha256": "e7f5ee4654c4225f43a09bba54aa479eac094ec56d4a3d432b6fba66d65b20f6",
+      "bytes": 322
+    },
+    "mixed/whole-tree-final-guard.json": {
+      "sha256": "b0f51406144293eb2ad43dcca518434dfed58b9f6a14bc7717967721828c2f21",
+      "bytes": 322
+    },
+    "mixed/frozen-source-sha256.json": {
+      "sha256": "55222f4109fa1d4bc56bfc2924b22b0c615800dc0b29f9cb1981842c9c6235c4",
+      "bytes": 132116
+    },
+    "mixed/console.log": {
+      "sha256": "d8ae1fba11f43850ac3279d36e3a1bb4d6ee08f83647c4fb162a2bcdf0dc7cba",
+      "bytes": 1655
+    },
+    "mixed/raw/report.json": {
+      "sha256": "1864b53be789b0cb90ebd92460379b3b6b1d89a33e13e538020d3846d78a2baf",
+      "bytes": 359341
+    },
+    "mixed/raw/baseline.json": {
+      "sha256": "2d94904aa1499303349afbcb0777f2c24234802d2e0d81c2894526f2e1ba817f",
+      "bytes": 273
+    },
+    "mixed/raw/preflight.json": {
+      "sha256": "c6c5f58fba73bc2e0d2591e7d49e6451da65bd98155295cbcc48eefe61a3202d",
+      "bytes": 1236
+    },
+    "mixed/raw/http-events.jsonl": {
+      "sha256": "3408efcdc6d2bfff1df5eaa8d459826d5b38ffb1d5bb97283e73495d3c48f19d",
+      "bytes": 1424432
+    },
+    "transport/execution.json": {
+      "sha256": "ec4f8d120afd79659b02e5391813dce617ad980ff1d7bb5f18a8b9a8bd385085",
+      "bytes": 3072
+    },
+    "transport/whole-tree-start-guard.json": {
+      "sha256": "18a39f3408efb8f705927f71d6389dae1871dffc3d9b72e4467f15b0f0b5c949",
+      "bytes": 322
+    },
+    "transport/whole-tree-final-guard.json": {
+      "sha256": "bb4783c832550c98fbec935eb9baf5992d2977863fc665124005bcf6178ecc51",
+      "bytes": 322
+    },
+    "transport/frozen-source-sha256.json": {
+      "sha256": "55222f4109fa1d4bc56bfc2924b22b0c615800dc0b29f9cb1981842c9c6235c4",
+      "bytes": 132116
+    },
+    "transport/console.log": {
+      "sha256": "3c0f3dc8b595e30657d0e35b3ba7a67c2c8ce0a090baf12ff3b3c473782ee06e",
+      "bytes": 374
+    },
+    "transport/raw/report.json": {
+      "sha256": "842f167881a95930687d6d0376af6a9fb6490ca1e03a1d4f71d60c70995ed975",
+      "bytes": 185132
+    },
+    "transport/raw/baseline.json": {
+      "sha256": "81f4a0f48b8878e3884a4b54bb74b43c97e364be82c90e5613afbfc087c13354",
+      "bytes": 273
+    },
+    "transport/raw/http-events.jsonl": {
+      "sha256": "2ec65336d6ab26e429140eee6dd4c25c47fe519935620ce143ce462082995859",
+      "bytes": 1227674
+    },
+    "CURRENT_MIXED_ATTEMPTS.json": {
+      "sha256": "39835dc3791b0a68534b3b0dc7e3cb4fc0eae25f9da9fced4e1378a89c0fff17",
+      "bytes": 6178
+    }
+  },
+  "attempt_registry": {
+    "path": "CURRENT_MIXED_ATTEMPTS.json",
+    "sha256": "39835dc3791b0a68534b3b0dc7e3cb4fc0eae25f9da9fced4e1378a89c0fff17",
+    "bytes": 6178
+  }
+}

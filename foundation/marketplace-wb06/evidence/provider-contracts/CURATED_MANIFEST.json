@@ -1,0 +1,34 @@
+{
+  "builder_sha256": "979feda9faddfdafde851a49632180a65c6ebbd497a628e9089511950c423350",
+  "candidate_sha": null,
+  "extension": "Official YM05 filename-specific quantity columns and independent-observer correction",
+  "extension_tool_sha256": "1616a5e6a56e12125ba7398a06c4780a08e72b2174afab561a30f85d3ee40de6",
+  "files": {
+    "MARKETPLACE_EXTERNAL_FIELDS_20261130.json": {
+      "bytes": 114119,
+      "sha256": "50388ab3b7924b2bbcc2893b1bb67aa31c8cf27568c9f9824297fcca148a13bb"
+    },
+    "OFFICIAL_RETRIEVAL_RECEIPTS.json": {
+      "bytes": 23731,
+      "sha256": "0f39c5046ccb2785247f37579c57aec118c9f52c05fb77fcb5450af9f02592a6"
+    },
+    "README_RU.md": {
+      "bytes": 8511,
+      "sha256": "bcc9bdf6a5686a4c5c30c117eee7fbc91b486717ceb467da1a7376442ae01450"
+    },
+    "SOURCE_CACHE_INDEX.json": {
+      "bytes": 30404,
+      "sha256": "81b234e761092a4344270d22315b578b2a4e4ec8bb86eec1c50e46309fc2b74f"
+    },
+    "YM05_OFFICIAL_OBSERVER_CONTRACT_CORRECTION.json": {
+      "bytes": 3494,
+      "sha256": "7a8aeec7181703e552d20c976f2c830e1a787d8ab4e2f1dbd3e6cb522bb23ae6"
+    }
+  },
+  "methods": 19,
+  "official_source_entries": 22,
+  "prior_manifest_sha256": "e4d21b94a51e094fb52658d15d55663cbd20a81a5d73267a992020b22b10d07d",
+  "raw_html_or_full_swagger_included": false,
+  "receipt_projections": 21,
+  "schema": "curated-provider-docs-manifest/v2"
+}

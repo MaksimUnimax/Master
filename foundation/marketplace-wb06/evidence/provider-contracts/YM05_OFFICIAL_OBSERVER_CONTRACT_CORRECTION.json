@@ -1,0 +1,73 @@
+{
+  "schema": "official-ym05-observer-contract-correction/v1",
+  "documentary_status": "OFFICIAL_SCHEMA_CONFIRMED",
+  "candidate_execution_status": "PENDING_FRESH_FINAL_CANDIDATE",
+  "source": {
+    "url": "https://yandex.ru/dev/market/partner-api/doc/ru/reference/reports/generateGoodsRealizationReport",
+    "retrieved_on": "2026-11-30",
+    "html_sha256": "07490a7bafd762f565110df0f4f869259a514dd6cb8863b31fbbc03ad5754b05",
+    "text_sha256": "76d59c53ce968d621451cb7abc1d69ab66a15bcb669c5f50503a249a81b15bb1",
+    "retrieval_receipt_sha256": "46a754567736715a9dea83c6b43a9710fea74259a1b66416bb3b134dbf090c47",
+    "full_cache_distribution": "sourcecache_not_in_package",
+    "full_cache_not_required_for_public_runtime": "Official URL and exact source digests remain verifiable; compact factual extraction below is included."
+  },
+  "contract": {
+    "recognized_csv_sheets": {
+      "delivered.csv": {
+        "quantity_column": "DELIVERED_COUNT",
+        "event_date_column": "DELIVERY_DATE",
+        "metric": "delivered_qty"
+      },
+      "returned.csv": {
+        "quantity_column": "RETURNED_COUNT",
+        "event_date_column": "RETURN_WAREHOUSE_OR_SC_ACCEPT_DATE",
+        "metric": "physical_return_qty",
+        "other_valid_quantity_columns": [
+          "DELIVERED_COUNT"
+        ]
+      },
+      "unredeemed.csv": {
+        "quantity_column": "UNREDEEMED_COUNT",
+        "event_date_column": "UNREDEEMED_WAREHOUSE_OR_SC_ACCEPT_DATE",
+        "metric": "nonbuyout_qty"
+      }
+    },
+    "common_required_columns": [
+      "ORDER_ID",
+      "YOUR_SKU",
+      "OFFER_NAME"
+    ],
+    "official_returned_sheet_text_lines": [
+      692,
+      749
+    ],
+    "inference": "Finding more than one quantity-like column in returned.csv is valid. The authoritative quantity must be selected by the exact sheet filename, not by requiring a single member of a global quantity-column set."
+  },
+  "historical_diagnosis": {
+    "origin_candidate_sha": "a16cd5735340ca1350a8afc5dbff2e671f9d8e41",
+    "original_builtin_status": "UNSUPPORTED_WIRE_SCHEMA",
+    "original_response_body_retained": false,
+    "exact_original_traceback_reconstructed": false,
+    "official_header_offline_reproducer": true,
+    "fresh_three_http_june_verification": "External independent observer matched local values; original builtin again rejected official headers on that fresh historical download. No future-SHA credit."
+  },
+  "tracked_fix": {
+    "path": "products/harness-platform/acceptance/market_quantity_live.py",
+    "sha256": "162288fcc6c39c1abada9ccab135da2b97750aca066955b19f83a5db295997e8",
+    "behavior": [
+      "Select authoritative quantity/date columns by the three exact sheet basenames.",
+      "Require all three sheets and reject duplicate recognized sheets.",
+      "Require each authoritative and common required header exactly once.",
+      "Retain strict CSV shape and numeric rejection; no incomplete archive becomes confirmed zero."
+    ],
+    "product_adapter_logic_changed": false
+  },
+  "verification_plan": [
+    "Full provider contracts include normative empty headers and distinct nonzero returned versus delivered quantities.",
+    "Fresh final candidate June report must be OBSERVED and API-local MATCH using builtin result.",
+    "External independent verifier cross-check cannot override builtin rejection.",
+    "Historical results and raw failures remain immutable."
+  ],
+  "commercial_quantities_or_actual_identifiers_included": false,
+  "production_access": false
+}
