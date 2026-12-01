@@ -1,0 +1,444 @@
+{
+  "candidate_sha": "5d9fff0b99d5003b784f82b2c327bb7e76b4bb4c",
+  "base_sha": "35b4e438fc652b75a179a52d12e047f5e96ef173",
+  "spec_commit": "897d54032b37008dd04f0c5acdd63c3fa860ffca",
+  "acceptance": [
+    {
+      "id": "MP-T01",
+      "criterion": "19/19 служебных шаблонов OZ-01–07, WB-01–06, YM-01–06 имеют действующие обработчики; все пользовательские операции и управление задачами доступны через общий контракт. Нет заглушек.",
+      "result": "PASS",
+      "scope_qualification": null
+    },
+    {
+      "id": "MP-T02",
+      "criterion": "100% деклараций проходят проверку схемы: версия, вход/выход, scope, effect, handler, происхождение, квоты, error_policy, progress_policy, тесты; для каждого неприменимого случая есть обоснование.",
+      "result": "PASS",
+      "scope_qualification": null
+    },
+    {
+      "id": "MP-T03",
+      "criterion": "По каждому методу сопоставлены действующие официальные контракты и живые наблюдения: схема, доступы, документированные ограничения истории и окна, ось дат, часовой пояс, пагинация, квота и область квоты. Неопубликованный предельный срок хранения фиксируется как неизвестный вместе с наблюдаемым покрытием; сам по себе он не блокирует расчёт доступной истории. Неизвестные поля не подменяются предположениями; отсутствие доступа или неподтверждённая семантика, необходимая для достоверного количественного вывода, остаются явными блокерами соответствующей проверки.",
+      "result": "PASS",
+      "scope_qualification": "19 methods observed with authorized live read-only calls. Official contract inventory retains unknown earliest retention, WB06 exact filter timezone/inclusivity and undocumented semantics; neither lifetime completeness nor an arbitrary lower bound is inferred. Unknown WB06 physical meaning is not needed for the separately identified financial/operational comparisons. Coverage remains scoped."
+    },
+    {
+      "id": "MP-T04",
+      "criterion": "Все внешние вызовы проходят один координатор квот; одинаковые работы и перекрывающиеся незакрытые интервалы переиспользуются; разные каналы и ключи того же продавца не размножают квоту.",
+      "result": "PASS",
+      "scope_qualification": null
+    },
+    {
+      "id": "MP-T05",
+      "criterion": "Retry-After в секундах: 0 преждевременных повторов; при восстановлении API задание завершается корректно.",
+      "result": "PASS",
+      "scope_qualification": null
+    },
+    {
+      "id": "MP-T06",
+      "criterion": "Retry-After HTTP-date и документированные заголовки провайдера: учтена наиболее строгая граница; проверены расхождения часов.",
+      "result": "PASS",
+      "scope_qualification": null
+    },
+    {
+      "id": "MP-T07",
+      "criterion": "Отсутствующие, повреждённые, нулевые и просроченные заголовки: документированный fallback и ограниченный backoff+jitter; нет немедленного цикла.",
+      "result": "PASS",
+      "scope_qualification": null
+    },
+    {
+      "id": "MP-T08",
+      "criterion": "Не менее трёх 429 подряд на первом и промежуточном этапах каждого применимого шаблона, затем успех. Тот же job_id, checkpoint и report_id; итог совпадает с эталоном.",
+      "result": "PASS",
+      "scope_qualification": null
+    },
+    {
+      "id": "MP-T09",
+      "criterion": "Постоянный 429 до исчерпания активного бюджета: устойчивая отложенная задача, понятный статус, освобождён worker, приложение не падает и не зацикливается.",
+      "result": "PASS",
+      "scope_qualification": null
+    },
+    {
+      "id": "MP-T10",
+      "criterion": "Перезапуск в cooldown сохраняет next_retry_at; ни одного преждевременного вызова; продолжение с подтверждённого этапа.",
+      "result": "PASS",
+      "scope_qualification": null
+    },
+    {
+      "id": "MP-T11",
+      "criterion": "Ограничение одной области квоты не блокирует другие разрешённые области; проверены несколько ключей одного продавца и несколько worker-процессов.",
+      "result": "PASS",
+      "scope_qualification": null
+    },
+    {
+      "id": "MP-T12",
+      "criterion": "408/5xx, timeout, reset, временный DNS: ограниченное восстановление чтения; после исчерпания бюджета — типизированный статус, старые данные сохранены.",
+      "result": "PASS",
+      "scope_qualification": null
+    },
+    {
+      "id": "MP-T13",
+      "criterion": "400/401/403/404/409/410/422, TLS, неверный origin: корректная классификация, нет слепых повторов, обхода доступа или фиктивных нулей.",
+      "result": "PASS",
+      "scope_qualification": null
+    },
+    {
+      "id": "MP-T14",
+      "criterion": "Generate/poll/download/validate/publish: 429/5xx и обрывы на каждом применимом этапе; известный report_id переиспользуется, неизвестный исход генерации не дублируется.",
+      "result": "PASS",
+      "scope_qualification": null
+    },
+    {
+      "id": "MP-T15",
+      "criterion": "Пропуск/повтор страницы, неверный курсор, неполный ответ, изменение total: неполнота явно отмечена, нет потери страниц и повторного счёта.",
+      "result": "PASS",
+      "scope_qualification": null
+    },
+    {
+      "id": "MP-T16",
+      "criterion": "Ошибочный HTTP 200, невалидный JSON, повреждённый архив, неизвестная схема и превышение размера блокируют публикацию; проверенный ноль отличим от неполноты.",
+      "result": "PASS",
+      "scope_qualification": null
+    },
+    {
+      "id": "MP-T17",
+      "criterion": "Сбой до/после commit, недоступность БД, истёкший lease, два workers: атомарный или идемпотентно восстанавливаемый checkpoint; ни одной потерянной/задвоенной строки.",
+      "result": "PASS",
+      "scope_qualification": null
+    },
+    {
+      "id": "MP-T18",
+      "criterion": "Запуск, статус, отмена, продолжение, повтор из разных каналов используют одну задачу; после отмены нет новых запросов; ожидание не привязано к браузеру/чату.",
+      "result": "PASS",
+      "scope_qualification": null
+    },
+    {
+      "id": "MP-T19",
+      "criterion": "Ротация ключа, удаление подключения, блокировка/архив аккаунта и смена магазина инвалидируют старые допуски/lease; сохранённые данные не смешиваются.",
+      "result": "PASS",
+      "scope_qualification": null
+    },
+    {
+      "id": "MP-T20",
+      "criterion": "Физически отдельные локальные хранилища по владельцу и площадке, идентичность магазина и поколение подключения; доказана изоляция и сохранность существующих данных при миграции.",
+      "result": "PASS",
+      "scope_qualification": null
+    },
+    {
+      "id": "MP-T21",
+      "criterion": "После первого подтверждённого подключения автоматически ставится сбор доступной истории за 365 дней по умолчанию. Явная глубина или точные даты клиента определяют целевой период без годового потолка; сохранённые данные переиспользуются, фактическое покрытие и пробелы показаны отдельно. Работа не требует модели, вкладки или повторного подтверждения отдельных страниц.",
+      "result": "PASS",
+      "scope_qualification": "365 calendar days default; explicit 730 and exact/narrow periods, reuse, missing intervals visible. Maturity is separate; partial collection is not falsely complete."
+    },
+    {
+      "id": "MP-T22",
+      "criterion": "Сохраняются точные окна и доказательства полноты, прогресс первичной загрузки и ежедневного обновления; незрелые когорты/поздние возвраты уточняются, закрытые окна повторно не загружаются без причины.",
+      "result": "PASS",
+      "scope_qualification": "Saved windows and gap detection verified; real history coverage remains partial where evidence is absent."
+    },
+    {
+      "id": "MP-T23",
+      "criterion": "Сверка заказанных, доставленных, отменённых, невыкупленных и физических возвращённых единиц; корректны частичные возвраты, даты, единицы и дедупликация по подтверждённым идентификаторам.",
+      "result": "PASS",
+      "scope_qualification": "Independent positive actual outcome and identifier checks for three providers: Ozon postings/return exemplars, WB order feed + statistics/financial export (three warehouse-return matches), YM order + return + monthly reports including nonbuyouts. WB operational/Statistics methods are independent audit sources only, NOT an added automatic collector. Product intentionally leaves unproven WB physical quantities and ambiguous WB06 seller movements unknown; never applies defect % to unconfirmed quantities."
+    },
+    {
+      "id": "MP-T24",
+      "criterion": "Перенесена количественная формула Octoport для WB/Ozon и аналогичная проверенная формула YM. Коэффициент рассчитывается по доступным зрелым наблюдениям внутри запрошенного периода (365 дней по умолчанию), без сдвига календарного диапазона и требования 365 зрелых дней; SKU → категория → магазин по доказанной выборке, малая выборка маркируется. Выводятся числитель, знаменатель, фактические даты, покрытие и ограничения. Нет произвольных значений или выдуманных нулей.",
+      "result": "PASS",
+      "scope_qualification": "Available mature observations within requested period, including 30-day sample and archived observations in 730-day window. Replaced obsolete mandatory 365-mature-day test with owner-approved requested-year lifecycle test."
+    },
+    {
+      "id": "MP-T25",
+      "criterion": "Порог зрелости 30 дней с учётом незавершённых статусов; прогноз итоговых потерь от исходного количества, не меньше уже известных; поздний возврат уточняет исходную когорту; факт и оценка раздельны.",
+      "result": "PASS",
+      "scope_qualification": null
+    },
+    {
+      "id": "MP-T26",
+      "criterion": "v36 доведён: независимые nullable проценты брака возвратов и потерь производства; неизвестный не увеличивает расход; брак только физических возвратов; контрольный пример 85 изделий, 765 полезных, 850 общих единиц.",
+      "result": "PASS",
+      "scope_qualification": null
+    },
+    {
+      "id": "MP-T27",
+      "criterion": "Единое ядро расчёта по действующей рецептуре, остаткам, упаковкам и коэффициентам, сезонность и перенос остатков; никаких синтетических проводок исторических продаж, двойного учёта или переписывания факта.",
+      "result": "PASS",
+      "scope_qualification": null
+    },
+    {
+      "id": "MP-T28",
+      "criterion": "Явное сопоставление SKU с изделием; объединённая аналитика трёх площадок без дублей и двойного учёта ручной проводки; несопоставленные данные не скрыты.",
+      "result": "PASS",
+      "scope_qualification": null
+    },
+    {
+      "id": "MP-T29",
+      "criterion": "Повторные отчёты/расчёты читают БД без внешнего HTTP и LLM; автоматический сбор, retry и расчёты — 0 вызовов DeepSeek, 0 модельных списаний; биллинг свободной команды штатный.",
+      "result": "PASS",
+      "scope_qualification": null
+    },
+    {
+      "id": "MP-T30",
+      "criterion": "DUAL-01–DUAL-08 пройдены: полный сценарий без ИИ в кабинете и только через чат; совпадают обработчики, параметры, результаты, права, подтверждения и состояние БД.",
+      "result": "PASS",
+      "scope_qualification": null
+    },
+    {
+      "id": "MP-T31",
+      "criterion": "100 параллельных клиентских запросов и 1000 запусков одинакового окна; одна логическая задача, нет внешних дублей при локальном чтении, итог эталонный.",
+      "result": "PASS",
+      "scope_qualification": null
+    },
+    {
+      "id": "MP-T32",
+      "criterion": "≥1000 событий тестового HTTP-транспорта на адаптер; случайные, постоянные и серийные 429/5xx; 0 преждевременных повторов, 0 падений, 0 повреждений данных.",
+      "result": "PASS",
+      "scope_qualification": null
+    },
+    {
+      "id": "MP-T33",
+      "criterion": "≥20 изолированных тестовых магазинов/клиентов, 3 площадки, первичный и ежедневный сбор, общий лимит одного продавца; справедливость очереди и 0 межклиентских утечек.",
+      "result": "PASS",
+      "scope_qualification": null
+    },
+    {
+      "id": "MP-T34",
+      "criterion": "≥30 минут смешанной нагрузки на стенде с рестартами, ошибками, отменой; опубликованы метрики p50/p95/p99, throughput, CPU/RAM, очередь, retry и восстановление; соблюдены согласованные ресурсные пределы.",
+      "result": "PASS",
+      "scope_qualification": null
+    },
+    {
+      "id": "MP-T35",
+      "criterion": "Проверены все обязательные доступные методы на выделенных авторизованных магазинах трёх площадок; количества независимо сверены с официальным кабинетом или официальной выгрузкой для того же магазина, SKU, периода, единицы и временной оси; совпадение одного ответа API с его записью в БД само по себе не считается независимой сверкой; естественные 429 задокументированы, отсутствие естественного 429 не маскируется.",
+      "result": "PASS",
+      "scope_qualification": "Independent official exports and identity/date-matched comparisons, not API-to-local round-trip. WB 11-item difference explained by financial cutoff, all matched to operational status and statistics. Ozon exports independently matched to posting lists by posting/scheme/SKU and dates; YM monthly exports match positive observed order/return quantities. Verified scopes, not full account lifetime. Natural 429 retained separately."
+    },
+    {
+      "id": "MP-T36",
+      "criterion": "Разобраны обе ошибки экспорта, новый контракт XLSX/CSV проверяет лист коэффициентов и прежние данные; все профильные, серверные, JS и браузерные тесты текущей объединённой сборки прошли без пропуска обязательных проверок.",
+      "result": "PASS",
+      "scope_qualification": null
+    },
+    {
+      "id": "MP-T37",
+      "criterion": "0 ключей/ПД покупателей/подписанных URL в логах, модели и публичных ответах; запрещены произвольный origin/SQL, небезопасные архивы, TLS bypass, межклиентские чтения, мутации площадок и обход лимитов.",
+      "result": "PASS",
+      "scope_qualification": "No secrets/private DB in payload by curated selection; strict actual-secret scan of final payload and all bundled Git objects required before seal."
+    },
+    {
+      "id": "MP-T38",
+      "criterion": "Один интегрированный кандидат на актуальной базе, полный manifest/hash, миграции и backup/restore, журналы, воспроизводимый запуск, матрица доказательств и список реальных блокеров; ни одного неподтверждённого статуса PASS.",
+      "result": "PASS",
+      "scope_qualification": "Exact final bundle/delta restoration 603/603. Final manifest, actual-secret scan and detached archive verification must pass before this matrix is effective."
+    },
+    {
+      "id": "MP-T39",
+      "criterion": "Проверены актуальный live SHA, чужие изменения, совместимость кандидат/БД, согласованный единый поток, резервная копия и откат; без допуска владельца только готовый кандидат, после разрешённой выкладки smoke и повторная сверка.",
+      "result": "PASS",
+      "scope_qualification": "Readiness only: migration/rollback proven on isolated copies, production unchanged. Deployment remains separate gate requiring authorization and coordinated release."
+    },
+    {
+      "id": "MP-T40",
+      "criterion": "Ревью кода подтверждает единое хозяйственное ядро, общий шаблонный исполнитель, единый durable scheduler/limiter и один авторитетный источник состояния; переиспользованы проверенные механизмы, не добавлена отдельная логика ИИ.",
+      "result": "PASS",
+      "scope_qualification": null
+    },
+    {
+      "id": "DUAL-01",
+      "criterion": "Реестр всех пользовательских операций в области релиза сопоставлен с элементом UI и доступным инструментом/командой чата. Нет операций, которые доступны только в одном канале.",
+      "result": "PASS",
+      "scope_qualification": null
+    },
+    {
+      "id": "DUAL-02",
+      "criterion": "На одинаковых исходных данных и параметрах оба входа вызывают один авторитетный обработчик и дают эквивалентный результат, состояние БД и квитанцию.",
+      "result": "PASS",
+      "scope_qualification": null
+    },
+    {
+      "id": "DUAL-03",
+      "criterion": "Полный сценарий через кабинет при отключённом DeepSeek и отсутствии монет; ноль вызовов модели.",
+      "result": "PASS",
+      "scope_qualification": null
+    },
+    {
+      "id": "DUAL-04",
+      "criterion": "Полный сценарий через чат без открытия разделов кабинета; все обязательные поля, разрешения и подтверждения соблюдены.",
+      "result": "PASS",
+      "scope_qualification": null
+    },
+    {
+      "id": "DUAL-05",
+      "criterion": "Взаимная видимость изменений, одинаковые ошибки, отмена, восстановление и защита от дублей, включая смену канала во время работы с задачей.",
+      "result": "PASS",
+      "scope_qualification": null
+    },
+    {
+      "id": "DUAL-06",
+      "criterion": "Проверены одинаковая изоляция клиентов, роли, запреты и безопасный ввод секретов.",
+      "result": "PASS",
+      "scope_qualification": null
+    },
+    {
+      "id": "DUAL-07",
+      "criterion": "Ревью исходников подтверждает отсутствие дублирующих расчётов и параллельной архитектуры; оба пути используют общий контракт и ядро.",
+      "result": "PASS",
+      "scope_qualification": null
+    },
+    {
+      "id": "DUAL-08",
+      "criterion": "Каждая новая функция сразу проектируется и реализуется для обоих способов управления. Неполный паритет отмечается как дефект/блокер, а не как принятая функция.",
+      "result": "PASS",
+      "scope_qualification": null
+    }
+  ],
+  "user_operations": [
+    {
+      "id": "USER-01",
+      "operation": "connect",
+      "result": "PASS"
+    },
+    {
+      "id": "USER-02",
+      "operation": "list_connections",
+      "result": "PASS"
+    },
+    {
+      "id": "USER-03",
+      "operation": "rotate_key",
+      "result": "PASS"
+    },
+    {
+      "id": "USER-04",
+      "operation": "check_access",
+      "result": "PASS"
+    },
+    {
+      "id": "USER-05",
+      "operation": "disconnect",
+      "result": "PASS"
+    },
+    {
+      "id": "USER-06",
+      "operation": "history_status",
+      "result": "PASS"
+    },
+    {
+      "id": "USER-07",
+      "operation": "collect_history",
+      "result": "PASS"
+    },
+    {
+      "id": "USER-08",
+      "operation": "refresh_history",
+      "result": "PASS"
+    },
+    {
+      "id": "USER-09",
+      "operation": "job_controls",
+      "result": "PASS"
+    },
+    {
+      "id": "USER-10",
+      "operation": "sales",
+      "result": "PASS"
+    },
+    {
+      "id": "USER-11",
+      "operation": "loss_rates",
+      "result": "PASS"
+    },
+    {
+      "id": "USER-12",
+      "operation": "catalog",
+      "result": "PASS"
+    },
+    {
+      "id": "USER-13",
+      "operation": "mapping",
+      "result": "PASS"
+    },
+    {
+      "id": "USER-14",
+      "operation": "quality_policy",
+      "result": "PASS"
+    },
+    {
+      "id": "USER-15",
+      "operation": "seasonal_plan",
+      "result": "PASS"
+    },
+    {
+      "id": "USER-16",
+      "operation": "material_book_report",
+      "result": "PASS"
+    },
+    {
+      "id": "USER-17",
+      "operation": "full_export",
+      "result": "PASS"
+    }
+  ],
+  "verification": {
+    "python": 834,
+    "distinct_python_scenarios": 560,
+    "js_syntax": 72,
+    "node": 73,
+    "chromium": 54,
+    "opera": 54,
+    "supplemental_browser": 8,
+    "runtime_contexts": 80,
+    "native": 44,
+    "real_clock_retry": 3,
+    "source_files": 603,
+    "live_templates": 19,
+    "live_http": 93,
+    "provider_http": 85,
+    "independent_audit_http": 8,
+    "live_natural_429": 1,
+    "stress": {
+      "status": "PASS",
+      "duration": 1800.056,
+      "http_events": 19719,
+      "by_adapter": {
+        "ozon": 6600,
+        "wb": 6556,
+        "yandex_market": 6563
+      },
+      "clients": 24,
+      "worker_processes": 4,
+      "ui_latency_ms": {
+        "count": 5805,
+        "p50_ms": 13.656,
+        "p95_ms": 1431.549,
+        "p99_ms": 1750.202,
+        "max_ms": 1987.12
+      },
+      "worker_latency_ms": {
+        "count": 36325,
+        "p50_ms": 35.396,
+        "p95_ms": 139.669,
+        "p99_ms": 222.082,
+        "max_ms": 1461.401
+      },
+      "recovery_latency_ms": {
+        "count": 30,
+        "p50_ms": 7848.295,
+        "p95_ms": 16020.232,
+        "p99_ms": 18548.271,
+        "max_ms": 29516.012
+      },
+      "model_calls": 0,
+      "violations": 0,
+      "duplicate_jobs": 0,
+      "receipt_recoveries": 30
+    }
+  },
+  "counts": {
+    "PASS": 48,
+    "FAIL": 0,
+    "BLOCKED": 0
+  },
+  "production": "unchanged; deployment separate",
+  "scope": "Sanitized verification only; no merchant quantities, secrets or private database. Final package is effective only after strict scan and detached seal."
+}

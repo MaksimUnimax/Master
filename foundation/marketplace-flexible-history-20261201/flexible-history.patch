@@ -1,0 +1,1442 @@
+diff --git a/products/harness-platform/native/web/podmasterye-market.js b/products/harness-platform/native/web/podmasterye-market.js
+index 0ed510071ec026e6360f61076224e5af7f86e207..47f89f9adcd85283b6474057b95f4630008d3c79 100644
+--- a/products/harness-platform/native/web/podmasterye-market.js
++++ b/products/harness-platform/native/web/podmasterye-market.js
+@@ -60,12 +60,19 @@ function statusView(host,d,{w,channel='ui',refresh}={}){
+  host.replaceChildren();stateBox(host,d);
+  for(const notice of controlNotices.get(host)||[])host.append(el('p',notice,'error'));
+  for(const blocked of d.blocked_jobs||[])host.append(el('p','Задание '+blocked.job_id+': '+blocked.message,'error'));
+- const groups=d.groups||(d.group?[d.group]:(d.job_id&&d.jobs?.length?[d]:[])),groupIds=new Set(groups.map(x=>x.job_id||x.id));
++ const groups=d.groups||(d.group?[d.group]:(d.type==='group'?[d]:[])),groupIds=new Set(groups.map(x=>x.job_id||x.id));
+  const jobs=(d.jobs||d.tasks||(d.job?[d.job]:(d.job_id||d.id?[d]:[]))).filter(x=>!groupIds.has(x.job_id||x.id));
+  const details=el('details');if(groups.length&&jobs.length)details.append(el('summary','Отдельные источники и периоды'));
+  for(const job of [...groups,...jobs]){
+   const id=job.job_id||job.id;if(!id)continue;
+   const isGroup=groupIds.has(id),box=el('section',null,'settings-card');box.append(el('h4',(isGroup?'Сбор истории ':'Задание ')+id));stateBox(box,job);
++  if(isGroup&&job.from&&job.to){
++   box.append(el('p','Запрошено: '+job.from+' — '+job.to+' ('+job.requested_history_days+' дней).','hint'));
++   if(job.period_coverage){
++    box.append(el('p',job.period_complete?'Подтверждены ответы на календарные запросы источников; это не доказательство предельной глубины хранения.':'Календарные окна подтверждены не полностью. Неизвестные дни не равны нулю.','hint'));
++    table(box,[['Площадка',r=>sourceLabel(r.provider)],['Источник','source_id'],['Подтверждено с','from'],['По','to'],['Дней','covered_days'],['Пробелы',r=>{const det=el('details');det.append(el('summary',r.complete?'Нет':String(r.gaps.length)));if(r.gaps.length)table(det,[['С','from'],['По','to'],['Причина','reason']],r.gaps);return det;}]],job.period_coverage);
++   }
++  }
+   const controls=el('div',null,'button-group'),status=el('p');status.setAttribute('role','status');
+   for(const [action,label] of [['cancel','Остановить'],['resume','Продолжить'],['retry','Повторить']])controls.append(button(label,async()=>{
+    try{validContext(w);const result=await call('market_sync_control',{job_id:id,action},w,requestId(),channel);const notices=(result.blocked_jobs||[]).map(x=>'Задание '+x.job_id+': '+x.message);controlNotices.set(host,notices);status.textContent=notices.join(' ')||states[result.state||result.status]||'Состояние задания обновлено';if(refresh)await refresh();}
+@@ -171,7 +178,7 @@ function resultView(host,operation,d,{w,channel='ui',refresh}={}){
+  if(operation==='market_catalog'){
+   table(host,[['Площадка',r=>sourceLabel(r.provider)],['Магазин','store_id'],['Артикул','sku'],['Название','name'],['Изделие',r=>r.product_id||'Не связано'],['Действие',r=>button('Сопоставить',()=>{const box=el('div');host.append(box);mappingForm(box,r,{w,channel,onSaved:refresh});})]],rows);
+  }else if(operation==='market_loss_rates'){
+-  table(host,[['Товар / группа',r=>r.sku||r.product_id||r.category_id||r.store_id],['Уровень',r=>({sku:'Артикул',category:'Категория',store:'Магазин'})[r.source_level||r.level]||r.source_level||r.level],['Потеряно',r=>r.numerator??r.lost],['Исходно заказано',r=>r.denominator??r.ordered],['Потери, %',r=>r.loss_rate_percent??r.order_loss_rate??r.loss_rate??r.rate],['Период',r=>[r.from||r.start,r.to||r.end].filter(Boolean).join(' — ')],['Статус',r=>states[r.state||r.status]||r.reason||'Не подтверждён'],['Основание',r=>{const detail=el('details');detail.append(el('summary','Покрытие и выборка'));coverage(detail,r.coverage);if(r.maturity_days!=null)detail.append(el('p','Минимальная зрелость: '+r.maturity_days+' дней. Незавершённые заказы остаются предварительными.','hint'));detail.append(el('p',r.sample_sufficient?'Выборка достаточна по серверному критерию.':'Выборка недостаточна; неподтверждённый коэффициент не используется.','hint'));if(r.fallback_attempts)table(detail,[['Уровень','level'],['Потери','numerator'],['Исходно заказано','denominator'],['Достаточность',x=>x.sample_sufficient?'Да':'Нет']],r.fallback_attempts);return detail;}]],rows);
++  table(host,[['Товар / группа',r=>r.sku||r.product_id||r.category_id||r.store_id],['Уровень',r=>({sku:'Артикул',category:'Категория',store:'Магазин'})[r.source_level||r.level]||r.source_level||r.level],['Потеряно',r=>r.numerator??r.lost],['Исходно заказано',r=>r.denominator??r.ordered],['Потери, %',r=>r.loss_rate_percent??r.order_loss_rate??r.loss_rate??r.rate],['Период',r=>[r.from||r.start,r.to||r.end].filter(Boolean).join(' — ')],['Статус',r=>states[r.state||r.status]||r.reason||'Не подтверждён'],['Основание',r=>{const detail=el('details');detail.append(el('summary','Покрытие и выборка'));coverage(detail,r.coverage);if(r.maturity_days!=null)detail.append(el('p','Минимальная зрелость: '+r.maturity_days+' дней. Незавершённые заказы остаются предварительными.','hint'));if(r.value!=null)detail.append(el('p',r.sample_sufficient?'Выборка достаточна по серверному критерию.':'Малая выборка: коэффициент рассчитан по доступным данным, точность ограничена.','hint'));if(r.requested_from)detail.append(el('p','Запрошено: '+r.requested_from+' — '+r.requested_to+'.','hint'),el('p',r.mature_from?'Зрелая выборка: '+r.mature_from+' — '+r.mature_to+'; подтверждено дней: '+r.covered_days+' из '+r.mature_days+'.':'В выбранном периоде нет зрелых дней.','hint'));for(const warning of r.warnings||[])detail.append(el('p',warning,'hint'));if(r.fallback_attempts)table(detail,[['Уровень','level'],['Потери','numerator'],['Исходно заказано','denominator'],['Достаточность',x=>x.sample_sufficient?'Да':'Нет']],r.fallback_attempts);return detail;}]],rows);
+  }else{
+   table(host,[['Товар / период',r=>r.day||r.month||r.product||r.product_name||r.sku||r.name||r.key||sourceLabel(r.provider)],['Заказано','ordered'],['Доставлено','delivered'],['Доставлено, прогноз','estimated_delivered'],['Отменено','cancelled'],['Не выкуплено','nonbuyout'],['Возвраты реализации','calendar_returns'],['Физически возвращено','physical_returns'],['Чистые продажи, факт','net'],['Чистые продажи, прогноз','estimated_net']],rows);
+  }
+@@ -186,11 +193,15 @@ function resultView(host,operation,d,{w,channel='ui',refresh}={}){
+  if(d.problems?.length)for(const problem of d.problems)host.append(el('p',typeof problem==='string'?problem:problem.message||problem.reason||problem.kind,'hint'));
+ }
+ function reportForm(host,operation,{w,channel='ui',args={}}={}){
+- const box=el('section',null,'panel'),form=el('form'),fields=el('div',null,'fields'),source=scopeSelect(args.source),from=input('date',args.from||new Date().toISOString().slice(0,7)+'-01'),to=input('date',args.to||new Date().toISOString().slice(0,10)),group=select([['product','По изделиям'],['marketplace','По площадкам'],['day','По дням'],['month','По месяцам']],args.group_by||'product'),unmapped=input('checkbox'),reload=input('checkbox');reload.checked=!!args.refresh;
++ const today=new Date(),last=new Date(today.getTime()-86400000),periodEnd=args.to?new Date(args.to+'T12:00:00Z'):last,yearStart=new Date(periodEnd.getTime()-(Number(args.history_days||365)-1)*86400000);
++ const day=x=>new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Moscow',year:'numeric',month:'2-digit',day:'2-digit'}).format(x);
++ const box=el('section',null,'panel'),form=el('form'),fields=el('div',null,'fields'),source=scopeSelect(args.source),from=input('date',args.from||(['market_sync_request','market_loss_rates'].includes(operation)?day(yearStart):day(today).slice(0,7)+'-01')),to=input('date',args.to||(['market_sync_request','market_loss_rates'].includes(operation)?day(last):day(today))),group=select([['product','По изделиям'],['marketplace','По площадкам'],['day','По дням'],['month','По месяцам']],args.group_by||'product'),unmapped=input('checkbox'),reload=input('checkbox');reload.checked=!!args.refresh;
+  unmapped.checked=!!args.unmapped_only;fields.append(field('Источник',source));
+- if(operation==='market_sales'||operation==='market_sync_request')fields.append(field('С даты',from),field('По дату',to));
++ if(['market_sales','market_sync_request','market_loss_rates'].includes(operation))fields.append(field('С даты',from),field('По дату',to));
+  if(operation==='market_sync_request')fields.append(field('Обновить уже загруженные данные',reload));
+  if(operation==='market_sales')fields.append(field('Группировка',group));
++ const historyDepth=input('number',String(args.history_days||365));historyDepth.min=1;historyDepth.step=1;
++ if(operation==='market_sales')fields.append(field('Глубина коэффициента, дней',historyDepth));
+  const product=select([['','Все изделия']]);
+  if(['market_sales','market_loss_rates'].includes(operation)){
+   fields.append(field('Изделие',product));api('/api/accounting/seasonal/sources').then(data=>{if(!product.isConnected)return;for(const p of data.products||[]){const o=el('option',p.name);o.value=p.id;product.append(o);}product.value=args.product||'';}).catch(()=>{});
+@@ -204,8 +215,8 @@ function reportForm(host,operation,{w,channel='ui',args={}}={}){
+  const run=async(reuse=false)=>{
+   if(busy)return;busy=true;submit.disabled=true;
+   try{validContext(w);const a=reuse?{...lastArgs,offset}:{source:source.value};
+-   if(!reuse){offset=0;if(operation==='market_sales'||operation==='market_sync_request'){if(from.value)a.from=from.value;if(to.value)a.to=to.value;}
+-    if(operation==='market_sync_request')a.refresh=reload.checked;if(operation==='market_sales')a.group_by=group.value;if(['market_sales','market_loss_rates'].includes(operation)&&product.value)a.product=product.value;if(operation==='market_catalog'){a.unmapped_only=unmapped.checked;if(search.value.trim())a.search=search.value.trim();}
++   if(!reuse){offset=0;if(['market_sales','market_sync_request','market_loss_rates'].includes(operation)){if(from.value)a.from=from.value;if(to.value)a.to=to.value;}
++    if(operation==='market_sync_request')a.refresh=reload.checked;if(operation==='market_sales')a.group_by=group.value;if(operation==='market_sales')a.history_days=Number(historyDepth.value);if(['market_sales','market_loss_rates'].includes(operation)&&product.value)a.product=product.value;if(operation==='market_catalog'){a.unmapped_only=unmapped.checked;if(search.value.trim())a.search=search.value.trim();}
+     if(['market_sales','market_loss_rates','market_catalog'].includes(operation))Object.assign(a,{offset,limit:30});}
+    lastArgs=a;const d=await call(operation,a,w,requestId(),channel);const refresh=operation==='market_sync_request'?async()=>{const state=await call('market_sync_status',{source:a.source},w,requestId(),channel);resultView(out,'market_sync_status',state,{w,channel,refresh});watchStatus(out,state,{source:a.source},{w,channel});}:()=>run(true);resultView(out,operation,d,{w,channel,refresh});if(operation==='market_sync_request')watchStatus(out,d,d.job_id?{job_id:d.job_id}:{source:a.source},{w,channel});status.textContent=operation==='market_sync_request'?'Задание сохранено. Можно закрыть страницу или продолжить управление в другом канале.':'Локальные данные. Запрос к маркетплейсу и модели не выполнялся.';
+    const total=d.total??d.total_rows??d.row_count??0;prev.disabled=offset===0;next.disabled=offset+list(d).length>=total;
+diff --git a/products/harness-platform/platform_core/market_history_policy.py b/products/harness-platform/platform_core/market_history_policy.py
+new file mode 100644
+index 0000000000000000000000000000000000000000..01cb5066357f03f00454d55a823d8d0f9e870ce3
+--- /dev/null
++++ b/products/harness-platform/platform_core/market_history_policy.py
+@@ -0,0 +1,34 @@
++"""Shared history horizon: one year by default, never a one-year maximum."""
++from datetime import date,timedelta
++
++DEFAULT_HISTORY_DAYS=365
++
++def history_period(end,history_days=DEFAULT_HISTORY_DAYS):
++    if type(history_days) is not int or history_days<1:
++        raise ValueError("Укажите положительную глубину истории в днях.")
++    if not isinstance(end,date) or history_days>end.toordinal():
++        raise ValueError("Период выходит за пределы календаря.")
++    return end-timedelta(days=history_days-1),end
++
++
++def requested_period(current, *, from_=None, to=None, history_days=DEFAULT_HISTORY_DAYS):
++    """The customer's calendar request, independently of provider retention or maturity.
++
++    Default: completed calendar days, ending yesterday. Explicit dates win.
++    """
++    if type(history_days) is not int or history_days<1:
++        raise ValueError("Укажите положительную глубину истории в днях.")
++    def day(value):
++        if type(value) is date:
++            return value
++        if not isinstance(value,str) or len(value)!=10:
++            raise ValueError("Укажите дату ГГГГ-ММ-ДД.")
++        parsed=date.fromisoformat(value)
++        if parsed.isoformat()!=value:
++            raise ValueError("Укажите дату ГГГГ-ММ-ДД.")
++        return parsed
++    end=day(to) if to is not None else current-timedelta(days=1)
++    start=day(from_) if from_ is not None else history_period(end,history_days)[0]
++    if end>current or start>end:
++        raise ValueError("Некорректный период истории.")
++    return start,end
+diff --git a/products/harness-platform/platform_core/market_quantity.py b/products/harness-platform/platform_core/market_quantity.py
+index 88d541f4acd585af24d7d62a8f1ad32802672570..d7a4edbe6f214f7bb1f1d664ed9d4e6cfafdd203 100644
+--- a/products/harness-platform/platform_core/market_quantity.py
++++ b/products/harness-platform/platform_core/market_quantity.py
+@@ -18,6 +18,7 @@ from zoneinfo import ZoneInfo
+ 
+ from starlette.exceptions import HTTPException
+ from . import market_data
++from .market_history_policy import DEFAULT_HISTORY_DAYS,history_period,requested_period
+ 
+ PROVIDERS = ("ozon", "wb", "yandex_market")
+ IDENTITY = {"ozon": "OZ-01", "wb": "WB-01", "yandex_market": "YM-01"}
+@@ -311,6 +312,71 @@ def ensure_group(db,w,source,since="",until="",purpose="user",*,now=None):
+     db.execute("INSERT OR IGNORE INTO market_data_groups(id,workspace,source,since,until,purpose,created,updated) VALUES(?,?,?,?,?,?,?,?)",(gid,w,source,since,until,purpose,stamp,stamp))
+     return db.execute("SELECT id FROM market_data_groups WHERE workspace=? AND source=? AND since=? AND until=? AND purpose=?",(w,source,since,until,purpose)).fetchone()[0]
+ 
++def _history_query_floor(template,current):
++    from .market_quantity_registry import get_template
++    history=get_template(template)["history"]
++    limits=[]
++    if history.get("max_lookback_days"):
++        limits.append(current-timedelta(days=history["max_lookback_days"]))
++    if history.get("earliest"):limits.append(date.fromisoformat(history["earliest"]))
++    return max(limits).isoformat() if limits else None
++
++def _whole_query_windows(matches,a,b):
++    from bisect import bisect_left
++    candidates=sorted((r for r in matches if a<=r[1]<=r[2]<=b),key=lambda r:(r[2],r[1],str(r[0])))
++    ends=[r[2] for r in candidates];best=[((0,0,0),())]
++    for i,r in enumerate(candidates):
++        days=(_date(r[2])-_date(r[1])).days+1
++        score,path=best[bisect_left(ends,r[1],0,i)]
++        take=((score[0]+days,score[1]+days*int(r[3] in TERMINAL),score[2]-1),path+(r,))
++        best.append(take if take[0]>best[-1][0] else best[-1])
++    return list(best[-1][1])
++
++def _history_coverage(db,w,source,start,end):
++    """Calendar receipt coverage, not a claim of actual sales or physical outcomes."""
++    reports=[]
++    try:stores=selected_stores(db,w,source)
++    except HTTPException as exc:
++        if exc.status_code!=404:raise
++        return []
++    for store in stores:
++        by_source={}
++        unavailable=False
++        try:
++            if market_data.path_for(main_path(db),w,store["provider"]).exists():
++                with local(db,w,store["provider"]) as dest:
++                    if dest.execute("SELECT 1 FROM sqlite_master WHERE name='quantity_coverage'").fetchone():
++                        for tid,a,b,raw,receipt_id in dest.execute(
++                            "SELECT source,since,until,body,receipt FROM quantity_coverage WHERE store=? AND since<=? AND until>=?",
++                            (store["id"],end,start)):
++                            c=json.loads(raw)
++                            if not a or not b or not receipt_id or c.get("complete") is not True or c.get("state") not in TERMINAL:continue
++                            if tid=="WB-03" and (a<start or b>end):continue
++                            by_source.setdefault(tid,[]).append((max(start,a),min(end,b)))
++        except (sqlite3.DatabaseError,ValueError,OSError):
++            by_source={};unavailable=True
++        for tid in TEMPLATES[store["provider"]]:
++            if ROLE[tid] in ("catalog","stocks"):continue
++            intervals=by_source.get(tid,[])
++            if tid=="WB-03":
++                intervals=[(a,b) for _,a,b,_ in _whole_query_windows([(i,a,b,"ready") for i,(a,b) in enumerate(intervals)],start,end)]
++            confirmed=_subtract(start,end,_subtract(start,end,intervals))
++            floor=_history_query_floor(tid,today())
++            gaps=[]
++            for a,b in _subtract(start,end,confirmed):
++                if floor and a<floor:
++                    edge=min(b,str(date.fromisoformat(floor)-timedelta(days=1)))
++                    gaps.append({"from":a,"to":edge,"reason":"За пределами документированного доступного запроса; сохранённая история не покрывает окно."})
++                    a=floor
++                if a<=b:gaps.append({"from":a,"to":b,"reason":"Локальная история недоступна." if unavailable else "Нет подтверждённой квитанции полного окна; сбор не завершён либо данные недоступны."})
++            reports.append({"provider":store["provider"],"store_id":store["id"],"source_id":tid,
++                            "requested_from":start,"requested_to":end,"from":confirmed[0][0] if confirmed else None,
++                            "to":confirmed[-1][1] if confirmed else None,"complete":not gaps,"gaps":gaps,
++                            "covered_days":sum((date.fromisoformat(b)-date.fromisoformat(a)).days+1 for a,b in confirmed),
++                            "windows":[{"from":a,"to":b} for a,b in confirmed],
++                            "query_floor":floor,"coverage_kind":"confirmed_query_windows"})
++    return reports
++
+ def group_public(db,gid,w):
+     r=db.execute("SELECT id,source,since,until,purpose,state,created,updated FROM market_data_groups WHERE id=? AND workspace=?",(gid,w)).fetchone()
+     if not r:raise HTTPException(404,"Задание не найдено.")
+@@ -328,7 +394,16 @@ def group_public(db,gid,w):
+                jobs=[job_public(db,t[0],w) for t in tasks[:300]],has_more_jobs=len(tasks)>300,
+                requests=sum(t[3] for t in tasks),retries=sum(t[4] for t in tasks),rate_limits=sum(t[5] for t in tasks),
+                next_retry_at=min((t[2] for t in tasks if t[1] in ("waiting_retry","deferred")),default=None))
++    if out["purpose"]=="user" and out["from"] and out["to"]:
++        report=_history_coverage(db,w,out["source"],out["from"],out["to"])
++        out["requested_history_days"]=(date.fromisoformat(out["to"])-date.fromisoformat(out["from"])).days+1
++        out["period_coverage"]=report
++        out["period_complete"]=bool(report) and all(c["complete"] for c in report)
++        if out["state"]=="ready" and not out["period_complete"]:out["state"]="partial"
+     if out["purpose"]=="initial":
++        first,last=history_period(today(out["created"])-timedelta(days=1))
++        out["from"],out["to"]=str(first),str(last)
++        out["requested_history_days"]=(last-first).days+1
+         row=db.execute("SELECT history_state,history_detail,next_due,paused FROM market_data_schedule WHERE store=?",(out["source"],)).fetchone()
+         if row:out["history"]={"state":row[0],"message":row[1],"next_update_at":row[2],"paused":bool(row[3])}
+         out["progress"]["earliest_completed_window"]=db.execute("SELECT min(j.since) FROM market_data_tasks j JOIN market_data_group_tasks g ON g.task_id=j.id WHERE g.group_id=? AND j.state IN ('ready','no_data_confirmed') AND j.since!=''",(gid,)).fetchone()[0]
+@@ -360,52 +435,56 @@ def _subtract(a,b,covered):
+         remaining=next_
+     return [(str(x),str(y)) for x,y in remaining]
+ 
+-def _request_window(db,s,template,a,b,*,reason,refresh=False,group_id=None):
++def _request_window(db,s,template,a,b,*,reason,refresh=False,group_id=None,query_floor=None):
+     # Calendar coverage and an unfiltered available collection have different
+     # proof scopes. A dated request must retain its own dated job and receipt,
+     # even when the initial full-collection job is already complete.
+     matches=db.execute("""SELECT id,since,until,state FROM market_data_tasks WHERE store=? AND source=?
+       AND since<=? AND until>=? AND state NOT IN ('stopped','denied','uncertain','needs_attention','partial')""",(s["id"],template,b,a)).fetchall()
++    if template=="WB-03" and reason in ("user","rolling_mature"):
++        matches=_whole_query_windows(matches,a,b)
+     ids=[r[0] for r in matches]
+     context={"reason":reason,**({"group_id":group_id} if group_id else {})}
+     if template=="WB-03" and refresh:
+         # Funnel aggregates are indivisible. Refresh their original intervals,
+         # never create a sliding partially overlapping aggregate.
+         for jid,x,y,state in matches:
+-            if state in TERMINAL:
++            if state in TERMINAL and (not query_floor or x>=query_floor):
+                 qid=enqueue(db,s["id"],template,x,y,cid=s["connection_id"],version=s["version"],context=context,refresh=True)
+                 ids.append(qid)
+         covered=[(r[1],r[2]) for r in matches]
+     else:covered=[(r[1],r[2]) for r in matches if not (refresh and r[3] in TERMINAL)]
+     for x,y in _subtract(a,b,covered):
++        if query_floor:x=max(x,query_floor)
++        if x>y:continue
+         for lo,hi in windows(template,x,y):
+             ids.append(enqueue(db,s["id"],template,lo,hi,cid=s["connection_id"],version=s["version"],context=context,refresh=refresh))
+     if group_id:
+         db.executemany("INSERT OR IGNORE INTO market_data_group_tasks VALUES(?,?)",((group_id,jid) for jid in set(ids)))
+     return list(dict.fromkeys(ids))
+ 
+-def market_sync_request(db,w,source="all_marketplaces",from_=None,to=None,request_id=None,refresh=False,**kw):
++def market_sync_request(db,w,source="all_marketplaces",from_=None,to=None,request_id=None,refresh=False,history_days=DEFAULT_HISTORY_DAYS,**kw):
+     from_=kw.pop("from",from_)
+     if kw:raise ValueError("Неизвестные параметры синхронизации.")
+     if type(refresh) is not bool:raise ValueError("Некорректный режим обновления.")
++    # Preserve replay of receipts created before the history-default change.
++    # Explicit dates remain authoritative; history_days matters only without
++    # a start date. A new request ID is needed to start a different interval.
++    if type(history_days) is not int or history_days<1:raise ValueError("Некорректная глубина истории.")
+     args={"source":source,"from":from_,"to":to,"refresh":refresh}
++    if from_ is None and history_days!=DEFAULT_HISTORY_DAYS:args["history_days"]=history_days
+     old=receipt(db,w,request_id,"sync",args)
+     if old:return old
+     current=today()
+-    end=_date(to) if to else current
+-    start=_date(from_) if from_ else end-timedelta(days=29)
+-    if end>current or start>end:raise ValueError("Некорректный период синхронизации.")
++    start,end=requested_period(current,from_=from_,to=to,history_days=history_days)
+     stores=selected_stores(db,w,source)
+     gid=ensure_group(db,w,source,str(start),str(end))
+     ids=[]
+     for s in stores:
+         for tid in TEMPLATES[s["provider"]]:
+             if ROLE[tid]=="catalog":ids.append(enqueue(db,s["id"],tid,cid=s["connection_id"],version=s["version"],context={"group_id":gid},refresh=refresh));continue
+-            if tid=="WB-03" and start<current-timedelta(days=365):
+-                lo=max(start,current-timedelta(days=365))
+-            elif tid=="WB-04":lo=max(start,date(2024,1,29))
+-            else:lo=start
+-            if lo<=end:ids.extend(_request_window(db,s,tid,str(lo),str(end),reason="user",group_id=gid,refresh=refresh))
++            ids.extend(_request_window(db,s,tid,str(start),str(end),reason="user",group_id=gid,refresh=refresh,
++                                       query_floor=_history_query_floor(tid,current)))
+     result=group_public(db,gid,w)
+     result.update(job_ids=list(dict.fromkeys(ids)),message="История поставлена в очередь." if ids else "Нет подтверждённых магазинов. Проверьте подключение.")
+     receipt(db,w,request_id,"sync",args,result)
+@@ -478,9 +557,13 @@ def market_sync_status(db,w,source="all_marketplaces",job_id=None):
+     if ids:
+         marks=",".join("?" for _ in ids)
+         jobs=[job_public(db,r[0],w) for r in db.execute(f"SELECT id FROM market_data_tasks WHERE store IN ({marks}) ORDER BY updated DESC LIMIT 300",ids)]
+-    groups=[group_public(db,r[0],w) for r in db.execute("SELECT id FROM market_data_groups WHERE workspace=? ORDER BY updated DESC",(w,)) if source=="all_marketplaces" or any(j["store_id"] in ids for j in group_public(db,r[0],w)["jobs"])]
++    group_ids=[r[0] for r in db.execute("SELECT id,source FROM market_data_groups WHERE workspace=? ORDER BY updated DESC",(w,))
++               if source=="all_marketplaces" or r[1] in (source,"all_marketplaces",*ids) or any(
++                   j[0] in ids for j in db.execute("SELECT DISTINCT t.store FROM market_data_group_tasks l JOIN market_data_tasks t ON t.id=l.task_id WHERE l.group_id=?",(r[0],)))]
++    groups=[group_public(db,gid,w) for gid in group_ids]
+     snap=quantity_snapshot(db,w,source)
+     state="ready" if jobs and all(j["state"] in TERMINAL for j in jobs) else "collecting" if any(j["state"]=="collecting" for j in jobs) else "waiting_retry" if any(j["state"]=="waiting_retry" for j in jobs) else "partial"
++    if state=="ready" and any(g["state"]=="partial" for g in groups):state="partial"
+     return {"state":state,"stores":[{k:v for k,v in s.items() if k not in ("seller","metadata")} for s in stores],"groups":groups,"jobs":jobs,"coverage":snap["coverage"],"last_success":max((c.get("observed_at",0) for c in snap["coverage"] if c.get("complete")),default=None),"has_more_jobs":len(jobs)==300}
+ 
+ def quantity_snapshot(db,workspace,source="all_marketplaces",start=None,end=None):
+diff --git a/products/harness-platform/platform_core/market_quantity_runtime.py b/products/harness-platform/platform_core/market_quantity_runtime.py
+index 66727303300a4d46cb201ad4e99da19c75af493a..645bdfd521d1ce5e0a9439771da7832230d2a737 100644
+--- a/products/harness-platform/platform_core/market_quantity_runtime.py
++++ b/products/harness-platform/platform_core/market_quantity_runtime.py
+@@ -410,10 +410,17 @@ class Backend:
+         db.execute("DELETE FROM market_data_denials WHERE cid=? AND version=?",(cid,v))
+         for s in q.selected_stores(db,w,cid):self.seed(db,s)
+ 
++    def _initial_period(self,db,gid):
++        # The automatic first collection is a finite requested window, not
++        # a claim about how far the marketplace retains data.
++        created=db.execute("SELECT created FROM market_data_groups WHERE id=?",(gid,)).fetchone()[0]
++        return q.history_period(q.today(created)-timedelta(days=1))
++
+     def seed(self,db,s):
+         now=self.clock();today=q.today(now);end=today-timedelta(days=1)
+         gid=q.ensure_group(db,s["workspace"] if "workspace" in s else db.execute("SELECT workspace FROM market_data_stores WHERE id=?",(s["id"],)).fetchone()[0],s["id"],purpose="initial",now=now)
+         if db.execute("SELECT state FROM market_data_groups WHERE id=?",(gid,)).fetchone()[0]=="stopped":return
++        default_floor,_=self._initial_period(db,gid)
+         for tid in q.TEMPLATES[s["provider"]]:
+             spec=registry.get_template(tid);history=spec["history"]
+             if q.ROLE[tid]=="catalog":
+@@ -428,7 +435,7 @@ class Backend:
+                                   reason="initial_period",group_id=gid)
+                 continue
+             if history.get("max_lookback_days"):
+-                start=today-timedelta(days=history["max_lookback_days"])
++                start=max(default_floor,today-timedelta(days=history["max_lookback_days"]))
+                 # Re-verifying a saved connection on a later day must not
+                 # create a shifted duplicate of its already collected year.
+                 q._request_window(db,s,tid,str(start),str(end),reason="initial",group_id=gid)
+@@ -436,10 +443,11 @@ class Backend:
+                 if tid=="YM-05":
+                     start=end.replace(day=1)
+                 else:start=end-timedelta(days=(89 if tid=="OZ-03" else 29))
+-                boundary=history.get("earliest")
+-                if boundary:start=max(start,date.fromisoformat(boundary))
++                provider_floor=history.get("earliest")
++                boundary=str(max(default_floor,date.fromisoformat(provider_floor))) if provider_floor else str(default_floor)
++                start=max(start,date.fromisoformat(boundary))
+                 history_context={"reason":"initial","history_discovery":True,"history_boundary":boundary,"group_id":gid}
+-                if boundary:
++                if provider_floor:
+                     ids=q._request_window(db,s,tid,str(start),str(end),reason="initial",group_id=gid)
+                     windows=[(self._row(db,jid)["since"],self._row(db,jid)["until"]) for jid in ids]
+                 else:windows=[(str(start),str(end))]
+@@ -447,21 +455,28 @@ class Backend:
+                     job=self._history_job(db,s["id"],tid,a,b,s["connection_id"],s["version"],history_context)
+                     if job["state"] in q.TERMINAL:self._continue_history(db,job)
+         self._wb_window_edges(db,s,today,gid)
+-        db.execute("UPDATE market_data_schedule SET initial_version=?,next_due=?,history_detail=? WHERE store=?",(s["version"],now+86400,"Глубина подтверждается отдельно для каждого API; пустое окно не завершает исторический сбор.",s["id"]))
++        db.execute("UPDATE market_data_schedule SET initial_version=?,next_due=?,history_detail=? WHERE store=?",(s["version"],now+86400,"Первичная загрузка: один год по умолчанию. Больший период доступен по запросу; ограничения API показываются отдельно.",s["id"]))
+         self._finalize_history(db,s["id"])
+ 
+     def _wb_window_edges(self,db,store,today,group):
+         if store["provider"]!="wb":return
+         from .podmasterye_market_analytics import MATURITY_DAYS
+         retention=registry.get_template("WB-03")["history"]["max_lookback_days"]
+-        # Whole funnel intervals cannot be split when the mature 365-day
+-        # window moves. Preserve its future oldest day before API expiry and
+-        # observe its current maturity edge separately. Existing exact jobs,
+-        # checkpoints and cooldowns are reused by the shared queue.
++        # Preserve the oldest day before it expires, independently of the
++        # requested year and the maturity cutoff. Whole aggregates cannot
++        # be split, so also fill any still-queryable gap in the current
++        # rolling mature sample using the ordinary durable window requester.
+         for days,reason in ((retention,"retention-boundary"),(MATURITY_DAYS,"maturity-boundary")):
+             day=str(today-timedelta(days=days))
+             q.enqueue(db,store["id"],"WB-03",day,day,cid=store["connection_id"],version=store["version"],
+                       context={"reason":reason,"group_id":group},now=self.clock())
++        if "WB-03" in q.TEMPLATES["wb"]:
++            start,end=q.history_period(today-timedelta(days=1))
++            end=min(end,today-timedelta(days=MATURITY_DAYS))
++            if start<=end:
++                q._request_window(db,store,"WB-03",str(start),str(end),
++                                  reason="rolling_mature",group_id=group,
++                                  query_floor=str(today-timedelta(days=retention)))
+ 
+     def _finalize_history(self,db,store):
+         row=db.execute("""SELECT s.provider,s.workspace,t.history_state,t.initial_version,t.paused
+@@ -469,13 +484,14 @@ class Backend:
+         if not row or not row[3] or row[4] or not q.active_workspace(db,row[1]):return
+         group=db.execute("SELECT id,state FROM market_data_groups WHERE source=? AND purpose='initial'",(store,)).fetchone()
+         if not group or group[1]!="active":return
++        floor,requested_end=self._initial_period(db,group[0])
+         # A previously complete store can gain a required source during a
+         # verified identity refresh, before maintenance adds its migration
+         # annotation. Re-evaluate the gate against the current registry.
+         if row[2]=="complete":
+             db.execute("UPDATE market_data_schedule SET history_state='discovering',history_detail=? WHERE store=?",
+                        ("Проверяется полнота всех обязательных источников текущей версии; прежние данные сохранены.",store))
+-        today=q.today(self.clock());end=str(today-timedelta(days=1))
++        today=q.today(self.clock());end=str(requested_end)
+         for source in q.TEMPLATES[row[0]]:
+             history=registry.get_template(source)["history"]
+             if history.get("enumeration")=="all_available":
+@@ -491,18 +507,18 @@ class Backend:
+                 if not proof or json.loads(proof[0]).get("available_collection_complete") is not True:return
+                 continue
+             if q.ROLE[source]=="catalog":start=None
+-            elif history.get("max_lookback_days"):start=str(today-timedelta(days=history["max_lookback_days"]))
+-            elif history.get("earliest"):start=history["earliest"]
+-            else:return  # Empty windows never establish an unknown API floor.
++            elif history.get("earliest"):start=str(max(floor,date.fromisoformat(history["earliest"])))
++            else:start=str(floor)
+             jobs=db.execute("""SELECT j.since,j.until,j.state FROM market_data_tasks j
+               JOIN market_data_group_tasks link ON link.task_id=j.id
+               JOIN pm_market_connections c ON c.id=j.owner_cid AND c.version=j.key_version
+               JOIN market_data_links access ON access.store=j.store AND access.cid=c.id AND access.version=c.version
+               WHERE link.group_id=? AND j.store=? AND j.source=?""",(group[0],store,source)).fetchall()
+-            if not jobs or any(state not in q.TERMINAL for _,_,state in jobs):return
+-            if start is not None and q._subtract(start,end,[(a,b) for a,b,_ in jobs if a and b]):return
++            finished=[(a,b) for a,b,state in jobs if state in q.TERMINAL]
++            if not finished:return
++            if start is not None and q._subtract(start,end,[(a,b) for a,b in finished if a and b]):return
+         db.execute("""UPDATE market_data_schedule SET history_state='complete',history_detail=? WHERE store=?""",
+-          ("Первичная история обязательных источников собрана до подтверждённых границ или до конца всей доступной коллекции API. Ежедневное обновление продолжается.",store))
++          ("Запрошенный год первичной истории собран в пределах подтверждённых окон и доступных коллекций. Это не доказательство предельной глубины API. Дополнительные годы можно запросить отдельно.",store))
+ 
+     def _history_job(self,db,store,source,start,end,cid,version,context):
+         context=dict(context)
+@@ -539,9 +555,14 @@ class Backend:
+         while True:
+             end=date.fromisoformat(since)-timedelta(days=1)
+             boundary=ctx.get("history_boundary")
++            if ctx.get("group_id"):
++                initial=db.execute("SELECT purpose FROM market_data_groups WHERE id=?",(ctx["group_id"],)).fetchone()
++                if initial and initial[0]=="initial":
++                    floor,_=self._initial_period(db,ctx["group_id"])
++                    boundary=max(str(floor),boundary) if boundary else str(floor)
+             if boundary and str(end)<boundary:return
+-            # Unknown provider boundaries are never claimed complete. Stop only
+-            # at a documented bound or explicit attention for invalid dates.
++            # Legacy continuation without a finite bound remains a guarded
++            # discovery path; ordinary first collection stops at its request.
+             if end.year<2000:
+                 db.execute("UPDATE market_data_schedule SET history_state='needs_attention',history_detail='API не подтвердил нижнюю границу истории; требуется сверка доступности.' WHERE store=?",(job["store"],));return
+             start=end.replace(day=1) if job["source"]=="YM-05" else end-timedelta(days=89 if job["source"]=="OZ-03" else 29)
+diff --git a/products/harness-platform/platform_core/podmasterye_market_analytics.py b/products/harness-platform/platform_core/podmasterye_market_analytics.py
+index bab006f20284ed6f000256f98fbfe641ab6bd667..4ce9b9c863b5171595837fb3dc984030b19b9384 100644
+--- a/products/harness-platform/platform_core/podmasterye_market_analytics.py
++++ b/products/harness-platform/platform_core/podmasterye_market_analytics.py
+@@ -17,13 +17,12 @@ import re
+ from zoneinfo import ZoneInfo
+ 
+ MATURITY_DAYS = 30
+-HISTORY_DAYS = 365
+-# A documented precision criterion instead of an invented default percentage.
+-# A complete source window and a 95% Wilson half-width <= 10 percentage points
+-# are both necessary. It is evaluated independently at SKU/category/store.
++from .market_history_policy import DEFAULT_HISTORY_DAYS,requested_period
++HISTORY_DAYS = DEFAULT_HISTORY_DAYS
++# Precision is a diagnostic and fallback preference, not a veto on observations.
+ WILSON_Z = Decimal("1.959963984540054")
+ MAX_RATE_HALF_WIDTH = Decimal("0.10")
+-POLICY_VERSION = "mature-quantity-v1"
++POLICY_VERSION = "mature-quantity-v3"
+ PROVIDERS = ("ozon", "wb", "yandex_market")
+ SOURCE_ZONE=ZoneInfo("Europe/Moscow")
+ QUANTITIES = ("ordered", "delivered", "cancelled", "nonbuyout", "physical_returns", "calendar_returns", "losses", "net")
+@@ -418,7 +417,11 @@ def _rows(snapshot,as_of):
+                 row["physical_returns_known"]=True
+             else:
+                 row["physical_returns_known"]=False
+-            if any(e.get("terminal") is False for e in event_rows):row["terminal"]=False
++            # A fully cancelled original order has a known terminal sales
++            # outcome even if reverse logistics is still moving the goods.
++            if any(e.get("terminal") is False for e in event_rows) and not (
++                row.get("terminal") is True and cancelled==n):
++                row["terminal"]=False
+         except (ValueError,KeyError,TypeError) as e:
+             row["complete"]=False
+             problems.append({"store_id":key[1],"sku":row.get("sku"),"reason":str(e) if isinstance(e,QuantityError) else "Не подтверждена связь исходов заказа."})
+@@ -503,12 +506,12 @@ def _wilson(losses,units):
+         return WILSON_Z*(p*(1-p)/n+z2/(4*n*n)).sqrt()/(1+z2/n)
+ 
+ 
+-def _training_period(as_of):
+-    end=as_of-timedelta(days=MATURITY_DAYS)
+-    return end-timedelta(days=HISTORY_DAYS-1),end
++def _training_period(as_of,history_days=HISTORY_DAYS,*,from_=None,to=None):
++    start,end=requested_period(as_of,from_=from_,to=to,history_days=history_days)
++    return start,min(end,as_of-timedelta(days=MATURITY_DAYS))
+ 
+ 
+-def _interval_selection(snapshot,rows,scope,basis,start,end,as_of,*,now=None,group_by=None):
++def _interval_selection(snapshot,rows,scope,basis,start,end,as_of,*,now=None,group_by=None,allow_partial=False):
+     """Choose whole published source windows, then take their complete rows.
+ 
+     Selection is global for the source/store, never per SKU: an absent SKU in
+@@ -559,6 +562,22 @@ def _interval_selection(snapshot,rows,scope,basis,start,end,as_of,*,now=None,gro
+     # Prefer a current complete partition. Within it, one exact window wins
+     # over multiple pieces. A stale saved partition remains visible as stale.
+     chosen=partition([p for p in windows.values() if p["fresh"]]) or partition(windows.values())
++    exact_partition=chosen is not None
++    if chosen is None and allow_partial:
++        # Weighted interval scheduling. Maximise covered calendar days, never
++        # sum overlapping WB funnel aggregates or fabricate a sliced aggregate.
++        # Prefer fresh days, fewer windows, then newer observations on ties.
++        from bisect import bisect_left
++        options=sorted(windows.values(),key=lambda p:(p["key"][2],p["key"][1],str(p["key"])))
++        ends=[p["key"][2] for p in options]
++        best=[((0,0,0,0),())]
++        for i,item in enumerate(options):
++            _,lo,hi=item["key"];days=(hi-lo).days+1
++            j=bisect_left(ends,lo,0,i)
++            score,path=best[j]
++            take=((score[0]+days,score[1]+days*int(item["fresh"]),score[2]-1,score[3]+item["stamp"]),path+(item,))
++            best.append(take if take[0]>best[-1][0] else best[-1])
++        chosen=best[-1][1] or None
+     overlap=False;last_end=None
+     for key in sorted(windows,key=lambda k:(k[1],k[2],str(k[0]))):
+         if last_end is not None and key[1]<=last_end:overlap=True
+@@ -567,100 +586,201 @@ def _interval_selection(snapshot,rows,scope,basis,start,end,as_of,*,now=None,gro
+     restricted={**snapshot,"coverage":[p["raw"] for p in chosen]} if chosen else snapshot
+     proof=_coverage(restricted,scope,basis,start,end,as_of,now=now,
+                     unresolved=[r["_start"] for r in selected if r.get("terminal") is False])
+-    proof["interval_selection"]={"complete":chosen is not None,"exact":bool(chosen and len(chosen)==1),
++    proof["interval_selection"]={"complete":exact_partition,"exact":bool(exact_partition and len(chosen)==1),
+         "windows":[{"source_id":p["key"][0],"from":p["key"][1].isoformat(),"to":p["key"][2].isoformat()} for p in chosen or ()],
+-        "overlapping_intervals":overlap,"missing_projections":len(missing_projection)}
+-    proof["complete"]=proof["complete"] and chosen is not None
++        "overlapping_intervals":overlap,"missing_projections":len(missing_projection),"selected_days":sum((p["key"][2]-p["key"][1]).days+1 for p in chosen or ()),"partial_selection":bool(chosen and not exact_partition)}
++    proof["complete"]=proof["complete"] and exact_partition
+     issue=None if chosen else ("Подтверждённое окно не содержит сохранённой полной проекции строк." if missing_projection else
+         "Не подтверждён полный набор непересекающихся интервалов выбранного периода; агрегаты нельзя обрезать.")
+     return selected,proof,issue
+ 
+ 
+-def _rate_index(snapshot,rows,as_of,*,now=None):
+-    """One linear pass; reporting many SKUs does not rescan all order history."""
+-    by_scope=defaultdict(list);groups=defaultdict(list);bases={};coverage={}
+-    start,end=_training_period(as_of)
++def _rate_index(snapshot,rows,as_of,*,now=None,history_days=HISTORY_DAYS,from_=None,to=None):
++    """Use available mature observations, up to the requested horizon.
++
++    Complete collection receipts and row validity remain mandatory evidence.
++    A shorter history, gaps outside the used sample, or statistical uncertainty
++    must not suppress a calculable observed coefficient.
++    """
++    by_scope=defaultdict(list);groups=defaultdict(list);bases={};coverage={};available_returns={};excluded=defaultdict(int);invalid=defaultdict(int)
++    requested_start,requested_end=requested_period(as_of,from_=from_,to=to,history_days=history_days)
++    start,end=_training_period(as_of,history_days,from_=requested_start,to=requested_end)
++    if end<start:
++        return {"groups":groups,"basis":bases,"coverage":coverage,"now":now or as_of,
++                "excluded":excluded,"invalid":invalid,"history_days":(requested_end-requested_start).days+1,
++                "start":start,"end":end,"requested_start":requested_start,"requested_end":requested_end}
++    for c in snapshot.get("coverage",[]):
++        if c.get("complete") is True and c.get("available_collection_complete") is True and c.get("collection_scope")=="all_available" and (c.get("role") or ROLE.get(c.get("source_id")))=="returns":
++            try:
++                scope=_scope(c);stamp=_instant(c["observed_at"])
++                if stamp<=_instant(now or as_of) and (scope not in available_returns or stamp>available_returns[scope]):
++                    available_returns[scope]=stamp
++            except (ValueError,KeyError,TypeError,OverflowError,OSError):pass
+     for r in rows:
+         if r["quantity_basis"] in ("order_cohort","funnel_interval"):by_scope[_scope(r)].append(r)
+     for scope,rs in by_scope.items():
+         basis="funnel_interval" if scope[0]=="wb" and any(r["quantity_basis"]=="funnel_interval" for r in rs) else "order_cohort"
+         bases[scope]=basis
+         if basis=="funnel_interval":
+-            rs,coverage[scope],_=_interval_selection(snapshot,rs,scope,basis,start,end,as_of,now=now)
+-        else:coverage[scope]=_coverage(snapshot,scope,basis,start,end,as_of,rate=True,now=now,
+-            unresolved=[r["_start"] for r in rs if r.get("terminal") is not True])
++            rs,coverage[scope],_=_interval_selection(snapshot,rs,scope,basis,start,end,as_of,now=now,allow_partial=True)
++        else:
++            coverage[scope]=_coverage(snapshot,scope,basis,start,end,as_of,rate=True,now=now,
++                unresolved=[r["_start"] for r in rs if r.get("terminal") is not True])
++        proof=coverage[scope]
++        order_windows=[(_day(p["from"]),_day(p["to"])) for p in proof["proofs"] if p["role"]=="orders"]
++        observed_collection=available_returns.get(scope)
++        if observed_collection:proof["available_return_collection_observed_at"]=observed_collection.isoformat()
++        returns_complete=("returns" not in proof["missing_roles"] and
++                          "returns" not in proof["freshness"]["incomplete_roles"])
++        # A requested year can start before this store's actual history.
++        # Prove the return horizon of the used order, not unrelated earlier
++        # dates. Retain the full requested-period coverage and disclose gaps.
++        return_days={}
++        unresolved=[r["_start"] for r in rs if r.get("terminal") is not True and start<=r["_start"]<=end]
++        unresolved_return_stale=bool(unresolved and proof["freshness"]["stale"] and
++                                      "returns" in proof["freshness"]["incomplete_roles"])
+         for r in rs:
+-            if r["quantity_basis"]!=basis:continue
+-            groups[(scope,"store",scope[1])].append(r)
+-            groups[(scope,"sku",str(r.get("sku") or ""))].append(r)
+-            if r.get("category_id") is not None:groups[(scope,"category",str(r["category_id"]))].append(r)
+-    return {"groups":groups,"basis":bases,"coverage":coverage,"now":now or as_of}
++            if r["quantity_basis"]!=basis or r["_start"]<start or r["_end"]>end:continue
++            keys=[(scope,"store",scope[1]),(scope,"sku",str(r.get("sku") or ""))]
++            if r.get("category_id") is not None:keys.append((scope,"category",str(r["category_id"])))
++            if not any(lo<=r["_start"] and r["_end"]<=hi for lo,hi in order_windows):continue
++            v=r["_values"]
++            # WB aggregate covers all ordered units in a mature interval.
++            # Unallocated residuals are diagnostic, not physical returns.
++            if basis!="funnel_interval" and not r["_mature"]:
++                for k in keys:excluded[k]+=1
++                continue
++            if r.get("complete") is not True or v["ordered"] is None:
++                for k in keys:invalid[k]+=1
++                continue
++            loss=v["losses"];limited=False
++            if loss is None:
++                # A full available-return enumeration is NOT lifetime coverage.
++                # For an observed rate only, include the complete mature orders
++                # in its denominator and count observed losses, not just orders
++                # that happened to have a return row (selection bias).
++                if scope[0]!="ozon" or not observed_collection:continue
++                loss=max(v["cancelled"] or 0,v["nonbuyout"] or 0,v["physical_returns"] or 0)
++                limited=True
++            if scope[0]=="ozon" and not returns_complete:
++                day=r["_start"]
++                if day not in return_days:
++                    return_days[day]=not unresolved_return_stale and _coverage(snapshot,scope,basis,day,as_of,as_of,
++                        rate=True,roles=("returns",),now=now,unresolved=unresolved)["complete"]
++                if not return_days[day]:
++                    if not observed_collection:
++                        # Never turn an absent return source into a factual zero.
++                        for k in keys:invalid[k]+=1
++                        continue
++                    limited=True
++            if loss>v["ordered"]:continue
++            r={**r,"_rate_loss":loss,"_rate_observed_only":limited,
++               "_rate_unresolved":r.get("unresolved_qty",0) or 0}
++            for k in keys:groups[k].append(r)
++    return {"groups":groups,"basis":bases,"coverage":coverage,"now":now or as_of,
++            "excluded":excluded,"invalid":invalid,
++            "history_days":(requested_end-requested_start).days+1,"start":start,"end":end,
++            "requested_start":requested_start,"requested_end":requested_end}
+ 
+ 
+ def _rate(snapshot,rows,target,as_of,*,index=None):
+-    start,end=_training_period(as_of);scope=_scope(target)
+-    index=index or _rate_index(snapshot,rows,as_of)
++    scope=_scope(target);index=index or _rate_index(snapshot,rows,as_of)
++    start,end=index["start"],index["end"]
+     basis=index["basis"].get(scope,"order_cohort")
+-    coverage=index["coverage"].get(scope) or _coverage(snapshot,scope,basis,start,end,as_of,rate=True,now=index["now"])
++    if end<start:
++        coverage={"complete":False,"interval_complete":False,"from":None,"to":None,"proofs":[],
++                  "missing_roles":[],"reason":"В запрошенном периоде нет зрелых дней.",
++                  "freshness":_freshness([],index["now"])}
++    else:
++        coverage=index["coverage"].get(scope) or _coverage(snapshot,scope,basis,start,end,as_of,rate=True,now=index["now"])
+     choices=[("sku",str(target.get("sku") or ""))]
+     if target.get("category_id") is not None:choices.append(("category",str(target["category_id"])))
+-    choices.append(("store",scope[1]));attempts=[]
++    choices.append(("store",scope[1]));attempts=[];candidates=[]
+     for level,ident in choices:
+-        selected=index["groups"].get((scope,level,ident),[])
+-        selection=coverage.get("interval_selection",{})
+-        eligible=[];excluded=0;invalid=0;conflict=bool(selection.get("overlapping_intervals") and not selection.get("complete"));intervals=defaultdict(list)
+-        for r in selected:
+-            if r["_end"]<start or r["_start"]>end:continue
+-            v=r["_values"]
+-            if r.get("complete") is not True or v["ordered"] is None or v["losses"] is None:
+-                invalid+=1;continue
+-            if r["_start"]<start or r["_end"]>end or not r["_mature"]:
+-                excluded+=1;continue
+-            if basis=="funnel_interval":
+-                sku=str(r.get("sku"));a,b=r["_start"],r["_end"]
+-                if any(a<=prior_b and b>=prior_a for prior_a,prior_b in intervals[sku]):conflict=True
+-                intervals[sku].append((a,b))
+-            eligible.append(r)
++        eligible=index["groups"].get((scope,level,ident),[])
+         denominator=sum(r["_values"]["ordered"] for r in eligible)
+-        numerator=sum(r["_values"]["losses"] for r in eligible)
++        numerator=sum(r["_rate_loss"] for r in eligible)
+         physical_known=bool(eligible) and all(r["_values"]["physical_returns"] is not None for r in eligible)
+         physical=sum(r["_values"]["physical_returns"] or 0 for r in eligible) if physical_known else None
+         width=_wilson(numerator,denominator)
+         sample=width is not None and width<=MAX_RATE_HALF_WIDTH
+-        sufficient=sample and coverage["complete"] and not conflict and invalid==0
+         rate=Decimal(numerator)/denominator if denominator else None
++        used=[r for r in eligible if r["_values"]["ordered"]>0]
++        selection=coverage.get("interval_selection",{})
++        intervals=[(_day(x["from"]),_day(x["to"])) for x in selection.get("windows",[])]
++        if not intervals:
++            intervals=[(max(start,_day(x["from"])),min(end,_day(x["to"]))) for x in coverage["proofs"] if x["role"]=="orders"]
++        merged=[]
++        for lo,hi in sorted(intervals):
++            if hi<lo:continue
++            if merged and lo<=merged[-1][1]+timedelta(days=1):merged[-1]=(merged[-1][0],max(hi,merged[-1][1]))
++            else:merged.append((lo,hi))
++        days=sum((hi-lo).days+1 for lo,hi in merged)
++        observed_only=any(r["_rate_observed_only"] for r in eligible)
++        warnings=[]
++        if end<start:warnings.append("В запрошенном периоде нет зрелых дней. Коэффициент не рассчитан.")
++        elif not coverage["complete"]:warnings.append("Использована доступная зрелая история; покрытие и актуальность ограничены.")
++        if index["requested_end"]>end:warnings.append("Недавние дни входят в запрошенный период сбора, но не в выборку зрелых продаж.")
++        if observed_only:warnings.append("Ozon: учитываются потери, наблюдавшиеся в доступной коллекции возвратов. Отсутствие более старого возврата не доказано; это оценка по наблюдениям, а не подтверждение нулевых возвратов.")
++        if rate is not None and not sample:warnings.append("Небольшая выборка: коэффициент рассчитан по имеющимся данным, точность ограничена.")
++        unresolved=sum(r["_rate_unresolved"] for r in eligible)
++        if unresolved:warnings.append("В зрелой агрегированной воронке есть единицы без окончательного исхода; показана наблюдаемая доля потерь.")
+         value={"provider":scope[0],"store_id":scope[1],"sku":str(target.get("sku") or ""),"product_id":target.get("product_id"),
+-            "category_id":target.get("category_id"),"status":"ready" if sufficient else "unknown", "value":_decimal(rate) if sufficient else None,
+-            "loss_rate_percent":_decimal(rate*100) if sufficient else None,"observed_ratio":_decimal(rate),
++            "category_id":target.get("category_id"),"status":"ready" if rate is not None else "unknown","value":_decimal(rate),
++            "loss_rate_percent":_decimal(rate*100) if rate is not None else None,"observed_ratio":_decimal(rate),
+             "numerator":numerator,"denominator":denominator,"source_level":level,"scope_id":ident,
+-            "from":start.isoformat(),"to":end.isoformat(),"as_of":as_of.isoformat(),"maturity_days":MATURITY_DAYS,
+-            "coverage":coverage,"sample_sufficient":sample,"wilson95_half_width":_decimal(width),
++            "from":merged[0][0].isoformat() if merged and rate is not None else None,
++            "to":merged[-1][1].isoformat() if merged and rate is not None else None,
++            "sample_from":min((r["_start"] for r in used),default=start).isoformat() if used else None,
++            "sample_to":max((r["_end"] for r in used),default=end).isoformat() if used else None,
++            "requested_from":index["requested_start"].isoformat(),"requested_to":index["requested_end"].isoformat(),
++            "requested_history_days":index["history_days"],"covered_days":days,
++            "mature_from":start.isoformat() if end>=start else None,"mature_to":end.isoformat() if end>=start else None,
++            "mature_days":max(0,(end-start).days+1),
++            "excluded_immature_days":index["history_days"]-max(0,(end-start).days+1),
++            "as_of":as_of.isoformat(),"maturity_days":MATURITY_DAYS,"coverage":coverage,"sample_sufficient":sample,"wilson95_half_width":_decimal(width),
+             "observed_at":coverage["freshness"]["observed_at"],"freshness":coverage["freshness"],"stale":coverage["freshness"]["stale"],
+-            "max_half_width":str(MAX_RATE_HALF_WIDTH),"excluded_rows":excluded,"invalid_rows":invalid,"overlapping_intervals":conflict,
++            "max_half_width":str(MAX_RATE_HALF_WIDTH),"excluded_rows":index["excluded"].get((scope,level,ident),0),
++            "invalid_rows":index["invalid"].get((scope,level,ident),0),
++            "overlapping_intervals":bool(selection.get("overlapping_intervals") and not selection.get("complete")),
+             "physical_returns_known":physical_known,"physical_return_numerator":physical,
+-            "physical_return_rate":_decimal(Decimal(physical)/denominator) if sufficient and physical_known and denominator else None,
++            "physical_return_rate":_decimal(Decimal(physical)/denominator) if rate is not None and physical_known else None,
++            "observed_only":observed_only,"unresolved_units":unresolved,"warnings":warnings,
+             "method":"cancelCount/orderCount" if basis=="funnel_interval" else "physical_outcome_union" if scope[0]=="ozon" else "unique_lost/original_ordered",
+             "policy_version":POLICY_VERSION}
+-        attempts.append({"level":level,"numerator":numerator,"denominator":denominator,"sample_sufficient":sample,"excluded_rows":excluded})
+-        if sufficient:return {**value,"fallback_attempts":attempts}
++        attempts.append({"level":level,"numerator":numerator,"denominator":denominator,"sample_sufficient":sample,"excluded_rows":value["excluded_rows"]})
++        if rate is not None:candidates.append(value)
++        if rate is not None and sample:return {**value,"fallback_attempts":attempts}
++    # No statistical veto: use the broadest real sample when the individual
++    # SKU/category is small. Only a genuinely missing denominator is unknown.
++    if candidates:return {**max(candidates,key=lambda v:v["denominator"]),"fallback_attempts":attempts}
+     return {**value,"fallback_attempts":attempts}
+ 
+ 
+ def _estimate(row,rate):
+     v=row["_values"]
+     result={k:None for k in ESTIMATES}
+-    if row["quantity_basis"] in ("calendar_event","calendar_interval") or row["_mature"]:
++    if row["quantity_basis"] in ("calendar_event","calendar_interval") or row["_mature"] and v["net"] is not None:
+         return {"estimated_net":v["net"],"estimated_losses":v["losses"],"estimated_physical_returns":v["physical_returns"],"estimated_delivered":v["delivered"]}
+-    if row.get("complete") is not True or rate.get("value") is None or v["ordered"] is None or v["losses"] is None:
++    if row.get("complete") is not True or rate.get("value") is None or v["ordered"] is None:
++        return result
++    known=max(v["losses"] or 0,v["cancelled"] or 0,v["nonbuyout"] or 0,v["physical_returns"] or 0)
++    n=Decimal(v["ordered"])
++    # Once mature, never apply the average loss rate again to a known
++    # delivered order. When only observed return collection is available,
++    # report its observed net as an estimate, not a confirmed historical fact.
++    if row["_mature"] and row.get("provider")=="ozon" and rate.get("coverage",{}).get("available_return_collection_observed_at"):
++        result.update(estimated_net=n-Decimal(known),estimated_losses=Decimal(known),
++                      estimated_physical_returns=v["physical_returns"],estimated_delivered=v["delivered"])
+         return result
+-    n=Decimal(v["ordered"]);loss=max(Decimal(v["losses"]),n*Decimal(rate["value"]))
++    loss=max(Decimal(known),n*Decimal(rate["value"]))
+     if loss>n:raise QuantityError("Ожидаемые потери превышают исходный заказ.")
+     result.update(estimated_net=n-loss,estimated_losses=loss)
+     if rate.get("physical_return_rate") is not None and v["physical_returns"] is not None:
+         returns=max(Decimal(v["physical_returns"]),n*Decimal(rate["physical_return_rate"]))
+         # Already known non-physical outcomes consume part of the same loss
+         # union. A cancelled unit cannot also become a predicted buyer return.
+-        known_nonphysical=Decimal(v["losses"]-v["physical_returns"])
++        known_nonphysical=Decimal(known-v["physical_returns"])
+         returns=min(returns,loss-known_nonphysical)
+         if returns<=loss:result.update(estimated_physical_returns=returns,estimated_delivered=n-loss+returns)
+     return result
+@@ -686,9 +806,9 @@ def _targets(snapshot,rows):
+     return targets
+ 
+ 
+-def loss_rates_snapshot(snapshot,*,as_of,product=None,offset=0,limit=30,_unpaginated=False):
++def loss_rates_snapshot(snapshot,*,as_of,product=None,offset=0,limit=30,_unpaginated=False,history_days=HISTORY_DAYS,from_=None,to=None):
+     _limit(offset,limit);now=_instant(as_of);as_of=_day(as_of);rows,problems=_rows(snapshot,as_of)
+-    result=[];index=_rate_index(snapshot,rows,as_of,now=now)
++    result=[];index=_rate_index(snapshot,rows,as_of,now=now,history_days=history_days,from_=from_,to=to)
+     for target in _targets(snapshot,rows).values():
+         if product is None or target.get("product_id")==product:
+             result.append(_rate(snapshot,rows,target,as_of,index=index))
+@@ -700,7 +820,10 @@ def loss_rates_snapshot(snapshot,*,as_of,product=None,offset=0,limit=30,_unpagin
+         "freshness":{"status":"stale" if any(r["stale"] for r in result) else "unknown" if any(r["freshness"]["status"]=="unknown" for r in result) else "fresh","max_age_seconds":86400},
+         "policy_version":POLICY_VERSION,"problems":problems,
+         "known_rates":sum(r["status"]=="ready" for r in result),"unknown_rates":sum(r["status"]!="ready" for r in result),
+-        "policy":{"maturity_days":MATURITY_DAYS,"history_days":HISTORY_DAYS,"confidence":"0.95","max_half_width":str(MAX_RATE_HALF_WIDTH),"full_coverage_required":True},
++        "requested_from":index["requested_start"].isoformat(),"requested_to":index["requested_end"].isoformat(),
++        "mature_from":index["start"].isoformat() if index["end"]>=index["start"] else None,
++        "mature_to":index["end"].isoformat() if index["end"]>=index["start"] else None,
++        "policy":{"maturity_days":MATURITY_DAYS,"history_days":index["history_days"],"default_history_days":HISTORY_DAYS,"confidence":"0.95","max_half_width":str(MAX_RATE_HALF_WIDTH),"full_coverage_required":False},
+         "external_calls":0,"model_calls":0}
+ 
+ 
+@@ -762,7 +885,7 @@ def wb_return_movements(snapshot,*,start,end,product=None,offset=0,limit=30,unpa
+         "message":"Возвраты продавцу и перемещения показаны по дате заказа на возврат. Ранее наблюдённые строки сохраняются, даже если исчезли из последних выборок API. Связь по штучному штрихкоду указывает возможные строки реализации; она не доказывает покупательский возврат. Количества не прибавляются к продажам или браку возвратов."}
+ 
+ 
+-def sales_snapshot(snapshot,*,from_,to,as_of,source="all_marketplaces",product=None,group_by="product",offset=0,limit=30,_unpaginated=False):
++def sales_snapshot(snapshot,*,from_,to,as_of,source="all_marketplaces",product=None,group_by="product",offset=0,limit=30,_unpaginated=False,history_days=HISTORY_DAYS):
+     _limit(offset,limit);now=_instant(as_of);start,end,as_of=map(_day,(from_,to,as_of))
+     if end<start or end>as_of:raise ValueError("Некорректный период отчёта.")
+     if group_by not in ("product","marketplace","day","month","sku","store"):raise ValueError("Неизвестная группировка.")
+@@ -774,7 +897,7 @@ def sales_snapshot(snapshot,*,from_,to,as_of,source="all_marketplaces",product=N
+     for c in snapshot.get("coverage",[]):
+         try:scopes.add(_scope(c))
+         except QuantityError:pass
+-    selected=[];coverage=[];bases={};rates={};unmapped=[];rate_index=_rate_index(snapshot,normalized,as_of,now=now)
++    selected=[];coverage=[];bases={};rates={};unmapped=[];rate_index=_rate_index(snapshot,normalized,as_of,now=now,history_days=history_days)
+     for scope in sorted(scopes):
+         candidates=[r for r in normalized if _scope(r)==scope and r["_start"]<=end and r["_end"]>=start]
+         unresolved=[r["_start"] for r in candidates if r.get("terminal") is False]
+@@ -828,6 +951,7 @@ def sales_snapshot(snapshot,*,from_,to,as_of,source="all_marketplaces",product=N
+     stale=any(c["freshness"]["stale"] for c in coverage)
+     observed=max((c["freshness"]["observed_at"] for c in coverage if c["freshness"]["observed_at"]),default=None)
+     if stale:warnings.append("Данные изменяемых периодов наблюдались более суток назад. Показан последний сохранённый снимок; дождитесь обновления перед новым планом.")
++    warnings.extend(dict.fromkeys(w for rate in rates.values() for w in rate.get("warnings",[])))
+     if any(r["calendar_returns"] is not None and r["physical_returns"] is None for r in selected):
+         warnings.append("Возврат в календарной реализации не подтверждает физическую приёмку товара. Чистая реализация показана; без физической разбивки такой возврат не уменьшает материальную потребность и не служит базой брака.")
+     elif any(r["physical_returns"] is None for r in selected):
+@@ -851,18 +975,18 @@ def _snapshot(db,w,source):
+     return quantity_snapshot(db,w,source=source)
+ 
+ 
+-def sales(db,w,*,from_=None,to=None,source="all_marketplaces",product=None,group_by="product",offset=0,limit=30,as_of=None,**aliases):
++def sales(db,w,*,from_=None,to=None,source="all_marketplaces",product=None,group_by="product",offset=0,limit=30,as_of=None,history_days=HISTORY_DAYS,**aliases):
+     from . import podmasterye_book as book
+     if from_ is None:from_=aliases.pop("from",None)
+     if aliases:raise ValueError("Неизвестные параметры количественного отчёта.")
+     as_of=as_of or _report_clock(book.today());to=to or _day(as_of).isoformat()
+     from_=from_ or (_day(to)-timedelta(days=29)).isoformat()
+-    return sales_snapshot(_snapshot(db,w,source),from_=from_,to=to,source=source,as_of=as_of,product=product,group_by=group_by,offset=offset,limit=limit)
++    return sales_snapshot(_snapshot(db,w,source),from_=from_,to=to,source=source,as_of=as_of,product=product,group_by=group_by,offset=offset,limit=limit,history_days=history_days)
+ 
+ 
+-def loss_rates(db,w,source="all_marketplaces",product=None,offset=0,limit=30,as_of=None):
++def loss_rates(db,w,source="all_marketplaces",product=None,offset=0,limit=30,as_of=None,history_days=HISTORY_DAYS,from_=None,to=None):
+     from . import podmasterye_book as book
+-    return loss_rates_snapshot(_snapshot(db,w,source),as_of=as_of or _report_clock(book.today()),product=product,offset=offset,limit=limit)
++    return loss_rates_snapshot(_snapshot(db,w,source),as_of=as_of or _report_clock(book.today()),product=product,offset=offset,limit=limit,history_days=history_days,from_=from_,to=to)
+ 
+ 
+ def read(store,token,workshop_id=None,action="sales",**args):
+@@ -875,8 +999,8 @@ def read(store,token,workshop_id=None,action="sales",**args):
+         raise ValueError("Неизвестная операция количественной аналитики.")
+ 
+ 
+-def planning_sales(db,w,*,from_,to,source):
++def planning_sales(db,w,*,from_,to,source,history_days=HISTORY_DAYS):
+     """Unpaginated internal projection; public totals are never page totals."""
+     snapshot=_snapshot(db,w,source)
+     from . import podmasterye_book as book
+-    return sales_snapshot(snapshot,from_=from_,to=to,source=source,as_of=_report_clock(book.today()),group_by="product",limit=100,_unpaginated=True)
++    return sales_snapshot(snapshot,from_=from_,to=to,source=source,as_of=_report_clock(book.today()),group_by="product",limit=100,_unpaginated=True,history_days=history_days)
+diff --git a/products/harness-platform/platform_core/podmasterye_market_operations.py b/products/harness-platform/platform_core/podmasterye_market_operations.py
+index f22873e458d6ec29d2e2add60ad5e44bb95ed1be..bc67e7aa1a96784e679163d7693c4fce74e8e677 100644
+--- a/products/harness-platform/platform_core/podmasterye_market_operations.py
++++ b/products/harness-platform/platform_core/podmasterye_market_operations.py
+@@ -27,10 +27,12 @@ from starlette.routing import Route
+ from . import podmasterye_domain as domain, podmasterye_workshops as workshops
+ from .identity import AuthenticationError, _principal
+ 
++from .market_history_policy import DEFAULT_HISTORY_DAYS
+ VERSION = "marketplace-user-v1"
+ SOURCE = {"type": "string", "pattern": r"^[A-Za-z0-9_:-]{1,160}$", "default": "all_marketplaces"}
+ IDENTIFIER = {"type": "string", "minLength": 1, "maxLength": 160, "pattern": r"^[A-Za-z0-9_:-]+$"}
+ DATE = {"type": "string", "pattern": r"^\d{4}-\d{2}-\d{2}$"}
++HISTORY_DEPTH = {"type":"integer","minimum":1,"default":DEFAULT_HISTORY_DAYS}
+ PAGE = {"offset": {"type": "integer", "minimum": 0, "maximum": 1000000, "default": 0},
+         "limit": {"type": "integer", "minimum": 1, "maximum": 100, "default": 30}}
+ FORECAST_SCHEMA = {"type":"object","properties":{"source":SOURCE,"history_from":{"type":"string","pattern":r"^\d{4}-\d{2}$"},"history_to":{"type":"string","pattern":r"^\d{4}-\d{2}$"},"target_from":{"type":"string","pattern":r"^\d{4}-\d{2}$"},"growth":{"type":"integer","minimum":-100,"maximum":1000},"reserve":{"type":"integer","minimum":0,"maximum":100},"lead":{"type":"integer","minimum":0,"maximum":365},"include_wip":{"type":"boolean"},"accept_no_data":{"type":"boolean"},"accept_empty_ledger":{"type":"boolean"},"metric":{"type":"string","enum":["net","delivered"]},"detail_month":{"type":"string"},**PAGE},"required":["source","history_from","history_to","target_from"],"additionalProperties":False}
+@@ -67,13 +69,13 @@ def _entry(name, description, inputs, effect="read", *, handler=None, ui=None):
+ REGISTRY = {
+     "market_sales": _entry("market_sales", "Количества заказов, доставок, отмен и физических возвратов из локальной БД. Факт и прогноз раздельно; покрытие и несвязанные артикулы видны.",
+         schema({"from": DATE, "to": DATE, "source": SOURCE, "product": IDENTIFIER,
+-                "group_by": {"type": "string", "enum": ["product", "marketplace", "day", "month"], "default": "product"}, **PAGE}, ("from", "to"))),
+-    "market_loss_rates": _entry("market_loss_rates", "Коэффициенты потерь по зрелой истории: числитель, знаменатель, период, покрытие и уровень товар/категория/магазин. Не вычисляет проценты моделью.",
+-        schema({"source": SOURCE, "product": IDENTIFIER, **PAGE})),
++                "group_by": {"type": "string", "enum": ["product", "marketplace", "day", "month"], "default": "product"}, "history_days":HISTORY_DEPTH, **PAGE}, ("from", "to"))),
++    "market_loss_rates": _entry("market_loss_rates", "Коэффициенты потерь по доступной зрелой истории: по умолчанию 365 дней, по запросу любой положительный history_days (два года — 730). Неполный период и малая выборка не запрещают расчёт; показываются фактические даты, покрытие и предупреждения. Не вычисляет проценты моделью.",
++        schema({"source": SOURCE, "product": IDENTIFIER, "from":DATE,"to":DATE,"history_days":HISTORY_DEPTH, **PAGE})),
+     "market_sync_status": _entry("market_sync_status", "Состояние подключённых магазинов, задач, покрытие истории, пропуски и время следующей попытки. Читает локальную БД без запросов к площадке.",
+         schema({"source": SOURCE, "job_id": IDENTIFIER})),
+-    "market_sync_request": _entry("market_sync_request", "Поставить обновление или заполнение истории в общую очередь. Повтор использует существующую задачу и не обходит лимит площадки.",
+-        schema({"source": SOURCE, "from": DATE, "to": DATE, "refresh":{"type":"boolean","default":False}}), "edit"),
++    "market_sync_request": _entry("market_sync_request", "Поставить сбор истории в общую очередь. По умолчанию 365 завершённых дней; при запросе более долгого периода передай from/to или history_days (два года — 730). Повтор использует существующую задачу, ограничения конкретного API сохраняются.",
++        schema({"source": SOURCE, "from": DATE, "to": DATE, "history_days":HISTORY_DEPTH,"refresh":{"type":"boolean","default":False}}), "edit"),
+     "market_sync_control": _entry("market_sync_control", "Остановить, продолжить или повторить одну существующую задачу сбора по её ID. Сохраняет курсор и срок допустимого повтора.",
+         schema({"job_id": IDENTIFIER, "action": {"type": "string", "enum": ["cancel", "resume", "retry"]}}, ("job_id", "action")), "edit"),
+     "market_catalog": _entry("market_catalog", "Каталог площадок и явные связи артикулов с изделиями мастерской. Можно показать только несвязанные артикулы; пагинация не меняет общий итог.",
+@@ -87,7 +89,7 @@ REGISTRY = {
+ }
+ 
+ EXPORTABLE = ("market_sales", "market_loss_rates", "market_catalog", "material_forecast", "accounting_report")
+-EXPORT_ARGS = {**FORECAST_SCHEMA["properties"], "from": DATE, "to": DATE, "start": DATE, "end": DATE,
++EXPORT_ARGS = {**FORECAST_SCHEMA["properties"],"history_days":HISTORY_DEPTH, "from": DATE, "to": DATE, "start": DATE, "end": DATE,
+     "product": IDENTIFIER, "group_by": {"type":"string","enum":["product","marketplace","day","month"]},
+     "unmapped_only": {"type":"boolean"}, "search":{"type":"string","maxLength":160}, "view":{"type":"string","enum":["summary","stock","sales","planning","finance","journal","tasks","workers","unit","catalog","assets"]},
+     "horizon":{"type":"integer","minimum":1,"maximum":365},"safety":{"type":"integer","minimum":0,"maximum":365},"target_profit":{"type":"string","maxLength":40}}
+@@ -254,6 +256,7 @@ def _execute(db, w, operation, args, *, request_id=None, channel="ui"):
+         return analytics.sales(db, w, **a)
+     if operation == "market_loss_rates":
+         from . import podmasterye_market_analytics as analytics
++        if "from" in a:a["from_"]=a.pop("from")
+         return analytics.loss_rates(db, w, **a)
+     if operation == "market_sync_status":
+         return quantity.market_sync_status(db, w, **a)
+@@ -296,6 +299,7 @@ def export_report(db,w,operation,args):
+             a["from_"]=a.pop("from")
+             fn=partial(analytics.sales_snapshot,snapshot,as_of=analytics._report_clock(book.today()),source=selected_source,**a)
+         else:
++            if "from" in a:a["from_"]=a.pop("from")
+             fn=partial(analytics.loss_rates_snapshot,snapshot,as_of=analytics._report_clock(book.today()),**a)
+         return fn(offset=0,limit=100,_unpaginated=True)
+     if operation=="market_catalog":
+diff --git a/products/harness-platform/platform_core/podmasterye_matrix.py b/products/harness-platform/platform_core/podmasterye_matrix.py
+index c8382a47088df3ed8c78dc2630c2ce6200b98764..3bdd9c3bcf5b50169f04242a3b49f0b4be4c483b 100644
+--- a/products/harness-platform/platform_core/podmasterye_matrix.py
++++ b/products/harness-platform/platform_core/podmasterye_matrix.py
+@@ -3,6 +3,7 @@ import json
+ import re
+ from pathlib import Path
+ from datetime import timedelta
++from calendar import monthrange
+ from decimal import Decimal
+ from . import podmasterye_book as book
+ from .podmasterye_domain import Conflict
+@@ -86,6 +87,33 @@ MARKET_SOURCES={"маркетплейсов":"all_marketplaces","всех пло
+     "ozon":"ozon","озон":"ozon","wildberries":"wb","wb":"wb","вб":"wb","вайлдберриз":"wb",
+     "яндекс маркета":"yandex_market","яндекс маркет":"yandex_market","яндекс":"yandex_market"}
+ 
++# A year is 365 days per the owner's documented policy. Calendar months
++# remain calendar months; exact dates always override a relative depth.
++_HISTORY_SUFFIX=r"(?: с (?P<start>\d{4}-\d{2}-\d{2}) по (?P<end>\d{4}-\d{2}-\d{2})| за (?P<depth>(?:последние )?\d+ (?:день|дня|дней|месяц|месяца|месяцев|год|года|лет)|год|месяц|прошлый месяц|этот месяц|текущий месяц))?"
++
++def _market_history_args(match):
++    if match["start"]:
++        return {"from":match["start"],"to":match["end"]}
++    depth=match["depth"]
++    if not depth:return {}
++    from .market_quantity import today as market_today
++    current=market_today()
++    if depth in ("прошлый месяц","этот месяц","текущий месяц"):
++        end=current.replace(day=1)-timedelta(days=1) if depth=="прошлый месяц" else current
++        return {"from":str(end.replace(day=1)),"to":str(end)}
++    if depth=="год":return {"history_days":365}
++    if depth=="месяц":depth="1 месяц"
++    amount,unit=depth.removeprefix("последние ").split()
++    amount=int(amount)
++    if amount<1:raise ValueError("Укажите положительную глубину истории.")
++    if unit in ("год","года","лет"):return {"history_days":365*amount}
++    if unit in ("день","дня","дней"):return {"history_days":amount}
++    absolute=(current.year-1)*12+current.month-1-amount
++    if absolute<0:raise ValueError("Период выходит за пределы календаря.")
++    year,month=divmod(absolute,12);year+=1;month+=1
++    start=current.replace(year=year,month=month,day=min(current.day,monthrange(year,month)[1]))
++    return {"from":str(start),"to":str(current-timedelta(days=1))}
++
+ def market_route(db,w,text,request_id=None):
+     """Closed grammar. Read-only local data or the same durable queue dispatch."""
+     from . import podmasterye_market_operations as market
+@@ -105,13 +133,14 @@ def market_route(db,w,text,request_id=None):
+     elif m:=re.fullmatch(r"(?:проверь подключение|смени ключ|отключи подключение) ([a-z0-9_-]{1,160})",t):
+         action="verify" if t.startswith("проверь") else "rotate" if t.startswith("смени") else "disconnect"
+         operation="market_connection";args={"action":action,"connection_id":m[1]};ident="MP-U08"
+-    elif m:=re.fullmatch(r"(?:обнови|обновить|собери|собрать|загрузи|загрузить) историю ("+names+r")(?: с (\d{4}-\d{2}-\d{2}) по (\d{4}-\d{2}-\d{2}))?",t):
+-        operation="market_sync_request";args={"source":MARKET_SOURCES[m[1]],"refresh":t.startswith(("обнови ","обновить "))};ident="MP-U04"
+-        if m[2]:args.update({"from":m[2],"to":m[3]})
++    elif m:=re.fullmatch(r"(?:обнови|обновить|собери|собрать|загрузи|загрузить) историю(?: ("+names+r"))?"+_HISTORY_SUFFIX,t):
++        operation="market_sync_request";args={"source":MARKET_SOURCES[m[1]] if m[1] else "all_marketplaces","refresh":t.startswith(("обнови ","обновить ")),**_market_history_args(m)};ident="MP-U04"
+     elif m:=re.fullmatch(r"(останови|продолжи|повтори) сбор ([a-z0-9_-]{1,160})",t):
+         operation="market_sync_control";args={"action":{"останови":"cancel","продолжи":"resume","повтори":"retry"}[m[1]],"job_id":m[2]};ident="MP-U05"
+-    elif m:=re.fullmatch(r"(?:покажи )?(коэффициенты потерь|несвязанные артикулы|каталог) ("+names+r")",t):
+-        operation="market_loss_rates" if m[1]=="коэффициенты потерь" else "market_catalog";args={"source":MARKET_SOURCES[m[2]]};ident="MP-U02" if operation=="market_loss_rates" else "MP-U06"
++    elif m:=re.fullmatch(r"(?:покажи )?коэффициенты потерь(?: ("+names+r"))?"+_HISTORY_SUFFIX,t):
++        operation="market_loss_rates";args={"source":MARKET_SOURCES[m[1]] if m[1] else "all_marketplaces",**_market_history_args(m)};ident="MP-U02"
++    elif m:=re.fullmatch(r"(?:покажи )?(несвязанные артикулы|каталог) ("+names+r")",t):
++        operation="market_catalog";args={"source":MARKET_SOURCES[m[2]]};ident="MP-U06"
+         if m[1]=="несвязанные артикулы":args["unmapped_only"]=True
+     elif m:=re.fullmatch(r"(?:покажи )?продажи ("+names+r")(?: с (\d{4}-\d{2}-\d{2}) по (\d{4}-\d{2}-\d{2})|( за (?:прошлый месяц|этот месяц|текущий месяц|последние 30 дней|сегодня|вчера)))?",t):
+         start,end=(m[2],m[3]) if m[2] else dates((m[4] or "за этот месяц").strip())
+diff --git a/products/harness-platform/tests/test_market_dual_browser.py b/products/harness-platform/tests/test_market_dual_browser.py
+index 5cdf9a5e59b7bd200361b2178021ce06dd4f28d2..a6fc27b699c65e66e3d1986a3948fbcad36275e7 100644
+--- a/products/harness-platform/tests/test_market_dual_browser.py
++++ b/products/harness-platform/tests/test_market_dual_browser.py
+@@ -156,6 +156,43 @@ class MarketDualBrowser(unittest.TestCase):
+             self.assertEqual(self.app.state.identity._db.execute("SELECT state,requests FROM market_data_tasks WHERE id=?",(jid,)).fetchone(),("uncertain",0))
+         self.assertEqual(p.locator("nav button.active").get_attribute("data-page"),"summary")
+ 
++    def test_flexible_history_dates_in_browser_and_chat_share_group(self):
++        self.sign_in();p=self.page;w=p.evaluate("window.PMWorkshopId")
++        connection=self.call("/api/integrations/marketplaces/connection",{"action":"create","requestId":"history-browser","provider":"ozon","name":"История Ozon","fields":{"client_id":"12345","api_key":"history-browser-fixture"}})
++        with self.app.state.identity._write() as db:
++            quantity.bind_verified(db,w,connection["id"],connection["version"],"ozon","history-browser",{"seller_id":"history-browser"})
++        self.nav("integrations");host=p.locator("#market-list")
++        host.get_by_text("Собрать выбранный период",exact=True).click()
++        form=host.locator("form")
++        form.get_by_role("combobox",name="Источник",exact=True).select_option("ozon")
++        form.get_by_label("С даты",exact=True).fill("2024-12-01")
++        form.get_by_label("По дату",exact=True).fill("2026-11-30")
++        with p.expect_response(lambda r:r.request.method=="POST" and "/marketplaces/operations" in r.url and r.request.post_data_json.get("operation")=="market_sync_request") as response:
++            form.get_by_role("button",name="Запустить сбор",exact=True).click()
++        self.assertEqual(response.value.status,200)
++        data=response.value.json()
++        self.assertEqual((data["from"],data["to"],data["requested_history_days"]),("2024-12-01","2026-11-30",730))
++        expect(host).to_contain_text("Запрошено: 2024-12-01 — 2026-11-30 (730 дней)")
++        expect(host).to_contain_text("Календарные окна подтверждены не полностью")
++        self.nav("summary")
++        if not p.locator("#assistant-form textarea").is_visible():
++            p.locator("#expand-work").click()
++        expect(p.locator("#assistant-form textarea")).to_be_visible()
++        card=self.ask("собери историю ozon с 2024-12-01 по 2026-11-30")
++        expect(card).to_contain_text("Сбор истории "+data["job_id"])
++        self.nav("integrations")
++        host.get_by_role("button",name="Коэффициенты потерь",exact=True).click()
++        form=host.locator("form")
++        form.get_by_role("combobox",name="Источник",exact=True).select_option("ozon")
++        form.get_by_label("С даты",exact=True).fill("2026-09-10")
++        form.get_by_label("По дату",exact=True).fill("2026-09-22")
++        with p.expect_response(lambda r:r.request.method=="POST" and "/marketplaces/operations" in r.url and r.request.post_data_json.get("operation")=="market_loss_rates" and r.request.post_data_json.get("arguments",{}).get("from")=="2026-09-10") as rate:
++            form.get_by_role("button",name="Показать",exact=True).click()
++        self.assertEqual(rate.value.status,200)
++        data=rate.value.json()
++        self.assertEqual((data["requested_from"],data["requested_to"]),("2026-09-10","2026-09-22"))
++        expect(form.locator("..").get_by_role("status")).to_contain_text("Локальные данные")
++
+     def test_wb_realization_and_unknown_physical_returns_are_distinct(self):
+         from tests.fixtures import market_quantity_cases as cases
+         self.sign_in();p=self.page;w=p.evaluate("window.PMWorkshopId")
+diff --git a/products/harness-platform/tests/test_market_flexible_history.py b/products/harness-platform/tests/test_market_flexible_history.py
+new file mode 100644
+index 0000000000000000000000000000000000000000..38a3d0be7d3c68d72283ae1f24a2410ad6a9710c
+--- /dev/null
++++ b/products/harness-platform/tests/test_market_flexible_history.py
+@@ -0,0 +1,82 @@
++"""Owner-approved policy: one year default, no one-year cap, no false facts."""
++import unittest
++from datetime import date,timedelta
++from decimal import Decimal
++from platform_core import market_history_policy as h
++from platform_core import podmasterye_market_analytics as a
++from platform_core import podmasterye_market_operations as ops
++from tests.test_podmasterye_market_analytics import order,proof,snapshot,ASOF
++from tests.test_market_quantity_intervals import window,combine
++
++class FlexibleHistory(unittest.TestCase):
++    def test_default_and_two_years(self):
++        end=date(2026,11,30)
++        self.assertEqual((end-h.history_period(end)[0]).days+1,365)
++        self.assertEqual((end-h.history_period(end,730)[0]).days+1,730)
++        self.assertEqual(ops._arguments("market_sync_request",{})["history_days"],365)
++        self.assertEqual(ops._arguments("market_sync_request",{"history_days":730})["history_days"],730)
++        self.assertEqual(ops._arguments("market_loss_rates",{"history_days":730})["history_days"],730)
++        for v in (0,-1,True):
++            with self.assertRaises(ValueError):h.history_period(end,v)
++    def test_wb_available_whole_window_shorter_than_default(self):
++        end=a._training_period(ASOF)[1];start=end-timedelta(days=29)
++        s=window(str(start),str(end),((101,100,12),))
++        r=a.loss_rates_snapshot(s,as_of=ASOF)["rows"][0]
++        self.assertEqual((r["value"],r["numerator"],r["denominator"]),("0.12",12,100))
++        self.assertEqual((r["from"],r["to"],r["covered_days"]),(str(start),str(end),30))
++        self.assertFalse(r["coverage"]["complete"])
++        self.assertIsNone(r["physical_return_rate"])
++    def test_two_years_includes_archived_observation(self):
++        start,end=a._training_period(ASOF,730)
++        edge=a._training_period(ASOF)[0]
++        cov=proof(start=start,end=ASOF)
++        rows=[order("recent",units=100,losses=10,days=60),order("old",units=300,losses=60,days=450)]
++        s=snapshot(rows,cov)
++        one=a.loss_rates_snapshot(s,as_of=ASOF)["rows"][0]
++        two=a.loss_rates_snapshot(s,as_of=ASOF,history_days=730)["rows"][0]
++        self.assertEqual((one["numerator"],one["denominator"]),(10,100))
++        self.assertEqual((two["numerator"],two["denominator"]),(70,400))
++        self.assertEqual(two["requested_history_days"],730)
++        self.assertEqual(two["value"],"0.175")
++    def test_missing_outcome_is_not_a_factual_zero(self):
++        old=order("old",units=10,losses=0,days=60,lost_qty=None,physical_return_qty=None,physical_returns_known=False)
++        s=snapshot([old],proof()[:1])
++        self.assertIsNone(a.loss_rates_snapshot(s,as_of=ASOF)["rows"][0]["value"])
++        result=a.sales_snapshot(s,from_=old["ordered_at"],to=old["ordered_at"],as_of=ASOF)
++        self.assertIsNone(result["totals"]["net"])
++
++    def test_explicit_dates_are_intersected_not_shifted(self):
++        start=ASOF-timedelta(days=60);end=ASOF-timedelta(days=1)
++        rows=[order("old",units=900,losses=900,days=100),order("first",units=100,losses=12,days=60),
++              order("mature-edge",units=100,losses=8,days=30),order("recent",units=900,losses=900,days=29)]
++        r=a.loss_rates_snapshot(snapshot(rows),as_of=ASOF,from_=str(start),to=str(end))["rows"][0]
++        self.assertEqual((r["numerator"],r["denominator"],r["value"]),(20,200,"0.1"))
++        self.assertEqual((r["requested_from"],r["requested_to"]),(str(start),str(end)))
++        self.assertEqual((r["mature_from"],r["mature_to"]),(str(start),str(ASOF-timedelta(days=30))))
++        self.assertEqual((r["requested_history_days"],r["mature_days"],r["excluded_immature_days"]),(60,31,29))
++        recent=a.loss_rates_snapshot(snapshot(rows),as_of=ASOF,from_=str(ASOF-timedelta(days=29)),to=str(end))["rows"][0]
++        self.assertIsNone(recent["value"])
++        self.assertEqual(recent["denominator"],0)
++        self.assertIsNone(recent["mature_from"])
++        self.assertEqual(recent["excluded_immature_days"],29)
++
++    def test_exact_old_month_never_uses_a_newer_or_older_sale(self):
++        rows=[order("old",units=300,losses=150,days=100),order("match",units=100,losses=10,days=60),order("new",units=200,losses=180,days=40)]
++        r=a.loss_rates_snapshot(snapshot(rows),as_of=ASOF,from_="2026-09-01",to="2026-09-30",history_days=730)["rows"][0]
++        self.assertEqual((r["numerator"],r["denominator"],r["value"]),(10,100,"0.1"))
++        self.assertEqual((r["requested_from"],r["requested_to"],r["requested_history_days"]),("2026-09-01","2026-09-30",30))
++
++
++    def test_short_ozon_history_with_its_own_complete_returns(self):
++        start=ASOF-timedelta(days=60)
++        cov=proof(start=start,end=ASOF)
++        rows=[order("outside",units=1000,losses=900,days=100),order("available",units=100,losses=12,days=60)]
++        r=a.loss_rates_snapshot(snapshot(rows,cov),as_of=ASOF)["rows"][0]
++        self.assertEqual((r["value"],r["numerator"],r["denominator"]),("0.12",12,100))
++        self.assertFalse(r["coverage"]["complete"])
++        self.assertEqual(r["covered_days"],31)
++        self.assertEqual(r["sample_from"],str(start))
++        # A gap inside the usable return horizon must still prevent a fact.
++        cov[1]["from"]=str(start+timedelta(days=1))
++        r=a.loss_rates_snapshot(snapshot(rows,cov),as_of=ASOF)["rows"][0]
++        self.assertIsNone(r["value"])
+diff --git a/products/harness-platform/tests/test_market_flexible_history_dual.py b/products/harness-platform/tests/test_market_flexible_history_dual.py
+new file mode 100644
+index 0000000000000000000000000000000000000000..7d36f62e786b5f6a94518dcda888634c20dd177b
+--- /dev/null
++++ b/products/harness-platform/tests/test_market_flexible_history_dual.py
+@@ -0,0 +1,63 @@
++"""Actual shared queue and local grammar, not just schema defaults."""
++from datetime import date,timedelta
++import unittest
++from tests.test_market_dual_contract import MarketDual
++from platform_core import market_quantity as q
++
++class FlexibleHistoryDual(unittest.TestCase):
++    setUp=MarketDual.setUp
++    headers=MarketDual.headers
++    call=MarketDual.call
++    turn=MarketDual.turn
++    connection=MarketDual.connection
++    verified=MarketDual.verified
++    assert_zero_model=MarketDual.assert_zero_model
++
++    def test_requested_two_years_and_default_one_year(self):
++        self.verified()
++        default=self.call("market_sync_request",{"source":"ozon"},"default-year")
++        self.assertEqual(default.status_code,200,default.text)
++        d=default.json()
++        self.assertEqual((date.fromisoformat(d["to"])-date.fromisoformat(d["from"])).days+1,365)
++        explicit=self.call("market_sync_request",{"source":"ozon","history_days":730},"two-years")
++        self.assertEqual(explicit.status_code,200,explicit.text)
++        v=explicit.json()
++        self.assertEqual((date.fromisoformat(v["to"])-date.fromisoformat(v["from"])).days+1,730)
++        chat=self.turn("собери историю ozon за 2 года","chat-two-years")
++        self.assertEqual(chat.status_code,200,chat.text)
++        self.assertEqual(chat.json()["route"],"local")
++        self.assertEqual(chat.json()["marketResult"]["result"]["job_id"],v["job_id"])
++        with self.app.state.identity._lock:
++            db=self.app.state.identity._db
++            old=db.execute("SELECT min(j.since) FROM market_data_tasks j JOIN market_data_group_tasks l ON l.task_id=j.id WHERE l.group_id=? AND j.source='OZ-03'",(v["job_id"],)).fetchone()[0]
++            self.assertEqual(old,v["from"])
++        self.assert_zero_model()
++
++    def test_month_and_explicit_dates_match_ui_chat_and_export(self):
++        import io,zipfile,json
++        self.verified()
++        from unittest.mock import patch
++        with patch.object(q,"today",return_value=date(2026,12,1)):
++            for i,(phrase,start,end) in enumerate((
++                ("за прошлый месяц","2026-11-01","2026-11-30"),
++                ("за месяц","2026-11-01","2026-11-30"),
++                ("с 2026-09-10 по 2026-09-22","2026-09-10","2026-09-22"),
++                ("за 7 дней","2026-11-24","2026-11-30"))):
++                ui=self.call("market_sync_request",{"source":"ozon","from":start,"to":end},"ui-period-"+str(i))
++                self.assertEqual(ui.status_code,200,ui.text)
++                chat=self.turn("собери историю ozon "+phrase,"chat-period-"+str(i))
++                self.assertEqual(chat.status_code,200,chat.text)
++                got=chat.json()["marketResult"]["result"]
++                self.assertEqual((got["from"],got["to"],got["job_id"]),(start,end,ui.json()["job_id"]))
++        args={"source":"ozon","from":"2026-09-10","to":"2026-09-22"}
++        rate=self.call("market_loss_rates",args,"rate-exact")
++        self.assertEqual(rate.status_code,200,rate.text)
++        expected=rate.json()
++        chat=self.turn("коэффициенты потерь ozon с 2026-09-10 по 2026-09-22","rate-exact-chat")
++        self.assertEqual(chat.status_code,200,chat.text)
++        self.assertEqual(chat.json()["marketResult"]["result"],expected)
++        from platform_core import podmasterye_market_operations as ops
++        with self.app.state.identity._lock:
++            report=ops.export_report(self.app.state.identity._db,self.workshops["owner"],"market_loss_rates",args)
++        self.assertEqual((report["requested_from"],report["requested_to"]),(args["from"],args["to"]))
++        self.assert_zero_model()
+diff --git a/products/harness-platform/tests/test_market_history_period_coverage.py b/products/harness-platform/tests/test_market_history_period_coverage.py
+new file mode 100644
+index 0000000000000000000000000000000000000000..44ee8f988a39f1526af428a520016220c32839cb
+--- /dev/null
++++ b/products/harness-platform/tests/test_market_history_period_coverage.py
+@@ -0,0 +1,72 @@
++"""Requested horizon vs confirmed receipt windows, through the real queue."""
++from datetime import date,timedelta
++import json
++import unittest
++from unittest.mock import patch
++from platform_core import market_quantity as q
++from tests import test_market_quantity_runtime as runtime
++
++class HistoryPeriodCoverage(unittest.IsolatedAsyncioTestCase):
++    asyncSetUp=runtime.Runtime.asyncSetUp
++    asyncTearDown=runtime.Runtime.asyncTearDown
++    create=runtime.Runtime.create
++    job=runtime.Runtime.job
++    step=runtime.Runtime.step
++    finish=runtime.Runtime.finish
++
++    async def test_older_saved_window_and_unavailable_gap_are_not_a_full_result(self):
++        today=q.today(self.clock())
++        start=today-timedelta(days=365);end=start+timedelta(days=29)
++        jid,cid,sid=self.create("WB-03",context={"from":str(start),"to":str(end)})
++        self.assertIn((await self.finish(jid))["state"],q.TERMINAL)
++        begin=len(self.lab.events)
++        later=today+timedelta(days=60)
++        with patch.object(q,"today",return_value=later),patch.dict(q.TEMPLATES,{"wb":("WB-03",)}),self.identity._write() as db:
++            result=q.market_sync_request(db,self.ws,sid,from_=str(start-timedelta(days=8)),to=str(end),request_id="old-coverage")
++            self.assertEqual(result["state"],"partial")
++            self.assertEqual(result["requested_history_days"],38)
++            self.assertFalse(result["period_complete"])
++            proof=result["period_coverage"][0]
++            self.assertEqual((proof["from"],proof["to"],proof["covered_days"]),(str(start),str(end),30))
++            self.assertEqual(len(proof["gaps"]),1)
++            self.assertEqual((proof["gaps"][0]["from"],proof["gaps"][0]["to"]),(str(start-timedelta(days=8)),str(start-timedelta(days=1))))
++            self.assertEqual(result["job_ids"],[jid])
++            self.assertEqual(q.market_sync_request(db,self.ws,sid,from_=str(start-timedelta(days=8)),to=str(end),request_id="old-coverage"),result)
++            # A longer explicit horizon is not shortened to provider retention.
++            two=q.market_sync_request(db,self.ws,sid,history_days=730,request_id="two-year-wb")
++            self.assertEqual(two["requested_history_days"],730)
++            self.assertEqual(two["from"],str(later-timedelta(days=730)))
++            self.assertEqual(two["period_coverage"][0]["covered_days"],30)
++            self.assertFalse(two["period_complete"])
++        self.assertEqual(len(self.lab.events),begin)
++
++    async def test_narrow_request_fetches_own_whole_window_and_survives_retry(self):
++        today=q.today(self.clock())
++        start=today-timedelta(days=90);end=start+timedelta(days=29)
++        jid,cid,sid=self.create("WB-03",context={"from":str(start),"to":str(end)})
++        self.assertIn((await self.finish(jid))["state"],q.TERMINAL)
++        lo=end-timedelta(days=4);hi=end
++        with patch.object(q,"today",return_value=today),patch.dict(q.TEMPLATES,{"wb":("WB-03",)}),self.identity._write() as db:
++            result=q.market_sync_request(db,self.ws,sid,from_=str(lo),to=str(hi),request_id="exact-5")
++            self.assertEqual(result["period_coverage"][0]["covered_days"],0)
++            self.assertEqual(len(result["job_ids"]),1)
++            child=result["job_ids"][0]
++            self.assertNotEqual(child,jid)
++            self.assertEqual((self.job(child)["since"],self.job(child)["until"]),(str(lo),str(hi)))
++        once=[False]
++        def fault(event):
++            if not once[0]:
++                once[0]=True
++                return {"status_code":429,"headers":{"Retry-After":"17"},"payload":{}}
++        self.lab.fault=fault
++        done=await self.finish(child,restart=True)
++        self.assertIn(done["state"],q.TERMINAL)
++        self.assertEqual(done["rate_limits"],1)
++        with patch.object(q,"today",return_value=today),patch.dict(q.TEMPLATES,{"wb":("WB-03",)}),self.identity._write() as db:
++            status=q.group_public(db,result["job_id"],self.ws)
++            self.assertTrue(status["period_complete"],status)
++            self.assertEqual(status["state"],"ready")
++            self.assertEqual(status["period_coverage"][0]["covered_days"],5)
++            repeat=q.market_sync_request(db,self.ws,sid,from_=str(lo),to=str(hi),request_id="exact-5-repeat")
++            self.assertEqual(repeat["job_ids"],[child])
++        self.assertEqual(self.lab.errors,[])
+diff --git a/products/harness-platform/tests/test_market_quantity_collection_scopes.py b/products/harness-platform/tests/test_market_quantity_collection_scopes.py
+index 513d304ae8e71e7cb233b9593f63661b8f959b16..e4f251a12d13083eca08fa023e90bb899d0b4a15 100644
+--- a/products/harness-platform/tests/test_market_quantity_collection_scopes.py
++++ b/products/harness-platform/tests/test_market_quantity_collection_scopes.py
+@@ -107,7 +107,25 @@ class AvailableCollections(unittest.IsolatedAsyncioTestCase):
+             initial=[j for j in added if json.loads(j["context"]).get("reason")=="initial"]
+             self.assertEqual([(j["since"],j["until"]) for j in initial],
+                              [(str(previous_end+q.timedelta(days=1)),str(previous_end+q.timedelta(days=2)))])
+-            self.assertEqual(len(added),3)  # The two explicit indivisible-interval edges are preserved separately.
++            # One new historical tail and two exact boundary singletons are
++            # insufficient if the year starts inside an indivisible WB bucket.
++            # Prove every additional job is one of the necessary windows.
++            today=q.today(self.clock())
++            reasons={json.loads(j["context"]).get("reason") for j in added}
++            self.assertEqual(reasons,{"initial","retention-boundary","maturity-boundary","rolling_mature"})
++            for days,reason in ((365,"retention-boundary"),(analytics.MATURITY_DAYS,"maturity-boundary")):
++                day=str(today-q.timedelta(days=days))
++                self.assertEqual([(j["since"],j["until"]) for j in added if json.loads(j["context"]).get("reason")==reason],[(day,day)])
++            start,end=q.history_period(today-q.timedelta(days=1))
++            end=min(end,today-q.timedelta(days=analytics.MATURITY_DAYS))
++            rows=list(self.identity._db.execute("SELECT id,since,until,state FROM market_data_tasks WHERE store=? AND source='WB-03'",(sid,)))
++            selected=q._whole_query_windows(rows,str(start),str(end))
++            self.assertEqual(q._subtract(str(start),str(end),[(r[1],r[2]) for r in selected]),[])
++            rolling=[j for j in added if json.loads(j["context"]).get("reason")=="rolling_mature"]
++            self.assertEqual(len(rolling),1)
++            without_rolling=q._whole_query_windows([r for r in rows if r[0]!=rolling[0]["id"]],str(start),str(end))
++            self.assertEqual(q._subtract(str(start),str(end),[(r[1],r[2]) for r in without_rolling]),[(rolling[0]["since"],rolling[0]["until"])])
++            self.assertEqual(len(added),4)
+ 
+     async def test_shifted_wb04_seed_and_continuation_do_not_replay_completed_history(self):
+         _,cid,sid=self.create("WB-04")
+diff --git a/products/harness-platform/tests/test_market_quantity_history_completion.py b/products/harness-platform/tests/test_market_quantity_history_completion.py
+index 047d130c562f0d399a4698637ff4a93ea4f71212..e72ef472d6dc9ed268aed0148228aadc38059536 100644
+--- a/products/harness-platform/tests/test_market_quantity_history_completion.py
++++ b/products/harness-platform/tests/test_market_quantity_history_completion.py
+@@ -54,9 +54,11 @@ class HistoryCompletion(unittest.IsolatedAsyncioTestCase):
+         sid,gid=await self.initial()
+         self.assertNotEqual(q.group_public(self.identity._db,gid,self.ws)["state"],"ready")
+         completed=await self.settle(gid)
+-        self.assertGreater(completed,40,"Exercise every real source window, not fabricated ready flags")
++        self.assertGreater(completed,20,"Exercise all default-year source windows, not fabricated ready flags")
+         floor=self.identity._db.execute("SELECT min(j.since) FROM market_data_tasks j JOIN market_data_group_tasks g ON g.task_id=j.id WHERE g.group_id=? AND j.source='WB-04'",(gid,)).fetchone()[0]
+-        self.assertEqual(floor,"2024-01-29")
++        created=self.identity._db.execute("SELECT created FROM market_data_groups WHERE id=?",(gid,)).fetchone()[0]
++        expected,_=q.history_period(q.today(created)-__import__("datetime").timedelta(days=1))
++        self.assertEqual(floor,str(expected))
+         history=self.identity._db.execute("SELECT history_state FROM market_data_schedule WHERE store=?",(sid,)).fetchone()[0]
+         self.assertEqual(history,"complete")
+         self.assertEqual(q.group_public(self.identity._db,gid,self.ws)["state"],"ready")
+@@ -66,10 +68,12 @@ class HistoryCompletion(unittest.IsolatedAsyncioTestCase):
+         sid,gid=await self.initial()
+         self.lab.fault=lambda event:{"status_code":204,"headers":{},"body":b""} if event["template"]=="WB-04" else None
+         completed=await self.settle(gid)
+-        self.assertGreater(completed,40)
++        self.assertGreater(completed,20)
+         rows=self.identity._db.execute("SELECT since,state FROM market_data_tasks WHERE store=? AND source='WB-04'",(sid,)).fetchall()
+-        self.assertEqual(min(a for a,_ in rows),"2024-01-29")
+-        self.assertGreater(len(rows),30)
++        created=self.identity._db.execute("SELECT created FROM market_data_groups WHERE id=?",(gid,)).fetchone()[0]
++        expected,_=q.history_period(q.today(created)-__import__("datetime").timedelta(days=1))
++        self.assertEqual(min(a for a,_ in rows),str(expected))
++        self.assertGreater(len(rows),10)
+         self.assertEqual({s for _,s in rows},{"no_data_confirmed"})
+         self.assertEqual(self.identity._db.execute("SELECT history_state FROM market_data_schedule WHERE store=?",(sid,)).fetchone()[0],"complete")
+         self.assertEqual(q.group_public(self.identity._db,gid,self.ws)["state"],"ready")
+diff --git a/products/harness-platform/tests/test_market_quantity_intervals.py b/products/harness-platform/tests/test_market_quantity_intervals.py
+index 26afd866b16916523c0d7046e9a0b517fe1fffac..15d892fb8f0fd325f011bc1b8234b42643fcab1f 100644
+--- a/products/harness-platform/tests/test_market_quantity_intervals.py
++++ b/products/harness-platform/tests/test_market_quantity_intervals.py
+@@ -130,9 +130,13 @@ class IntervalSelection(unittest.TestCase):
+         self.assertFalse(target["overlapping_intervals"])
+         self.assertIsNone(target["physical_return_rate"])
+         left=window(str(split+timedelta(days=1)),str(end-timedelta(days=10)),((101,900,180),))
+-        unsupported=a.loss_rates_snapshot(combine(archived,left,overlapping),as_of=asof)["rows"][0]
+-        self.assertIsNone(unsupported["value"])
+-        self.assertTrue(unsupported["overlapping_intervals"])
++        partial=a.loss_rates_snapshot(combine(archived,left,overlapping),as_of=asof)["rows"][0]
++        self.assertEqual((partial["numerator"],partial["denominator"]),(5020,10100))
++        self.assertTrue(partial["overlapping_intervals"])
++        self.assertFalse(partial["coverage"]["complete"])
++        self.assertEqual(partial["mature_days"],336)
++        self.assertEqual(partial["covered_days"],327)
++        self.assertEqual(len(partial["coverage"]["interval_selection"]["windows"]),2)
+ 
+     def test_month_grouping_uses_complete_month_windows_not_a_cross_month_total(self):
+         observed="2027-03-01T13:00:00+03:00"
+diff --git a/products/harness-platform/tests/test_market_quantity_maturity_windows.py b/products/harness-platform/tests/test_market_quantity_maturity_windows.py
+index a8867f75c8400c229c0b4b57efffeafd4f2d2ba7..b4e2657f18b5c25a4941467fa5df89c9b7c453b4 100644
+--- a/products/harness-platform/tests/test_market_quantity_maturity_windows.py
++++ b/products/harness-platform/tests/test_market_quantity_maturity_windows.py
+@@ -44,14 +44,16 @@ class MatureWindowLifecycle(unittest.IsolatedAsyncioTestCase):
+             done = await self.finish(jid, restart=True)
+             self.assertIn(done["state"], q.TERMINAL, done)
+ 
+-    def evidence(self, sid, day):
++    def evidence(self, sid, day, **period):
+         snapshot = q.quantity_snapshot(self.identity._db, self.ws, sid)
+         now = datetime.fromtimestamp(self.clock(), timezone.utc)
+-        report = analytics.loss_rates_snapshot(snapshot, as_of=now)
++        report = analytics.loss_rates_snapshot(snapshot, as_of=now, **period)
+         row = next(r for r in report["rows"] if r["sku"] == "101")
+         return {"day": day, "at": now.isoformat(), "from": row["from"], "to": row["to"],
+                 "value": row["value"], "numerator": row["numerator"], "denominator": row["denominator"],
+                 "physical_return_rate": row["physical_return_rate"], "coverage": row["coverage"],
++                "requested_from":row["requested_from"],"requested_to":row["requested_to"],
++                "mature_days":row["mature_days"],"covered_days":row["covered_days"],
+                 "funnel_windows": [dict(zip(("from", "to", "state"), r)) for r in self.identity._db.execute(
+                     "SELECT since,until,state FROM market_data_tasks WHERE store=? AND source='WB-03' ORDER BY since,until", (sid,))],
+                 "actual_loopback_http": sum(e["template"] == "WB-03" for e in self.lab.events)}
+@@ -81,7 +83,7 @@ class MatureWindowLifecycle(unittest.IsolatedAsyncioTestCase):
+                 edge = str(today-timedelta(days=n))
+                 self.assertIn((edge, edge), windows, "Indivisible 30-day reports cannot preserve this daily rolling boundary")
+ 
+-    async def test_daily_queue_keeps_365_mature_days_at_day29_and_day30(self):
++    async def test_daily_queue_keeps_requested_year_with_distinct_mature_days(self):
+         sid = await self.start_store()
+         await self.drain_funnel(sid)
+         records = []
+@@ -96,7 +98,11 @@ class MatureWindowLifecycle(unittest.IsolatedAsyncioTestCase):
+         for item in records:
+             with self.subTest(day=item["day"]):
+                 self.assertEqual(item["value"], "0.25", json.dumps(item, ensure_ascii=False))
+-                self.assertEqual((item["numerator"], item["denominator"]), (365, 1460))
++                today=q.today(datetime.fromisoformat(item["at"]).timestamp())
++                self.assertEqual((item["requested_from"],item["requested_to"]),(str(today-timedelta(days=365)),str(today-timedelta(days=1))))
++                self.assertEqual(item["mature_days"],336)
++                self.assertEqual(item["covered_days"],336)
++                self.assertEqual((item["numerator"], item["denominator"]), (336, 1344))
+                 self.assertIsNone(item["physical_return_rate"], "Cohort cancelCount still does not prove physical returns")
+         self.assertEqual(self.lab.errors, [])
+ 
+@@ -114,9 +120,16 @@ class MatureWindowLifecycle(unittest.IsolatedAsyncioTestCase):
+             self.clock.advance(due + .01)
+             self.backend.maintenance_once()
+             await self.drain_funnel(sid)
+-        record = self.evidence(sid, 30)
++        # Request the older mature year explicitly. The missed retention
++        # day is now outside the default calendar year but remains inside
++        # this customer's exact historical interval.
++        today=q.today(self.clock())
++        record = self.evidence(sid, 30,from_=str(today-timedelta(days=394)),to=str(today-timedelta(days=30)))
+         self.save_evidence("missed-day", [record])
+-        self.assertIsNone(record["value"])
++        self.assertEqual(record["value"],"0.25")
++        self.assertGreater(record["denominator"],0)
++        self.assertLess(record["denominator"],1460)
++        self.assertEqual(record["denominator"],record["numerator"]*4)
+         self.assertFalse(record["coverage"]["complete"])
+         self.assertEqual(self.lab.errors, [])
+ 
+diff --git a/products/harness-platform/tests/test_podmasterye_market_analytics.py b/products/harness-platform/tests/test_podmasterye_market_analytics.py
+index 08f883e0ee61bfbfec4c6076334862077312776b..5e1c65832172595b331a20e70ee5ab79432769be 100644
+--- a/products/harness-platform/tests/test_podmasterye_market_analytics.py
++++ b/products/harness-platform/tests/test_podmasterye_market_analytics.py
+@@ -169,20 +169,28 @@ class QuantityAnalytics(unittest.TestCase):
+         self.assertEqual(rates["2"]["source_level"],"sku")
+         self.assertEqual(rates["3"]["source_level"],"store")
+         r=a.loss_rates_snapshot(snapshot([rows[0]]),as_of=ASOF)["rows"][0]
+-        self.assertIsNone(r["value"])
++        self.assertEqual((r["value"],r["numerator"],r["denominator"]),(0,0,1))
+         self.assertFalse(r["sample_sufficient"])
+-        self.assertEqual(r["numerator"],0)
++        self.assertTrue(r["warnings"])
++        self.assertIsNone(a.loss_rates_snapshot(snapshot([order(days=5)]),as_of=ASOF)["rows"][0]["value"])
+ 
+     def test_coverage_gap_and_stale_returns_cannot_be_hidden(self):
+         cov=proof();cov[0]["from"]=(START+timedelta(days=1)).isoformat()
+         r=a.loss_rates_snapshot(snapshot([order()],cov),as_of=ASOF)["rows"][0]
+-        self.assertIsNone(r["value"])
++        self.assertEqual((r["value"],r["numerator"],r["denominator"]),("0.1",100,1000))
++        self.assertFalse(r["coverage"]["complete"])
++        self.assertEqual(r["requested_history_days"],365)
++        self.assertEqual(r["mature_days"],336)
++        self.assertEqual(r["covered_days"],335)
++        self.assertEqual(r["requested_from"],str(ASOF-timedelta(days=365)))
++        self.assertEqual(r["requested_to"],str(ASOF-timedelta(days=1)))
+         self.assertIn("orders",r["coverage"]["missing_roles"])
++        self.assertTrue(r["warnings"])
+         cov=proof();cov[1]["observed_through"]=(ASOF-timedelta(days=1)).isoformat()
+         r=a.loss_rates_snapshot(snapshot([order()],cov),as_of=ASOF)["rows"][0]
+         self.assertIn("returns",r["coverage"]["missing_roles"])
+-        self.assertEqual(r["observed_ratio"],"0.1")
+         self.assertIsNone(r["value"])
++        self.assertIsNone(r["observed_ratio"])
+ 
+     def test_physical_union_reuses_octoport_semantics_and_duplicate_ids(self):
+         orders=[{"scheme":"FBO","posting":"p1","sku":"100","day":"2026-09-29","units":3,"state":"cancelled"},
+@@ -246,7 +254,9 @@ class QuantityAnalytics(unittest.TestCase):
+         cov=[*proof("wb",basis="funnel_interval",start=START,end=END-timedelta(days=5))[:1],
+              *proof("wb",basis="funnel_interval",start=START+timedelta(days=5),end=END)[:1]]
+         rate=a.loss_rates_snapshot(snapshot([left,overlap],cov),as_of=ASOF)["rows"][0]
+-        self.assertIsNone(rate["value"])
++        self.assertEqual((rate["value"],rate["numerator"],rate["denominator"]),("0.2",200,1000))
++        self.assertEqual(len(rate["coverage"]["interval_selection"]["windows"]),1)
++        self.assertFalse(rate["coverage"]["complete"])
+         self.assertTrue(rate["overlapping_intervals"])
+         r=a.sales_snapshot(snapshot([left,overlap],cov),from_=START.isoformat(),to=END.isoformat(),as_of=ASOF)
+         self.assertFalse(r["complete"])

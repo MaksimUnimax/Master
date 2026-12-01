@@ -1,0 +1,21 @@
+{
+  "candidate_sha": "5d9fff0b99d5003b784f82b2c327bb7e76b4bb4c",
+  "status": "PASS",
+  "created_at": "2026-12-01T04:18:34.980885+00:00",
+  "zip": "masterskaya-marketplaces-v41-5d9fff0-2026-12-01.zip",
+  "zip_sha256": "59b375b5be130889125a5885573d406ac8122fb9154a8727371bb3be44f50d82",
+  "zip_bytes": 57045795,
+  "zip_members": 931,
+  "crc_verified": true,
+  "all_members_sha256_verified": true,
+  "actual_secret_scan": {
+    "passed": true,
+    "file_count": 929,
+    "objects_checked": 1925,
+    "match_count": 0
+  },
+  "manifest_sha256": "fe4c9d03e552bdd7b68f4c0c04682136f708ae5b2c32dc8ace2eb1c3d28bcc01",
+  "matrix_sha256": "85d8c536e72e51a711099c7fecf10fbc5002f21c8d326230e2d75f5139f21e66",
+  "production_sha": "2c24e458eb0529318493caef23cef96c7d37e032",
+  "production_changed": false
+}

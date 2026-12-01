@@ -1,0 +1,35 @@
+{
+  "candidate_sha": "5d9fff0b99d5003b784f82b2c327bb7e76b4bb4c",
+  "base_candidate_sha": "35b4e438fc652b75a179a52d12e047f5e96ef173",
+  "full_source_files_verified": 603,
+  "source_modes_verified": 603,
+  "bundle_restore": "PASS",
+  "delta_restore": "PASS",
+  "changed_paths": [
+    "products/harness-platform/native/web/podmasterye-market.js",
+    "products/harness-platform/platform_core/market_history_policy.py",
+    "products/harness-platform/platform_core/market_quantity.py",
+    "products/harness-platform/platform_core/market_quantity_runtime.py",
+    "products/harness-platform/platform_core/podmasterye_market_analytics.py",
+    "products/harness-platform/platform_core/podmasterye_market_operations.py",
+    "products/harness-platform/platform_core/podmasterye_matrix.py",
+    "products/harness-platform/tests/test_market_dual_browser.py",
+    "products/harness-platform/tests/test_market_flexible_history.py",
+    "products/harness-platform/tests/test_market_flexible_history_dual.py",
+    "products/harness-platform/tests/test_market_history_period_coverage.py",
+    "products/harness-platform/tests/test_market_quantity_collection_scopes.py",
+    "products/harness-platform/tests/test_market_quantity_history_completion.py",
+    "products/harness-platform/tests/test_market_quantity_intervals.py",
+    "products/harness-platform/tests/test_market_quantity_maturity_windows.py",
+    "products/harness-platform/tests/test_podmasterye_market_analytics.py"
+  ],
+  "added_author_files": [
+    "products/harness-platform/platform_core/market_history_policy.py",
+    "products/harness-platform/tests/test_market_flexible_history.py",
+    "products/harness-platform/tests/test_market_flexible_history_dual.py",
+    "products/harness-platform/tests/test_market_history_period_coverage.py"
+  ],
+  "private_core_files_changed": false,
+  "patch_sha256": "b41ca1fafd27c50f387f26d3e286ef99f59c7ac2e23b695500402b97c3a12e05",
+  "bundle_sha256": "a1710eedf832008d428d5aaff59612e2a632d5bcad58999aeb7c6dbe6dc8d247"
+}
