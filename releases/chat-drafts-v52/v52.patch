@@ -1,0 +1,303 @@
+--- a/products/harness-platform/native/web/podmasterye.js
++++ b/products/harness-platform/native/web/podmasterye.js
+@@ -20,18 +20,42 @@
+   return d;
+ }
+ const post=(url,data)=>api(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)});
++// A target page describes the data in a proposal, not permission to reveal it.
++const agentDraftKeys=['draft','accountingDraft','correctionDraft','formDraft','marketDraft'];
++function hasAgentDraft(receipt){return agentDraftKeys.some(k=>receipt?.[k]&&typeof receipt[k]==='object');}
++function isAgentWriteReceipt(receipt){return hasAgentDraft(receipt)||!!(receipt?.confirmation||receipt?.confirmedDraft||receipt?.autoSaved);}
++function draftSummary(receipt){
++ const c=receipt.confirmation;
++ if(c?.status==='saved')return c.receipt||c.summary;
++ const d=receipt.draft||((receipt.formDraft?.form==='recipe')?receipt.formDraft.arguments:null);
++ if(d){
++  const lines=[c?.summary||'Черновик рецептуры: '+[d.product,d.material].filter(Boolean).join(' / ')];
++  if(d.pack_quantity!=null)lines.push('В упаковке: '+d.pack_quantity+' '+(d.unit||d.base_unit||'шт'));
++  if(d.usage_quantity!=null)lines.push('Расход на изделие: '+d.usage_quantity+' '+(d.unit||d.base_unit||'шт'));
++  if(d.pack_price!=null&&d.pack_price!=='')lines.push('Цена упаковки: '+d.pack_price+' ₽');
++  else if(d.pack_quantity!=null)lines.push('Цена упаковки: не указана');
++  return lines.join(' · ');
++ }
++ const a=receipt.accountingDraft||receipt.correctionDraft;
++ return c?.summary||a?.preview?.summary||receipt.marketDraft?.summary||
++        (a?.missing?.length?'Уточните: '+a.missing.join(', '):a?.validationError||'Черновик подготовлен. Можно продолжить в чате или изменить форму.');
++}
+ function row(parent,text,role='assistant',receipt){
+   const node=document.createElement('div');node.className='message '+role;node.textContent=text;
+   parent.append(node);
+   if(receipt?.requestId)node.dataset.requestId=receipt.requestId;
+-  if(role==='assistant'&&receipt?.confirmation){
+-    const c=receipt.confirmation,box=document.createElement('div');box.className='pm-agent-confirmation';box.dataset.draftId=c.id;
+-    const summary=document.createElement('small');summary.textContent=c.status==='saved'?c.receipt:c.summary;box.append(summary);
+-    const save=document.createElement('button');save.type='button';save.textContent='Сохранить';save.disabled=c.status==='saved';
+-    if(c.status!=='saved')save.onclick=()=>window.PMAgent.confirm(c.id).catch(e=>{summary.textContent=e.message;});
+-    const edit=document.createElement('button');edit.type='button';edit.className='secondary';edit.textContent='Изменить';edit.disabled=c.status==='saved';
+-    edit.onclick=()=>window.PMAgent.edit(receipt);
+-    box.append(save,edit);node.append(box);
++  if(role==='assistant'&&(receipt?.confirmation||hasAgentDraft(receipt))){
++    const c=receipt.confirmation,box=document.createElement('div');box.className='pm-agent-confirmation';
++    if(c?.id)box.dataset.draftId=c.id;
++    const summary=document.createElement('small');summary.textContent=draftSummary(receipt);box.append(summary);
++    if(c){
++      const save=document.createElement('button');save.type='button';save.textContent='Сохранить';save.disabled=c.status!=='pending';
++      if(c.status==='pending')save.onclick=()=>window.PMAgent.confirm(c.id).catch(e=>{summary.textContent=e.message;});
++      box.append(save);
++    }
++    const edit=document.createElement('button');edit.type='button';edit.className='secondary';edit.textContent='Изменить';edit.disabled=!!c&&c.status!=='pending';
++    edit.onclick=async()=>{try{await window.PMAgent.edit(receipt);}catch(e){summary.textContent=e.message;}};
++    box.append(edit);node.append(box);
+   }
+   if(role==='assistant'&&(receipt?.marketCard||receipt?.marketResult||receipt?.marketDraft||receipt?.marketResults))window.PMMarketUI?.renderReceipt(node,receipt);
+   if(receipt?.attachments?.length){
+@@ -163,14 +187,34 @@
+       if(![...messages.querySelectorAll('.message.assistant')].some(e=>e.dataset.requestId===m.requestId)){
+         row(messages,'Подтверждаю сохранение','user');row(messages,m.text,m.role,m);
+       }
+-      await refresh(m.ui);return m;
++      // Confirmation changes data, not the selected workspace surface.
++      await refresh();return m;
+     }finally{confirming=false;}
+   };
+-  window.PMAgent.edit=m=>{
++  // Only an actual click on the chat card can enter this editing path.
++  window.PMAgent.edit=async m=>{
++    if(m.workshop&&m.workshop!==window.PMWorkshopId)throw Error('Черновик другой мастерской.');
+     if(m.marketDraft){const host=[...messages.querySelectorAll('.message.assistant')].find(n=>n.dataset.requestId===m.requestId)||messages;window.PMMarketUI?.mappingForm(host,{...m.marketDraft.arguments,store_id:m.marketDraft.arguments.source,product_id:m.marketDraft.arguments.product},{w:m.workshop,channel:'chat'});}
+-    else if(m.correctionDraft){const d=m.correctionDraft;window.PMAccounting.open(d.correction.operation,d.correction.arguments,{...d,agentConfirmation:m.confirmation},d.correction);}
+-    else if(m.accountingDraft){const d=m.accountingDraft;window.PMAccounting.open(d.operation,d.arguments,{...d,agentConfirmation:m.confirmation});}
++    else if(m.correctionDraft||m.accountingDraft){
++      const d=m.correctionDraft||m.accountingDraft;
++      if(d.workshop&&d.workshop!==window.PMWorkshopId)throw Error('Черновик другой мастерской.');
++      // The bookkeeping dialog belongs to the work pane. Reveal it only
++      // here, on explicit editing, so it cannot remain open inside a hidden pane.
++      if(m.ui?.page&&[...document.querySelectorAll('[data-panel]')].some(e=>e.dataset.panel===m.ui.page))navigate(m.ui.page);
++      else window.PMExtras.showWork();
++      if(m.correctionDraft)window.PMAccounting.open(d.correction.operation,d.correction.arguments,{...d,agentConfirmation:m.confirmation},d.correction);
++      else window.PMAccounting.open(d.operation,d.arguments,{...d,agentConfirmation:m.confirmation});
++    }
+     else if(m.draft)formRecipe(m.draft,m.confirmation);
++    else if(m.formDraft){
++      const d=m.formDraft;
++      if(d.workshop!==window.PMWorkshopId)throw Error('Черновик другой мастерской.');
++      const targets={recipe:'products',workshop_create:'settings',workshop_settings:'settings',source_create:'integrations',planning:'planning',unit_target:'unit'};
++      const page=targets[d.form]||(d.form==='filters'?m.ui?.page:null);
++      if(!page||![...document.querySelectorAll('[data-panel]')].some(e=>e.dataset.panel===page))throw Error('Раздел черновика недоступен.');
++      navigate(page);
++      await applyAgentDraft(d);
++    }
+   };
+   const h=await api('/api/chats/'+encodeURIComponent(chat)+'/messages');for(const m of h)row(messages,m.text,m.role,m);
+   function viewContext(){
+@@ -233,14 +277,12 @@
+       row(messages,txt,'user',{attachments:files.map(file=>({...file,download:'/api/chats/'+encodeURIComponent(chat)+'/files/'+file.attachmentId}))});
+       if(m.workshop&&m.workshop!==window.PMWorkshopId)throw new Error('Ответ относится к другой мастерской.');
+       row(messages,m.text,m.role,m);
+-      if(m.ui?.page)navigate(m.ui.page);
+-      await Promise.all([refresh(m.ui),wallet()]);
++      // Drafts, incomplete forms and saved receipts are chat messages only.
++      // Explicit navigation / read-report responses keep their previous behavior.
++      const chatWrite=isAgentWriteReceipt(m);
++      if(!chatWrite&&m.ui?.page)navigate(m.ui.page);
++      await Promise.all([refresh(chatWrite?undefined:m.ui),wallet()]);
+       if(m.confirmedDraft)markSaved(m.confirmedDraft,m.text);
+-      if(m.confirmation?.status!=='saved'){
+-        if(m.formDraft)await applyAgentDraft(m.formDraft);
+-        if(m.draft)formRecipe(m.draft,m.confirmation);
+-        if(m.accountingDraft||m.correctionDraft)window.PMAgent.edit(m);
+-      }
+       $('#assistant-status').textContent='';
+     }catch(err){
+       // Stop late accepted/progress notifications before restoring the draft.
+--- a/products/harness-platform/tests/browser/test_podmasterye_agent_ui.py
++++ b/products/harness-platform/tests/browser/test_podmasterye_agent_ui.py
+@@ -93,9 +93,12 @@
+                 expect(page.locator("#assistant-status")).to_have_text("",timeout=15000)
+                 return got.value.json()
+             ask("Добавь бусины пачками по 400 штук, на браслет уходит 40 штук, упаковка стоит 800 рублей")
++            page.locator(".pm-agent-confirmation").last.get_by_role("button",name="Изменить",exact=True).click()
+             page.locator("#recipe-form").get_by_role("button",name="Сохранить",exact=True).click()
+             expect(page.locator("#recipe-status")).to_have_text("Сохранено.")
+             first=ask("Тест частичной закупки: подготовь форму")
++            expect(page.locator("#book-dialog")).not_to_be_visible()
++            page.locator(".pm-agent-confirmation").last.get_by_role("button",name="Изменить",exact=True).click()
+             expect(page.locator("#book-dialog")).to_be_visible()
+             expect(page.locator('#book-fields [name=quantity]')).to_have_value("2")
+             expect(page.locator('#book-fields [name=total]')).to_have_value("")
+@@ -103,6 +106,8 @@
+             page.locator("#book-assist").click()
+             expect(page.locator("#book-dialog")).not_to_be_visible()
+             second=ask("Тест дополнения закупки")
++            expect(page.locator("#book-dialog")).not_to_be_visible()
++            page.locator(".pm-agent-confirmation").last.get_by_role("button",name="Изменить",exact=True).click()
+             expect(page.locator("#book-dialog")).to_be_visible()
+             expect(page.locator('#book-fields [name=quantity]')).to_have_value("2")
+             expect(page.locator('#book-fields [name=total]')).to_have_value("1600.00")
+@@ -110,6 +115,7 @@
+             page.locator("#book-confirm").click()
+             expect(page.locator("#book-dialog")).not_to_be_visible()
+             ask("Тест заполнения мастерской")
++            page.locator(".pm-agent-confirmation").last.get_by_role("button",name="Изменить",exact=True).click()
+             expect(page.locator('#workshop-settings [name=name]')).to_have_value("Название мастерской")
+             expect(page.locator('#workshop-settings [name=description]')).to_have_value("Проверка")
+             import io
+--- a/products/harness-platform/tests/browser/test_podmasterye_accounting_browser.py
++++ b/products/harness-platform/tests/browser/test_podmasterye_accounting_browser.py
+@@ -87,6 +87,7 @@
+                 return got.value.json()
+             answer=ask("Добавь бусины пачками по 400 штук, на браслет уходит 40 штук, упаковка стоит 800 рублей")
+             self.assertEqual(answer["route"],"local")
++            page.locator(".pm-agent-confirmation").last.get_by_role("button",name="Изменить",exact=True).click()
+             page.locator("#recipe-form").get_by_role("button",name="Сохранить",exact=True).click()
+             expect(page.locator("#products")).to_contain_text("браслет")
+             write("purchases","purchase",{"material":"__first__","quantity":2,"total":"1600","supplier":"Тест"},"1600.00")
+@@ -130,7 +131,9 @@
+             page.locator("#theme-quick").click();expect(page.locator("html")).to_have_attribute("data-theme","dark")
+             page.locator("#theme-quick").click();expect(page.locator("html")).to_have_attribute("data-theme","light")
+             ask("создать задачу")
+-            dlg=page.locator("#book-dialog");expect(dlg).to_be_visible()
++            dlg=page.locator("#book-dialog");expect(dlg).not_to_be_visible()
++            page.locator(".pm-agent-confirmation").last.get_by_role("button",name="Изменить",exact=True).click()
++            expect(dlg).to_be_visible()
+             dlg.locator('[name="name"]').fill("Упаковать заказ")
+             dlg.locator('[name="task_category"]').select_option("Заказ")
+             dlg.locator("#book-check").click();expect(dlg.locator("#book-preview")).to_contain_text("Упаковать заказ")
+--- a/products/harness-platform/tests/browser/test_podmasterye_independent_ui.py
++++ b/products/harness-platform/tests/browser/test_podmasterye_independent_ui.py
+@@ -491,6 +491,8 @@
+         self.ask("сколько бусин осталось");expect(p.locator("#stock-raw")).to_contain_text("90 шт")
+         expect(p.locator("#stock-raw")).not_to_contain_text("Воск")
+         self.ask("открой материалы");expect(p.locator('[data-panel="materials"]')).to_be_visible()
+-        self.ask("добавить оборудование");expect(p.locator("#book-dialog")).to_be_visible();p.locator("#book-close").click()
++        self.ask("добавить оборудование");expect(p.locator("#book-dialog")).not_to_be_visible()
++        p.locator(".pm-agent-confirmation").last.get_by_role("button",name="Изменить",exact=True).click()
++        expect(p.locator("#book-dialog")).to_be_visible();p.locator("#book-close").click()
+         expect(p.locator("#balance-label")).to_have_text("Баланс: 10,00 монет")
+         self.assertEqual(p.locator(".receipt").count(),0)
+--- a/products/harness-platform/tests/browser/test_workshop_permissions_v30_ui.py
++++ b/products/harness-platform/tests/browser/test_workshop_permissions_v30_ui.py
+@@ -15,13 +15,18 @@
+         expect(toggle).not_to_be_checked()
+         p.reload();self.ready();self.nav("settings")
+         expect(toggle).to_be_enabled();expect(toggle).not_to_be_checked()
+-        p.locator('#toggle-helper').click()
++        # v44 keeps both panes visible on desktop; the toggle closes an
++        # already-visible assistant. Explicitly select assistant-only mode.
++        if not p.locator('#assistant-pane').is_visible():p.locator('#toggle-helper').click()
++        if p.locator('#work-pane').is_visible():p.locator('#expand-work').click()
+         expect(p.locator('#assistant-form textarea')).to_be_visible()
++        expect(p.locator('#work-pane')).not_to_be_visible()
+         a=self.ask(EXAMPLE)
+         self.assertEqual(a["confirmation"]["status"],"saved")
+         expect(p.locator(".message.assistant").last).to_contain_text("Рецептура сохранена")
+         expect(p.locator(".pm-agent-confirmation").last.locator("button").first).to_be_disabled()
+         expect(p.locator("#book-dialog")).not_to_be_visible()
++        expect(p.locator("#work-pane")).not_to_be_visible()
+         self.assertEqual(self.call("/api/production")["products"][0]["material_cost_rub"],"80.00")
+         self.nav("settings")
+         expect(toggle).to_be_enabled();toggle.check()
+--- /dev/null
++++ b/products/harness-platform/tests/browser/test_podmasterye_chat_drafts_v52.py
+@@ -0,0 +1,101 @@
++"""Draft presentation stays in the assistant; persistence and explicit editing remain real."""
++from playwright.sync_api import expect
++from test_podmasterye_independent_ui import IndependentUI
++from tests.test_podmasterye_foundation import EXAMPLE
++
++class ChatDraftV52(IndependentUI):
++    def assert_chat_only(self,nav=None,page=None):
++        p=self.page
++        expect(p.locator("body")).to_have_attribute("data-pm-surface","assistant")
++        expect(p.locator("#assistant-pane")).to_be_visible()
++        expect(p.locator("#work-pane")).not_to_be_visible()
++        expect(p.locator("#book-dialog")).not_to_be_visible()
++        if nav is not None:expect(p.locator("body")).to_have_attribute("data-pm-nav",nav)
++        if page is not None:expect(p.locator("nav button.active")).to_have_attribute("data-page",page)
++    def test_recipe_save_button_typed_and_auto_save_keep_chat(self):
++        self.sign_in();p=self.page
++        self.nav("summary")
++        p.locator("#expand-work").click()
++        p.locator("#close-nav").click()
++        self.assert_chat_only("closed","summary")
++        a=self.ask(EXAMPLE)
++        self.assertEqual(a["confirmation"]["status"],"pending")
++        self.assert_chat_only("closed","summary")
++        card=p.locator(".pm-agent-confirmation").last
++        expect(card).to_contain_text("В упаковке: 400")
++        expect(card).to_contain_text("Расход на изделие: 40")
++        expect(card).to_contain_text("Цена упаковки: 800")
++        self.assertFalse(self.call("/api/production")["products"])
++        with p.expect_response(lambda r:r.request.method=="POST" and r.url.endswith("/confirm")) as got:
++            card.get_by_role("button",name="Сохранить",exact=True).click()
++        self.assertEqual(got.value.status,200,got.value.text())
++        expect(card.get_by_role("button",name="Сохранить",exact=True)).to_be_disabled()
++        self.assert_chat_only("closed","summary")
++        self.assertEqual(self.call("/api/production")["products"][0]["material_cost_rub"],"80.00")
++        second=EXAMPLE.replace("бусины","нить").replace("браслет","сумку")
++        a=self.ask(second);self.assertEqual(a["confirmation"]["status"],"pending")
++        self.assert_chat_only("closed","summary")
++        saved=self.ask("Подтверждаю сохранение")
++        self.assertEqual(saved["confirmedDraft"],a["confirmation"]["id"])
++        self.assert_chat_only("closed","summary")
++        self.assertEqual(len(self.call("/api/production")["products"]),2)
++        p.locator("[data-open-member-menu]:visible").click()
++        self.nav("settings")
++        toggle=p.locator("#agent-confirmation-toggle")
++        expect(toggle).to_be_enabled();expect(toggle).to_be_checked()
++        toggle.uncheck()
++        expect(p.locator("#agent-permission-status")).to_have_text("Настройки сохранены.")
++        p.locator("#expand-work").click()
++        self.assert_chat_only("open","settings")
++        third=EXAMPLE.replace("бусины","ленту").replace("браслет","оберег")
++        a=self.ask(third)
++        self.assertEqual(a["confirmation"]["status"],"saved")
++        self.assertTrue(a.get("autoSaved"))
++        self.assert_chat_only("open","settings")
++        self.assertEqual(len(self.call("/api/production")["products"]),3)
++        p.reload();self.ready()
++        self.assert_chat_only("open")
++        self.assertFalse(p.locator("#book-dialog").is_visible())
++        expect(p.locator(".pm-agent-confirmation").last.get_by_role("button",name="Сохранить",exact=True)).to_be_disabled()
++    def test_edit_and_explicit_navigation_still_work(self):
++        self.sign_in();p=self.page
++        self.nav("summary")
++        p.locator("#expand-work").click()
++        self.assert_chat_only("open","summary")
++        a=self.ask(EXAMPLE)
++        self.assertEqual(a["confirmation"]["status"],"pending")
++        self.assert_chat_only("open","summary")
++        p.locator(".pm-agent-confirmation").last.get_by_role("button",name="Изменить",exact=True).click()
++        expect(p.locator("#work-pane")).to_be_visible()
++        expect(p.locator('[data-panel="products"]')).to_be_visible()
++        expect(p.locator('#recipe-form [name=pack_quantity]')).to_have_value("400")
++        expect(p.locator('#recipe-form [name=usage_quantity]')).to_have_value("40")
++        p.locator("#recipe-form").get_by_role("button",name="Сохранить",exact=True).click()
++        expect(p.locator("#recipe-status")).to_have_text("Сохранено.")
++        self.assertEqual(len(self.call("/api/production")["products"]),1)
++        p.locator("#expand-work").click()
++        self.assert_chat_only("open","products")
++        a=self.ask("добавить оборудование")
++        self.assertTrue(a.get("accountingDraft"))
++        self.assert_chat_only("open","products")
++        card=p.locator(".pm-agent-confirmation").last
++        expect(card.get_by_role("button",name="Изменить",exact=True)).to_be_enabled()
++        card.get_by_role("button",name="Изменить",exact=True).click()
++        expect(p.locator("#book-dialog")).to_be_visible()
++        expect(p.locator("#work-pane")).to_be_visible()
++        p.locator("#book-close").click()
++        p.locator("#expand-work").click()
++        self.assert_chat_only("open")
++        self.ask("открой склад")
++        expect(p.locator("#work-pane")).to_be_visible()
++        expect(p.locator('[data-panel="stock"]')).to_be_visible()
++    def test_compact_and_partial_draft_never_open_work(self):
++        self.sign_in();p=self.page
++        for width in (960,390,320):
++            p.set_viewport_size({"width":width,"height":844})
++            p.reload();self.ready()
++            self.assert_chat_only("closed")
++            a=self.ask("добавить оборудование")
++            self.assertTrue(a.get("accountingDraft"))
++            self.assert_chat_only("closed")
++            expect(p.locator(".pm-agent-confirmation").last.get_by_role("button",name="Изменить",exact=True)).to_be_visible()

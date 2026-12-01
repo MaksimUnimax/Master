@@ -1,0 +1,49 @@
+{
+  "base_release": "b1f749f894e1e8c025bf427cdadde801862fc630",
+  "changed_files": [
+    {
+      "path": "products/harness-platform/native/web/podmasterye.js",
+      "old_sha256": "ef94ba74e35fbf248967ae78a0534aedea38c21992f49d2487be6c4a21e61acd",
+      "new_sha256": "ec85429ca52d480716d9f4743a436258d70056bebbdd141086d4aa867a0a53c5"
+    },
+    {
+      "path": "products/harness-platform/tests/browser/test_podmasterye_agent_ui.py",
+      "old_sha256": "8a52733eff5d3adf0fec93376c6f69fa0981cbc0f630dd04c53cf609f58465ed",
+      "new_sha256": "5ba122b94b608ab98f71f90a97af757877786379d22815c44886c91d6d840b02"
+    },
+    {
+      "path": "products/harness-platform/tests/browser/test_podmasterye_accounting_browser.py",
+      "old_sha256": "4f2e216279aadefaf6f3fb47abc8afddf4c5890fe295d2c635f54f86ef489ead",
+      "new_sha256": "23f66c17a93427c619784cdd8963e87cba6a1ea209a5ec68d7c34062977937a2"
+    },
+    {
+      "path": "products/harness-platform/tests/browser/test_podmasterye_independent_ui.py",
+      "old_sha256": "122c5710661ed890f5b022837e7c2671f9167d895174b885e60bfd97ee564a0d",
+      "new_sha256": "2b48c41f19f56b8fbeb35f821078d31afc14150e741862e78d7fda8acf8ee354"
+    },
+    {
+      "path": "products/harness-platform/tests/browser/test_workshop_permissions_v30_ui.py",
+      "old_sha256": "d16c62f583aaf6cdc7c01b236c8df1211faebb3f5888fa982d17e4dd3b82fddf",
+      "new_sha256": "4d21fcb332ec0f21a4fb297722bf65d859197e80479535890cbf1e928021dff0"
+    },
+    {
+      "path": "products/harness-platform/tests/browser/test_podmasterye_chat_drafts_v52.py",
+      "old_sha256": null,
+      "new_sha256": "d62901b8a955cc432a2152a08b5795115d49a68a88b8429146255d20c8f1880d"
+    }
+  ],
+  "tests": {
+    "chromium_targeted_passed": 5,
+    "chromium_local_gateway_passed": 1,
+    "opera": "not_run",
+    "legacy_full_accounting_browser": "not_run"
+  },
+  "behavior": {
+    "automatic_draft_open": false,
+    "automatic_save_open": false,
+    "explicit_edit": true,
+    "explicit_navigation": true,
+    "preserve_nav_and_surface": true
+  },
+  "backend_or_payment_changes": false
+}

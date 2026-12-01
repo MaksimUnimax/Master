@@ -1,0 +1,10 @@
+test_recipe_save_button_typed_and_auto_save_keep_chat (tests.browser.test_podmasterye_chat_drafts_v52.ChatDraftV52.test_recipe_save_button_typed_and_auto_save_keep_chat) ... ok
+test_edit_and_explicit_navigation_still_work (tests.browser.test_podmasterye_chat_drafts_v52.ChatDraftV52.test_edit_and_explicit_navigation_still_work) ... ok
+test_compact_and_partial_draft_never_open_work (tests.browser.test_podmasterye_chat_drafts_v52.ChatDraftV52.test_compact_and_partial_draft_never_open_work) ... ok
+test_14_assistant_highlight_and_navigation (tests.browser.test_podmasterye_independent_ui.IndependentUI.test_14_assistant_highlight_and_navigation) ... ok
+test_setting_and_authoritative_saved_receipt (tests.browser.test_workshop_permissions_v30_ui.PermissionsV30UI.test_setting_and_authoritative_saved_receipt) ... ok
+
+----------------------------------------------------------------------
+Ran 5 tests in 29.164s
+
+OK
