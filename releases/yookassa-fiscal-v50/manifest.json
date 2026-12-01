@@ -1,0 +1,49 @@
+{
+  "base_release": "7a4c395b648740865231acabc288fb35f3f83f86",
+  "changed_files": [
+    {
+      "path": "products/harness-platform/platform_core/podmasterye_fiscal.py",
+      "old_sha256": null,
+      "new_sha256": "eeae299f3af553636eeedfb885ab6d709c04e51be3242a1273774dbb6f2893b2"
+    },
+    {
+      "path": "products/harness-platform/platform_core/checkout.py",
+      "old_sha256": "88a04a897a1ec62ea55e789dfbd59530ceb8661dc887009be32ca0001f247987",
+      "new_sha256": "29faa6bda4b1c7654346cb8b61101207dc38d262a9691fa5d1b0eaf6abe70ad0"
+    },
+    {
+      "path": "products/harness-platform/platform_core/chat_api.py",
+      "old_sha256": "1e063c8d474b289b5a8d4bcbe16a7f5d91861a6aba3b3781781b1355fe3c967b",
+      "new_sha256": "6b6ca4b624c7a0018dc826256d195c1f33d35c9f27bfe192c9478ade2896f2b7"
+    },
+    {
+      "path": "products/harness-platform/platform_core/podmasterye_domain.py",
+      "old_sha256": "754b80be8161bd3152e972d70d82267bcfdd6c4ac46ae151a4623a0c4e8efd82",
+      "new_sha256": "21b3f95926103f97c77510a0760da713eeeaae9a9290c1ea310be114c6a88c10"
+    },
+    {
+      "path": "products/harness-platform/platform_core/podmasterye_admin_web.py",
+      "old_sha256": "ba41a9681c7b02274788a36b4e09910095682bdb07577f66c86d6b8c96288517",
+      "new_sha256": "94d1a8bbf34c0ccb29d7e6f404c4c10defe191b92a5f4d0515366312a6459f1d"
+    },
+    {
+      "path": "products/harness-platform/tests/test_podmasterye_fiscal_v50.py",
+      "old_sha256": null,
+      "new_sha256": "0aeac910a4bf3b2c371ba1338f35ac6c5a5db2d090e60f4d5f4ce898a9edbf47"
+    }
+  ],
+  "tests": {
+    "server_passed": 31,
+    "chromium_passed": 2,
+    "provider": "fixtures",
+    "opera": "not_run"
+  },
+  "configuration": {
+    "shop": 1548476,
+    "vat": 1,
+    "subject": "service",
+    "mode": "full_prepayment",
+    "pilot_only": true
+  },
+  "live_paid_acceptance": "not_run"
+}

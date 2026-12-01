@@ -1,0 +1,821 @@
+--- /dev/null
++++ b/products/harness-platform/platform_core/podmasterye_fiscal.py
+@@ -0,0 +1,420 @@
++"""Fiscal journal for prepaid coins. Only confirmed monetary debits create receipts.
++
++The SQLite triggers capture actual settled usage in the existing ledger, including
++writes from native model gateways. No second balance, no external calls in SQL.
++Free credits are used first, paid lots FIFO at their original purchase price.
++The worker persists the exact receipt payload and idempotence key before sending.
++"""
++import asyncio
++import json
++import logging
++import os
++import re
++import time
++from decimal import Decimal, InvalidOperation
++from uuid import uuid4
++from starlette.concurrency import run_in_threadpool
++from starlette.exceptions import HTTPException
++from . import coins
++
++LOG = logging.getLogger(__name__)
++SCHEMA = (
++    """CREATE TABLE IF NOT EXISTS pm_fiscal_meta(
++        id INTEGER PRIMARY KEY CHECK(id=1), blocked INTEGER NOT NULL DEFAULT 0,
++        heartbeat INTEGER NOT NULL DEFAULT 0)""",
++    """CREATE TABLE IF NOT EXISTS pm_fiscal_free(
++        workspace TEXT PRIMARY KEY, units INTEGER NOT NULL)""",
++    """CREATE TABLE IF NOT EXISTS pm_fiscal_lots(
++        checkout TEXT PRIMARY KEY, workspace TEXT NOT NULL,
++        email TEXT NOT NULL, shop TEXT NOT NULL, vat INTEGER NOT NULL,
++        units INTEGER NOT NULL CHECK(units>0), cents INTEGER NOT NULL CHECK(cents>0),
++        payment TEXT UNIQUE, opened INTEGER, paid_at INTEGER,
++        used INTEGER NOT NULL DEFAULT 0 CHECK(used BETWEEN 0 AND units),
++        allocated INTEGER NOT NULL DEFAULT 0 CHECK(allocated BETWEEN 0 AND cents),
++        queued INTEGER NOT NULL DEFAULT 0 CHECK(queued BETWEEN 0 AND allocated),
++        state TEXT NOT NULL DEFAULT 'draft',
++        registration TEXT NOT NULL DEFAULT 'pending',
++        poll_at INTEGER NOT NULL DEFAULT 0, issue TEXT NOT NULL DEFAULT '')""",
++    """CREATE TABLE IF NOT EXISTS pm_fiscal_events(
++        seq INTEGER PRIMARY KEY AUTOINCREMENT, workspace TEXT NOT NULL,
++        kind TEXT NOT NULL, ref TEXT NOT NULL, units INTEGER NOT NULL CHECK(units>0),
++        created INTEGER NOT NULL DEFAULT(unixepoch()), done INTEGER NOT NULL DEFAULT 0,
++        UNIQUE(kind,ref))""",
++    """CREATE INDEX IF NOT EXISTS pm_fiscal_events_due ON pm_fiscal_events(done,seq)""",
++    """CREATE INDEX IF NOT EXISTS pm_fiscal_lots_workspace ON pm_fiscal_lots(workspace,opened)""",
++    """CREATE TABLE IF NOT EXISTS pm_fiscal_receipts(
++        key TEXT PRIMARY KEY, checkout TEXT NOT NULL REFERENCES pm_fiscal_lots(checkout),
++        cents INTEGER NOT NULL CHECK(cents>0), payload TEXT NOT NULL,
++        remote_id TEXT UNIQUE, state TEXT NOT NULL DEFAULT 'queued',
++        attempts INTEGER NOT NULL DEFAULT 0, first_sent INTEGER,
++        next_at INTEGER NOT NULL DEFAULT 0, created INTEGER NOT NULL DEFAULT(unixepoch()),
++        issue TEXT NOT NULL DEFAULT '')""",
++    """CREATE INDEX IF NOT EXISTS pm_fiscal_receipts_due ON pm_fiscal_receipts(state,next_at)""",
++    """CREATE TABLE IF NOT EXISTS pm_fiscal_refunds(
++        refund TEXT PRIMARY KEY, checkout TEXT NOT NULL UNIQUE REFERENCES pm_fiscal_lots(checkout),
++        payment TEXT NOT NULL, shop TEXT NOT NULL, cents INTEGER NOT NULL,
++        registration TEXT NOT NULL, created INTEGER NOT NULL DEFAULT(unixepoch()),
++        next_at INTEGER NOT NULL DEFAULT 0, issue TEXT NOT NULL DEFAULT '')""",
++)
++TRIGGERS = (
++    """CREATE TRIGGER IF NOT EXISTS pm_fiscal_grant_add AFTER INSERT ON coin_grants
++        BEGIN INSERT OR IGNORE INTO pm_fiscal_events(workspace,kind,ref,units)
++        VALUES(NEW.workspace_id,
++          CASE WHEN NEW.issuer='yookassa' AND EXISTS(
++            SELECT 1 FROM pm_fiscal_lots WHERE payment=NEW.key AND workspace=NEW.workspace_id)
++            THEN 'paid' ELSE 'free' END, NEW.issuer||':'||NEW.key, NEW.amount); END""",
++    """CREATE TRIGGER IF NOT EXISTS pm_fiscal_grant_remove AFTER DELETE ON coin_grants
++        BEGIN INSERT OR IGNORE INTO pm_fiscal_events(workspace,kind,ref,units)
++        VALUES(OLD.workspace_id,
++          CASE WHEN OLD.issuer='yookassa' AND EXISTS(
++            SELECT 1 FROM pm_fiscal_lots WHERE payment=OLD.key AND workspace=OLD.workspace_id)
++            THEN 'refund' ELSE 'remove_free' END, OLD.issuer||':'||OLD.key, OLD.amount); END""",
++    """CREATE TRIGGER IF NOT EXISTS pm_fiscal_spend_add AFTER INSERT ON coin_attempts
++        WHEN NEW.charge>0 BEGIN INSERT OR IGNORE INTO pm_fiscal_events(workspace,kind,ref,units)
++        SELECT workspace_id,'spend',NEW.attempt_id,NEW.charge FROM coin_orders
++        WHERE operation_id=NEW.operation_id; END""",
++    """CREATE TRIGGER IF NOT EXISTS pm_fiscal_spend_set AFTER UPDATE OF charge ON coin_attempts
++        WHEN COALESCE(OLD.charge,0)=0 AND NEW.charge>0
++        BEGIN INSERT OR IGNORE INTO pm_fiscal_events(workspace,kind,ref,units)
++        SELECT workspace_id,'spend',NEW.attempt_id,NEW.charge FROM coin_orders
++        WHERE operation_id=NEW.operation_id; END""",
++    """CREATE TRIGGER IF NOT EXISTS pm_fiscal_spend_revised AFTER UPDATE OF charge ON coin_attempts
++        WHEN OLD.charge>0 AND NEW.charge IS NOT OLD.charge
++        BEGIN UPDATE pm_fiscal_meta SET blocked=1 WHERE id=1; END""",
++    """CREATE TRIGGER IF NOT EXISTS pm_fiscal_retain_workspace BEFORE DELETE ON workspaces
++        WHEN EXISTS(SELECT 1 FROM pm_fiscal_lots WHERE workspace=OLD.workspace_id AND payment IS NOT NULL)
++        BEGIN SELECT RAISE(ABORT,'Fiscal reconciliation required before deletion'); END""",
++    """CREATE TRIGGER IF NOT EXISTS pm_fiscal_retain_checkout BEFORE DELETE ON coin_checkouts
++        WHEN EXISTS(SELECT 1 FROM pm_fiscal_lots WHERE checkout=OLD.id AND payment IS NOT NULL)
++        BEGIN SELECT RAISE(ABORT,'Fiscal record must be retained'); END""",
++)
++
++def install(db):
++    from .operation_grants import ensure_operation_schema
++    ensure_operation_schema(db)
++    for statement in SCHEMA: db.execute(statement)
++    if not db.execute("SELECT 1 FROM pm_fiscal_meta WHERE id=1").fetchone():
++        # Never invent purchase prices or prior fiscal treatment for old paid balances.
++        legacy = bool(db.execute("SELECT 1 FROM coin_checkouts WHERE status='succeeded' LIMIT 1").fetchone())
++        db.execute("INSERT INTO pm_fiscal_meta(id,blocked) VALUES(1,?)",(int(legacy),))
++        db.execute("""INSERT INTO pm_fiscal_free(workspace,units)
++            SELECT w.workspace_id,
++            COALESCE((SELECT SUM(amount) FROM coin_grants WHERE workspace_id=w.workspace_id),0)-
++            COALESCE((SELECT SUM(a.charge) FROM coin_attempts a JOIN coin_orders o USING(operation_id)
++                     WHERE o.workspace_id=w.workspace_id),0) FROM workspaces w""")
++    for statement in TRIGGERS: db.execute(statement)
++
++def enabled():
++    return os.getenv("YOOKASSA_FISCAL_WORKER") == "1"
++
++def accepting(store):
++    if not enabled(): return False
++    with store._lock:
++        db=store._db
++        row=db.execute("SELECT blocked,heartbeat FROM pm_fiscal_meta WHERE id=1").fetchone()
++        return bool(row and not row[0] and 0<=int(time.time())-row[1]<=90 and not db.execute(
++            """SELECT 1 FROM pm_fiscal_lots WHERE state IN('review','refund_review') OR registration='canceled'
++               UNION ALL SELECT 1 FROM pm_fiscal_receipts WHERE state='review'
++               UNION ALL SELECT 1 FROM pm_fiscal_refunds WHERE registration IN('review','canceled') LIMIT 1""").fetchone())
++
++def rubles(cents): return f"{cents//100}.{cents%100:02d}"
++
++def cents(value):
++    if not isinstance(value,str) or not re.fullmatch(r"[0-9]{1,9}\.[0-9]{2}",value):
++        raise ValueError("Invalid monetary amount")
++    return int(Decimal(value)*100)
++
++def snapshot(db,checkout,workspace,count,total,policy):
++    if policy is None or policy[2]["payment_mode"]!="full_prepayment": return
++    email,shop,settings=policy
++    if settings["payment_subject"]!="service": raise HTTPException(503,"Не настроена фискализация услуг.")
++    values=(workspace,email,shop,settings["vat_code"],count*coins.UNIT,cents(total))
++    old=db.execute("SELECT workspace,email,shop,vat,units,cents FROM pm_fiscal_lots WHERE checkout=?",(checkout,)).fetchone()
++    if old is not None:
++        if tuple(old)!=values: raise HTTPException(409,"Параметры исходной оплаты изменились. Требуется сверка.")
++        return
++    state,provider=db.execute("SELECT status,provider_id FROM coin_checkouts WHERE id=?",(checkout,)).fetchone()
++    if state!="pending" or provider is not None:
++        raise HTTPException(409,"Заказ требует фискальной сверки.")
++    db.execute("INSERT INTO pm_fiscal_lots(checkout,workspace,email,shop,vat,units,cents) VALUES(?,?,?,?,?,?,?)",(checkout,*values))
++
++def paid(db,checkout,payment,shop,data):
++    row=db.execute("SELECT shop,payment,state,registration FROM pm_fiscal_lots WHERE checkout=?",(checkout,)).fetchone()
++    if row is None:
++        if enabled() and os.getenv("YOOKASSA_PAYMENT_MODE")=="full_prepayment":
++            raise HTTPException(502,"Не найдена исходная фискальная запись платежа.")
++        return
++    if row[0]!=shop or row[1] not in (None,payment): raise HTTPException(502,"Платёж требует фискальной сверки.")
++    if row[2] not in ("draft","paid"): return
++    registration=data.get("receipt_registration")
++    if registration not in ("pending","succeeded","canceled"): registration="pending"
++    if row[3] in ("succeeded","canceled"): registration=row[3]
++    db.execute("""UPDATE pm_fiscal_lots SET payment=?,paid_at=COALESCE(paid_at,unixepoch()),
++        state=?,registration=?,poll_at=unixepoch(),issue=? WHERE checkout=?""",
++        (payment,"review" if registration=="canceled" else "paid",registration,
++         "initial_receipt_canceled" if registration=="canceled" else "",checkout))
++
++def cancel(db,checkout):
++    db.execute("UPDATE pm_fiscal_lots SET state='canceled' WHERE checkout=? AND state='draft'",(checkout,))
++
++def record_refund(db,checkout,refund,shop):
++    lot=db.execute("SELECT payment,shop,cents FROM pm_fiscal_lots WHERE checkout=?",(checkout,)).fetchone()
++    if lot is None:return
++    payment,saved_shop,amount=lot
++    if payment!=refund["payment_id"] or saved_shop!=shop or cents(refund["amount"]["value"])!=amount:
++        raise HTTPException(409,"Возврат требует фискальной сверки.")
++    registration=refund.get("receipt_registration")
++    if registration not in ("pending","succeeded","canceled"):registration="pending"
++    db.execute("""INSERT INTO pm_fiscal_refunds(refund,checkout,payment,shop,cents,registration)
++        VALUES(?,?,?,?,?,?) ON CONFLICT(refund) DO UPDATE SET registration=CASE
++        WHEN pm_fiscal_refunds.registration='pending' THEN excluded.registration
++        ELSE pm_fiscal_refunds.registration END""",(refund["id"],checkout,payment,shop,amount,registration))
++
++def refund_result(store,row,data):
++    rid,payment,shop,amount,_=row
++    valid=(isinstance(data,dict) and data.get("id")==rid and data.get("payment_id")==payment
++           and data.get("status")=="succeeded" and data.get("amount")=={"value":rubles(amount),"currency":"RUB"})
++    with store._write() as db:
++        if not valid:
++            db.execute("UPDATE pm_fiscal_refunds SET registration='review',issue='refund_mismatch' WHERE refund=? AND registration='pending'",(rid,))
++        elif data.get("receipt_registration") in ("succeeded","canceled"):
++            db.execute("UPDATE pm_fiscal_refunds SET registration=?,issue=? WHERE refund=? AND registration='pending'",
++                       (data["receipt_registration"],"refund_receipt_canceled" if data["receipt_registration"]=="canceled" else "",rid))
++
++def free(db,workspace):
++    db.execute("INSERT OR IGNORE INTO pm_fiscal_free(workspace,units) VALUES(?,0)",(workspace,))
++    return db.execute("SELECT units FROM pm_fiscal_free WHERE workspace=?",(workspace,)).fetchone()[0]
++
++def set_free(db,workspace,value):
++    db.execute("UPDATE pm_fiscal_free SET units=? WHERE workspace=?",(value,workspace))
++
++def block(db):
++    db.execute("UPDATE pm_fiscal_meta SET blocked=1 WHERE id=1")
++
++def allocate(db,row,amount):
++    oid,used,units,total=row
++    consumed=used+amount
++    assert 0<=consumed<=units
++    # Keep residual fractions until the next full kopeck, exact at exhaustion.
++    db.execute("UPDATE pm_fiscal_lots SET used=?,allocated=? WHERE checkout=?",
++               (consumed,consumed*total//units,oid))
++
++def drain(db,limit=512):
++    events=db.execute("SELECT seq,workspace,kind,ref,units FROM pm_fiscal_events WHERE done=0 ORDER BY seq LIMIT ?",(limit,)).fetchall()
++    for seq,workspace,kind,ref,n in events:
++        balance=free(db,workspace)
++        if kind=="free": set_free(db,workspace,balance+n)
++        elif kind=="remove_free": set_free(db,workspace,balance-n)
++        elif kind=="paid":
++            lot=db.execute("SELECT checkout,used,units,cents,opened FROM pm_fiscal_lots WHERE workspace=? AND payment=?",
++                           (workspace,ref.removeprefix("yookassa:"))).fetchone()
++            if lot is None or lot[2]!=n or lot[4] is not None: block(db)
++            else:
++                db.execute("UPDATE pm_fiscal_lots SET opened=? WHERE checkout=?",(seq,lot[0]))
++                if balance<0:
++                    # Deficit may only arise after an exceptional refund. Do not
++                    # infer a fiscal allocation for an old unpaid service.
++                    block(db)
++        elif kind=="spend":
++            take=min(max(balance,0),n); left=n-take; balance-=take
++            for lot in db.execute("""SELECT checkout,used,units,cents FROM pm_fiscal_lots
++                WHERE workspace=? AND opened IS NOT NULL AND state IN('paid','review')
++                AND used<units ORDER BY opened""",(workspace,)).fetchall():
++                if left==0: break
++                take=min(left,lot[2]-lot[1])
++                allocate(db,lot,take)
++                left-=take
++            if left: block(db)
++            set_free(db,workspace,balance-left)
++        elif kind=="refund":
++            row=db.execute("SELECT checkout,used,units,opened FROM pm_fiscal_lots WHERE workspace=? AND payment=?",
++                           (workspace,ref.removeprefix("yookassa:"))).fetchone()
++            if row is None or row[2]!=n or row[3] is None: block(db)
++            elif row[1]:
++                # Refund after service delivery requires fiscal correction, not
++                # a guessed automated reversal of an already registered receipt.
++                db.execute("UPDATE pm_fiscal_lots SET state='refund_review',issue='refund_after_usage' WHERE checkout=?",(row[0],))
++                db.execute("UPDATE pm_fiscal_receipts SET state='review',issue='refund_after_usage' WHERE checkout=? AND state IN('queued','pending')",(row[0],))
++                set_free(db,workspace,balance-row[1])
++                block(db)
++            else:
++                db.execute("UPDATE pm_fiscal_lots SET state='refunded' WHERE checkout=?",(row[0],))
++        else: block(db)
++        db.execute("UPDATE pm_fiscal_events SET done=1 WHERE seq=?",(seq,))
++    return len(events)
++
++def payload(payment,email,vat,amount):
++    value={"value":rubles(amount),"currency":"RUB"}
++    return {"type":"payment","payment_id":payment,"customer":{"email":email},"send":True,
++        "items":[{"description":"Услуги сервиса Мастерская (зачёт предоплаты)",
++                  "quantity":1,"amount":dict(value),"vat_code":vat,"payment_mode":"full_payment",
++                  "payment_subject":"service","measure":"piece"}],
++        "internet":True,"settlements":[{"type":"prepayment","amount":dict(value)}]}
++
++def receipt_matches(data,expected,known=None):
++    try:
++        ident=data["id"]
++        if not isinstance(ident,str) or not re.fullmatch(r"rt[-_][A-Za-z0-9-]{12,100}",ident):return False
++        if known is not None and known!=ident:return False
++        if data["type"]!="payment" or data["payment_id"]!=expected["payment_id"]:return False
++        if data["status"] not in ("pending","succeeded","canceled"):return False
++        items=data["items"];item=expected["items"][0]
++        return (len(items)==1 and Decimal(str(items[0]["quantity"]))==1
++            and all(items[0].get(k)==item[k] for k in ("amount","vat_code","payment_mode","payment_subject"))
++            and data["settlements"]==expected["settlements"])
++    except (ValueError,TypeError,KeyError,IndexError,AttributeError,InvalidOperation):return False
++
++def prepare_receipts(db):
++    # Coalesce outstanding whole kopecks in each lot at worker cadence, never
++    # change an already queued payload or key.
++    rows=db.execute("""SELECT checkout,payment,email,vat,allocated-queued FROM pm_fiscal_lots
++        WHERE state='paid' AND registration='succeeded' AND allocated>queued
++          AND NOT EXISTS(SELECT 1 FROM pm_fiscal_receipts r WHERE r.checkout=pm_fiscal_lots.checkout
++                         AND r.state IN('queued','pending','review'))
++        ORDER BY opened LIMIT 32""").fetchall()
++    for oid,payment,email,vat,amount in rows:
++        body=json.dumps(payload(payment,email,vat,amount),ensure_ascii=False,sort_keys=True,separators=(",",":"))
++        db.execute("INSERT INTO pm_fiscal_receipts(key,checkout,cents,payload) VALUES(?,?,?,?)",
++                   (uuid4().hex,oid,amount,body))
++        db.execute("UPDATE pm_fiscal_lots SET queued=queued+? WHERE checkout=?",(amount,oid))
++
++def next_job(store,now=None):
++    now=int(time.time()) if now is None else now
++    with store._write() as db:
++        drain(db)
++        db.execute("UPDATE pm_fiscal_meta SET heartbeat=? WHERE id=1",(now,))
++        prepare_receipts(db)
++        row=db.execute("""SELECT refund,payment,shop,cents,created FROM pm_fiscal_refunds
++            WHERE registration='pending' AND next_at<=? ORDER BY next_at LIMIT 1""",(now,)).fetchone()
++        if row:
++            if now-row[4]>=3*86400:
++                db.execute("UPDATE pm_fiscal_refunds SET registration='review',issue='refund_receipt_overdue' WHERE refund=?",(row[0],))
++            else:
++                db.execute("UPDATE pm_fiscal_refunds SET next_at=? WHERE refund=?",(now+60,row[0]))
++                return "refund",tuple(row)
++        row=db.execute("""SELECT checkout,payment,shop,cents,paid_at FROM pm_fiscal_lots
++            WHERE state='paid' AND registration='pending' AND poll_at<=? ORDER BY poll_at LIMIT 1""",(now,)).fetchone()
++        if row:
++            if now-row[4]>=3*86400:
++                db.execute("UPDATE pm_fiscal_lots SET state='review',issue='initial_receipt_overdue' WHERE checkout=?",(row[0],))
++            else:
++                db.execute("UPDATE pm_fiscal_lots SET poll_at=? WHERE checkout=?",(now+60,row[0]))
++                return "initial",tuple(row)
++        row=db.execute("""SELECT r.key,r.checkout,r.remote_id,r.payload,r.attempts,r.first_sent,r.created,l.shop
++            FROM pm_fiscal_receipts r JOIN pm_fiscal_lots l USING(checkout)
++            WHERE r.state IN('queued','pending') AND r.next_at<=? AND l.state='paid'
++            ORDER BY r.created,r.key LIMIT 1""",(now,)).fetchone()
++        if row is None: return None
++        key,oid,remote,body,attempts,first,created,shop=row
++        if (not remote and (attempts>=5 or first is not None and now-first>=23*3600)) or (remote and now-created>=3*86400):
++            db.execute("UPDATE pm_fiscal_receipts SET state='review',issue='unconfirmed_or_overdue' WHERE key=?",(key,))
++            return None
++        db.execute("UPDATE pm_fiscal_receipts SET attempts=attempts+?,first_sent=COALESCE(first_sent,?),next_at=? WHERE key=?",
++                   (0 if remote else 1,now,now+(60 if remote else 20),key))
++        return "receipt",tuple(row)
++
++def initial_result(store,row,data):
++    if not isinstance(data,dict):data={}
++    oid,payment,shop,total,_=row
++    with store._write() as db:
++        if not db.execute("SELECT 1 FROM pm_fiscal_lots WHERE checkout=? AND state='paid'",(oid,)).fetchone():return
++        valid=(data.get("id")==payment and data.get("metadata",{}).get("order")==oid
++               and data.get("recipient",{}).get("account_id")==shop and data.get("test") is False
++               and data.get("status")=="succeeded" and data.get("paid") is True
++               and data.get("amount")=={"value":rubles(total),"currency":"RUB"})
++        if not valid:db.execute("UPDATE pm_fiscal_lots SET state='review',issue='payment_mismatch' WHERE checkout=?",(oid,))
++        elif data.get("receipt_registration") in ("succeeded","canceled"):paid(db,oid,payment,shop,data)
++
++def receipt_result(store,row,data=None,problem=""):
++    key,oid,remote,body,attempts,first,created,shop=row
++    with store._write() as db:
++        if not db.execute("SELECT 1 FROM pm_fiscal_receipts WHERE key=? AND state IN('queued','pending')",(key,)).fetchone():return
++        if problem:
++            review=problem=="rejected" or (remote is None and attempts+1>=5)
++            db.execute("UPDATE pm_fiscal_receipts SET state=CASE WHEN ? THEN 'review' ELSE state END,issue=? WHERE key=?",
++                       (int(review),problem,key))
++        elif not receipt_matches(data,json.loads(body),remote):
++            db.execute("UPDATE pm_fiscal_receipts SET state='review',issue='receipt_mismatch' WHERE key=?",(key,))
++        else:
++            state=data["status"]
++            db.execute("UPDATE pm_fiscal_receipts SET remote_id=?,state=?,issue=?,next_at=unixepoch()+60 WHERE key=?",
++                       (data["id"],"review" if state=="canceled" else state,"receipt_canceled" if state=="canceled" else "",key))
++
++async def tick(store,auth,transport):
++    from .checkout import RejectedPayment
++    job=await run_in_threadpool(next_job,store)
++    if job is None:return False
++    kind,row=job
++    if kind=="refund":
++        if row[2]!=auth[0]:await run_in_threadpool(refund_result,store,row,{})
++        else:
++            try:data=await transport("GET","/"+row[0],auth,resource="refunds")
++            except HTTPException:return True
++            await run_in_threadpool(refund_result,store,row,data)
++        return True
++    if kind=="initial":
++        if row[2]!=auth[0]: await run_in_threadpool(initial_result,store,row,{})
++        else:
++            try: data=await transport("GET","/"+row[1],auth)
++            except HTTPException:return True
++            await run_in_threadpool(initial_result,store,row,data)
++        return True
++    key,oid,remote,body,attempts,first,created,shop=row
++    if shop!=auth[0]:
++        await run_in_threadpool(receipt_result,store,row,None,"rejected");return True
++    try:
++        if remote: data=await transport("GET","/"+remote,auth,resource="receipts")
++        else: data=await transport("POST","",auth,resource="receipts",json=json.loads(body),headers={"Idempotence-Key":key})
++    except RejectedPayment:await run_in_threadpool(receipt_result,store,row,None,"rejected")
++    except HTTPException:await run_in_threadpool(receipt_result,store,row,None,"provider_unavailable")
++    else:await run_in_threadpool(receipt_result,store,row,data)
++    return True
++
++async def maintain(state):
++    from . import checkout
++    while True:
++        try:
++            if enabled():
++                auth=checkout.merchant_credentials()
++                if auth:await tick(state.identity,auth,checkout.provider)
++        except asyncio.CancelledError:raise
++        except Exception:
++            # Never write provider response, payload, addresses or credentials.
++            LOG.error("Fiscal worker requires reconciliation")
++        await asyncio.sleep(8)
++
++def status(store):
++    with store._lock:
++        db=store._db
++        row=db.execute("SELECT blocked,heartbeat FROM pm_fiscal_meta WHERE id=1").fetchone()
++        return {"blocked":bool(row[0]),"heartbeat":row[1],
++            "lots":db.execute("SELECT state,registration,count(*) FROM pm_fiscal_lots GROUP BY state,registration").fetchall(),
++            "receipts":db.execute("SELECT state,count(*),sum(cents) FROM pm_fiscal_receipts GROUP BY state").fetchall(),
++            "refunds":db.execute("SELECT registration,count(*) FROM pm_fiscal_refunds GROUP BY registration").fetchall(),
++            "pending":db.execute("SELECT count(*) FROM pm_fiscal_events WHERE done=0").fetchone()[0],
++            "issues":db.execute("""SELECT checkout,issue FROM pm_fiscal_lots WHERE issue<>''
++                UNION ALL SELECT checkout,issue FROM pm_fiscal_receipts WHERE issue<>''
++                UNION ALL SELECT checkout,issue FROM pm_fiscal_refunds WHERE issue<>'' LIMIT 100""").fetchall()}
++
++async def admin_page(request):
++    from .podmasterye_admin_web import check,shell
++    from html import escape
++    await check(request)
++    s=await run_in_threadpool(status,request.app.state.identity)
++    mode="Контрольное пополнение: 1 монета, только администратор" if os.getenv("YOOKASSA_PILOT_ONLY")=="1" else "Обычный режим"
++    body=f'<section><h2>ЮKassa · {mode}</h2><p>Приём платежей: {"включён" if os.getenv("YOOKASSA_PAYMENTS_ENABLED")=="1" else "отключён"}. Фискальный обработчик: {"включён" if enabled() else "выключен"}.</p><p>Необработанные события: {s["pending"]}. Блокировка сверки: {"да" if s["blocked"] else "нет"}.</p></section>'
++    body+='<section><h2>Первичные чеки</h2><table><thead><tr><th>Платёж</th><th>Регистрация чека</th><th>Количество</th></tr></thead><tbody>'
++    for a,b,c in s["lots"]:body+=f'<tr><td>{escape(a)}</td><td>{escape(b)}</td><td>{c}</td></tr>'
++    body+='</tbody></table></section><section><h2>Чеки зачёта предоплаты</h2><table><thead><tr><th>Статус</th><th>Количество</th><th>Рубли</th></tr></thead><tbody>'
++    for a,b,c in s["receipts"]:body+=f'<tr><td>{escape(a)}</td><td>{b}</td><td>{rubles(c)}</td></tr>'
++    body+='</tbody></table></section><section><h2>Чеки возврата</h2>'
++    for a,b in s["refunds"]:body+=f'<p>{escape(a)}: {b}</p>'
++    if not s["refunds"]:body+='<p>Возвратов нет.</p>'
++    body+='</section><section><h2>Требует сверки</h2>'
++    for oid,issue in s["issues"]:body+=f'<p>{escape(oid)} · {escape(issue)}</p>'
++    if not s["issues"]:body+='<p>Нет обнаруженных ошибок.</p>'
++    return shell("fiscal","Платежи и чеки",body+'</section>')
++
++def routes():
++    from starlette.routing import Route
++    return [Route("/admin/fiscal",admin_page)]
+--- a/products/harness-platform/platform_core/checkout.py
++++ b/products/harness-platform/platform_core/checkout.py
+@@ -12,7 +12,7 @@
+ from starlette.responses import JSONResponse, Response
+ from starlette.routing import Route
+ 
+-from . import coins
++from . import coins, podmasterye_fiscal as fiscal
+ from .browser_session import _form_fields, _PRIVATE_HEADERS, browser_token
+ from .identity import _principal, AuthenticationError
+ from .operation_grants import ensure_operation_schema
+@@ -35,8 +35,15 @@
+ 
+ 
+ def merchant():
+-    if os.getenv("YOOKASSA_PAYMENTS_ENABLED") != "1" or fiscal_policy() is None:
+-        return None
++    policy=fiscal_policy()
++    if os.getenv("YOOKASSA_PAYMENTS_ENABLED") != "1" or policy is None:
++        return None
++    if policy["payment_mode"]=="full_prepayment" and not fiscal.enabled():
++        return None
++    return merchant_credentials()
++
++
++def merchant_credentials():
+     shop = os.getenv("YOOKASSA_SHOP_ID", "")
+     directory = os.getenv("CREDENTIALS_DIRECTORY", "")
+     if not re.fullmatch(r"[1-9][0-9]{3,15}", shop) or not directory:
+@@ -87,6 +94,8 @@
+     count = quantity(request.query_params.get("coins", "100"))
+     rate = await run_in_threadpool(request.app.state.identity.public_coin_price)
+     enabled = bool(merchant())
++    if enabled and (fiscal_policy() or {}).get("payment_mode")=="full_prepayment":
++        enabled=await run_in_threadpool(fiscal.accepting,request.app.state.identity)
+     if enabled and os.getenv("YOOKASSA_PILOT_ONLY") == "1":
+         enabled = count == 1 and await is_pilot_admin(request)
+     return response({"total": coins.purchase_total(rate, count), "enabled": enabled})
+@@ -100,7 +109,7 @@
+         return False
+ 
+ 
+-def order_for(store, token, key, count, total):
++def order_for(store, token, key, count, total, fiscal_snapshot=None):
+     with store._write() as db:
+         _, workspace = _principal(db, token)
+         ensure_operation_schema(db)
+@@ -112,6 +121,7 @@
+                 raise HTTPException(409, "Сумма заказа изменилась. Проверьте итог.")
+             if status != "pending":
+                 return order, None, status, None
++            fiscal.snapshot(db,order,workspace,count,total,fiscal_snapshot)
+             saved_widget = db.execute(
+                 "SELECT confirmation_token FROM coin_checkout_widgets WHERE checkout_id=?",
+                 (order,)).fetchone()
+@@ -125,9 +135,14 @@
+             raise HTTPException(409, "Стоимость изменилась. Проверьте новую сумму.")
+         if coins.unallocated(db, workspace) < count * coins.UNIT:
+             raise HTTPException(409, "Сумма превышает доступный лимит пополнения.")
++        if fiscal_snapshot and fiscal_snapshot[2]["payment_mode"]=="full_prepayment":
++            if os.getenv("YOOKASSA_PILOT_ONLY")=="1" and db.execute(
++                "SELECT 1 FROM coin_checkouts WHERE status IN('pending','succeeded') LIMIT 1").fetchone():
++                raise HTTPException(409,"Контрольный платёж уже создан. Завершите его сверку.")
+         order = str(uuid4())
+         db.execute("""INSERT INTO coin_checkouts(id,workspace_id,request_key,quantity,total)
+                       VALUES(?,?,?,?,?)""", (order, workspace, key, count, total))
++        fiscal.snapshot(db,order,workspace,count,total,fiscal_snapshot)
+         return order, None, "pending", None
+ 
+ 
+@@ -136,7 +151,7 @@
+ 
+ 
+ async def provider(method, path, merchant_auth, *, resource="payments", **kwargs):
+-    if resource not in {"payments", "refunds"}:
++    if resource not in {"payments", "refunds", "receipts"}:
+         raise ValueError("Unsupported provider resource")
+     try:
+         async with httpx.AsyncClient(timeout=12, follow_redirects=False) as client:
+@@ -174,13 +189,17 @@
+             raise HTTPException(502, "Платёж требует сверки.")
+         status = data.get("status")
+         if previous != "pending":
++            if previous=="succeeded" and status=="succeeded" and data.get("paid") is True:
++                fiscal.paid(db,order,payment_id,shop,data)
+             return previous, None, None
+         url, confirmation_token = None, None
+         if status == "succeeded" and data.get("paid") is True:
+             db.execute("UPDATE coin_checkouts SET status='succeeded' WHERE id=?", (order,))
++            fiscal.paid(db,order,payment_id,shop,data)
+             coins.grant(db, "yookassa", payment_id, workspace, str(count), "Покупка монет")
+             db.execute("DELETE FROM coin_checkout_widgets WHERE checkout_id=?", (order,))
+         elif status == "canceled":
++            fiscal.cancel(db,order)
+             db.execute("UPDATE coin_checkouts SET status='canceled' WHERE id=?", (order,))
+             db.execute("DELETE FROM coin_checkout_widgets WHERE checkout_id=?", (order,))
+         elif status == "pending":
+@@ -220,6 +239,8 @@
+     auth = merchant()
+     if not auth:
+         return response({"detail": "Приём платежей пока недоступен."}, 503)
++    if (fiscal_policy() or {}).get("payment_mode")=="full_prepayment" and not await run_in_threadpool(fiscal.accepting,store):
++        raise HTTPException(503,"Фискализация ожидает сверки. Новые платежи временно отключены.")
+     fields = await _form_fields(request, {"coins", "total", "key"})
+     count = quantity(fields["coins"])
+     if os.getenv("YOOKASSA_PILOT_ONLY") == "1" and (count != 1 or not await is_pilot_admin(request)):
+@@ -237,7 +258,8 @@
+     customer_email = await run_in_threadpool(verified_contact)
+     receipt = receipt_data(customer_email, count, fields["total"])
+     order, url, status, confirmation_token = await run_in_threadpool(
+-        order_for, store, token, fields["key"], count, fields["total"])
++        order_for, store, token, fields["key"], count, fields["total"],
++        (customer_email,auth[0],fiscal_policy()))
+     if url or confirmation_token or status != "pending":
+         return response({"url":url, "status":status, "confirmationToken":confirmation_token})
+     payload = {"amount": {"value": fields["total"], "currency": "RUB"}, "capture": True,
+@@ -251,6 +273,7 @@
+             with store._write() as db:
+                 db.execute("""UPDATE coin_checkouts SET status='canceled' WHERE id=?
+                               AND provider_id IS NULL AND status='pending'""", (order,))
++                fiscal.cancel(db,order)
+         await run_in_threadpool(cancel_rejected)
+         return response({"status":"canceled", "url":None})
+     status, url, confirmation_token = await run_in_threadpool(
+@@ -288,7 +311,7 @@
+         # Payment creation may be pending or its outcome uncertain.
+         # Do not create another payment to 'check' its status.
+         return response({"status": "pending", "url": url})
+-    auth = merchant()
++    auth = merchant() or merchant_credentials()
+     if not auth:
+         return response({"status": "pending", "url": None, "detail": "Проверка оплаты временно недоступна."}, 503)
+     verified = await provider("GET", "/" + payment_id, auth)
+@@ -333,6 +356,7 @@
+             previous = db.execute("SELECT refund_id FROM coin_refunds WHERE checkout_id=?", (order,)).fetchone()
+             if previous is None or previous[0] != refund_id:
+                 raise HTTPException(409, "Возврат требует проверки.")
++            fiscal.record_refund(db,order,refund,shop)
+             return
+         if state != "succeeded":
+             raise HTTPException(409, "Платёж ещё не подтверждён.")
+@@ -340,6 +364,7 @@
+                            (payment_id, workspace)).fetchone()
+         if grant is None or grant[0] != count * coins.UNIT:
+             raise HTTPException(409, "Начисление требует проверки.")
++        fiscal.record_refund(db,order,refund,shop)
+         db.execute("""INSERT INTO coin_refunds(refund_id,payment_id,checkout_id,workspace_id,amount)
+                       VALUES(?,?,?,?,?)""", (refund_id,payment_id,order,workspace,total))
+         db.execute("DELETE FROM coin_grants WHERE issuer='yookassa' AND key=? AND workspace_id=?",
+@@ -348,7 +373,7 @@
+ 
+ 
+ async def notification(request):
+-    auth = merchant()
++    auth = merchant() or merchant_credentials()
+     if not auth:
+         return Response(status_code=503)
+     raw = bytearray()
+--- a/products/harness-platform/platform_core/chat_api.py
++++ b/products/harness-platform/platform_core/chat_api.py
+@@ -138,10 +138,13 @@
+                         import asyncio
+                         from .media_maintenance import maintain
+                         media_task=asyncio.create_task(maintain(app.state))
++                        from . import podmasterye_fiscal
++                        fiscal_task=asyncio.create_task(podmasterye_fiscal.maintain(app.state))
+                         try:yield
+                         finally:
+                             media_task.cancel()
+-                            await asyncio.gather(media_task,return_exceptions=True)
++                            fiscal_task.cancel()
++                            await asyncio.gather(media_task,fiscal_task,return_exceptions=True)
+                             await app.state.provider_balances.close()
+                 finally:
+                     if app.state.market_collector:
+@@ -243,9 +246,9 @@
+             return JSONResponse({"error": exc.detail}, status_code=exc.status_code, headers=exc.headers)
+         return JSONResponse({"error": "Invalid input"}, status_code=400)
+ 
+-    from . import model_router, podmasterye_market_operations
++    from . import model_router, podmasterye_market_operations, podmasterye_fiscal
+     return Starlette(lifespan=lifespan,middleware=[Middleware(PrivateResponses)],routes=[
+-        *browser_routes(),*guest_routes(),*web_routes(),*podmasterye_admin_web.routes(),*podmasterye_guest_funnel_web.routes(),*podmasterye_visits.routes(),*provider_balances.routes(_token,_body),
++        *browser_routes(),*guest_routes(),*web_routes(),*podmasterye_admin_web.routes(),*podmasterye_guest_funnel_web.routes(),*podmasterye_visits.routes(),*podmasterye_fiscal.routes(),*provider_balances.routes(_token,_body),
+         *[r for r in admin_statistics.routes() if r.path not in ("/admin/statistics/remove","/admin/statistics/remove-batch")],
+         *turn_progress.routes(_token),*provider_keys.routes(_token,_body),*chat_defaults.routes(_token,_body),*model_router.routes(_token,_body),
+         Route("/api/wallet",wallet),Route("/api/wallet/balance",wallet),
+--- a/products/harness-platform/platform_core/podmasterye_domain.py
++++ b/products/harness-platform/platform_core/podmasterye_domain.py
+@@ -65,6 +65,8 @@
+         agent.init(db)
+         from . import podmasterye_router as router
+         router.init(db)
++        from . import podmasterye_fiscal
++        podmasterye_fiscal.install(db)
+         from . import workshop_write_permissions as permissions
+         permissions.init(db)
+         db.execute("""CREATE TABLE IF NOT EXISTS pm_turn_attachments(
+--- a/products/harness-platform/platform_core/podmasterye_admin_web.py
++++ b/products/harness-platform/platform_core/podmasterye_admin_web.py
+@@ -15,7 +15,7 @@
+ from .web_ui import version_asset_urls
+ 
+ UI=Path(__file__).resolve().parents[1]/"native/web"
+-PAGES=(("","Обзор"),("keys","API-ключи"),("models","Модели"),("telegram","Telegram"),("coins","Монеты"),("usage","Расходы ИИ"),("matrix","Матрица и фильтры"),("statistics","Пользователи"),("visits","Посещения"),("guest-funnel","Гостевой чат и воронка"))
++PAGES=(("","Обзор"),("keys","API-ключи"),("models","Модели"),("telegram","Telegram"),("coins","Монеты"),("fiscal","Платежи и чеки"),("usage","Расходы ИИ"),("matrix","Матрица и фильтры"),("statistics","Пользователи"),("visits","Посещения"),("guest-funnel","Гостевой чат и воронка"))
+ HEADERS={**_PRIVATE_HEADERS,"Content-Security-Policy":"default-src 'none'; script-src 'self'; manifest-src 'self'; style-src 'self'; connect-src 'self'; img-src 'self' data:; form-action 'self'; frame-ancestors 'none'; base-uri 'none'","Referrer-Policy":"no-referrer"}
+ 
+ def nav(active):
+@@ -47,7 +47,7 @@
+     token=await check(request)
+     name=request.url.path.removeprefix("/admin").strip("/")
+     titles=dict(PAGES)
+-    if name not in titles or name in ("statistics","visits","guest-funnel"):raise HTTPException(404)
++    if name not in titles or name in ("statistics","visits","guest-funnel","fiscal"):raise HTTPException(404)
+     content=(UI/("pm-admin-"+(name or "overview")+".html")).read_text()
+     scripts=["podmasterye-admin.js"]
+     if name=="matrix":scripts.append("podmasterye-matrix-admin.js")
+@@ -63,4 +63,4 @@
+     return shell(name,titles[name],content,scripts=scripts,initial_data=initial_data)
+ 
+ def routes():
+-    return [Route("/admin"+("/"+name if name else ""),page) for name,_ in PAGES if name not in ("statistics","visits","guest-funnel")]
++    return [Route("/admin"+("/"+name if name else ""),page) for name,_ in PAGES if name not in ("statistics","visits","guest-funnel","fiscal")]
+--- /dev/null
++++ b/products/harness-platform/tests/test_podmasterye_fiscal_v50.py
+@@ -0,0 +1,171 @@
++import asyncio
++import json
++import os
++import sqlite3
++import time
++import unittest
++from pathlib import Path
++from tempfile import TemporaryDirectory
++from unittest.mock import patch
++from uuid import uuid4
++from starlette.exceptions import HTTPException
++from platform_core import coins, checkout, podmasterye_fiscal as f
++from platform_core.identity import IdentityStore
++from platform_core.operation_grants import ensure_operation_schema
++
++POLICY={"vat_code":1,"payment_mode":"full_prepayment","payment_subject":"service"}
++SHOP="1548476"
++class FiscalV50(unittest.TestCase):
++    def setUp(self):
++        self.tmp=self.enterContext(TemporaryDirectory())
++        self.path=Path(self.tmp)/"ledger.db"
++        self.store=self.enterContext(IdentityStore(self.path))
++        self.store.create_account("owner@example.test","fixture-password")
++        self.token=self.store.login("owner@example.test","fixture-password")
++        with self.store._write() as db:
++            self.ws,self.actor=db.execute("SELECT workspace_id,actor_id FROM identity_accounts").fetchone()
++            ensure_operation_schema(db)
++            f.install(db)
++        self.enterContext(patch.dict(os.environ,{"YOOKASSA_FISCAL_WORKER":"1","YOOKASSA_PAYMENT_MODE":"full_prepayment"}))
++    def select(self,sql,args=()):
++        with self.store._lock:return self.store._db.execute(sql,args).fetchall()
++    def purchase(self,count=3,total="3.60",registration="succeeded"):
++        with patch.dict(os.environ,{"YOOKASSA_PILOT_ONLY":"0"}):
++            oid,_,_,_=checkout.order_for(self.store,self.token,str(uuid4()),count,total,("owner@example.test",SHOP,POLICY))
++        pid=str(uuid4())
++        data={"id":pid,"amount":{"value":total,"currency":"RUB"},"metadata":{"order":oid},
++              "recipient":{"account_id":SHOP},"test":False,"status":"succeeded","paid":True,
++              "receipt_registration":registration}
++        checkout.apply_payment(self.store,oid,data,SHOP)
++        return oid,pid,data
++    def spend(self,units,aid=None):
++        # A separate connection models the shared native gateway writer.
++        aid=aid or uuid4().hex;op=uuid4().hex
++        with sqlite3.connect(self.path) as db:
++            db.execute("PRAGMA foreign_keys=ON")
++            db.execute("INSERT INTO usage_operations(operation_id,actor_id,workspace_id,chat_id,source,run_key) VALUES(?,?,?,?,?,?)",
++                       (op,self.actor,self.ws,"","test",op))
++            db.execute("INSERT INTO coin_orders(operation_id,workspace_id,cap,markup,coins_per_usd,closed) VALUES(?,?,?,?,?,1)",
++                       (op,self.ws,units,0,1))
++            db.execute("INSERT INTO coin_attempts(attempt_id,operation_id,bound,model,started_ms,rate_version,period) VALUES(?,?,?,?,?,?,?)",
++                       (aid,op,units,"fixture",1,"fixture","2026-12"))
++            db.execute("UPDATE coin_attempts SET charge=? WHERE attempt_id=?",(units,aid))
++        return aid
++    def drain(self):
++        with self.store._write() as db:f.drain(db);f.prepare_receipts(db)
++    def confirm_receipt(self,remote_status="succeeded"):
++        job=f.next_job(self.store)
++        self.assertIsNotNone(job)
++        kind,row=job;self.assertEqual(kind,"receipt")
++        data=json.loads(row[3]);data.update(id="rt-"+str(uuid4()),status=remote_status)
++        f.receipt_result(self.store,row,data)
++        return row,data
++    def test_bonus_then_paid_original_price_and_fraction(self):
++        oid,_,data=self.purchase()
++        checkout.apply_payment(self.store,oid,data,SHOP)
++        self.spend(10*coins.UNIT)
++        self.drain()
++        self.assertEqual(self.select("SELECT used,allocated FROM pm_fiscal_lots"),[(0,0)])
++        self.assertEqual(self.select("SELECT count(*) FROM pm_fiscal_receipts"),[(0,)])
++        self.spend(coins.UNIT//1000);self.drain()
++        self.assertEqual(self.select("SELECT allocated FROM pm_fiscal_lots"),[(0,)])
++        with self.store._write() as db:coins.set_sale_pricing(db,"30")
++        self.spend(coins.UNIT-coins.UNIT//1000);self.drain()
++        self.assertEqual(self.select("SELECT used,allocated FROM pm_fiscal_lots"),[(coins.UNIT,120)])
++        row,data=self.confirm_receipt()
++        self.assertEqual(data["settlements"],[{"type":"prepayment","amount":{"value":"1.20","currency":"RUB"}}])
++        self.assertEqual(data["items"][0]["vat_code"],1)
++        self.spend(2*coins.UNIT);self.drain();self.confirm_receipt()
++        self.assertEqual(self.select("SELECT used,allocated,queued FROM pm_fiscal_lots"),[(3*coins.UNIT,360,360)])
++        self.assertEqual(self.select("SELECT sum(cents),count(*) FROM pm_fiscal_receipts WHERE state='succeeded'"),[(360,2)])
++        self.drain();self.assertEqual(self.select("SELECT count(*) FROM pm_fiscal_receipts"),[(2,)])
++    def test_two_lots_and_no_charge_for_pending(self):
++        self.purchase()
++        with self.store._write() as db:coins.set_sale_pricing(db,"30")
++        self.purchase(2,"2.60")
++        self.spend(14*coins.UNIT);self.drain()
++        self.assertEqual(self.select("SELECT used,allocated FROM pm_fiscal_lots ORDER BY opened"),
++                         [(3*coins.UNIT,360),(coins.UNIT,130)])
++    def test_rollback_spend_not_captured(self):
++        before=self.select("SELECT count(*) FROM pm_fiscal_events")
++        try:
++            with self.store._write() as db:
++                coins.grant(db,"fixture","rollback",self.ws,"1","fixture")
++                raise ValueError("rollback")
++        except ValueError:pass
++        self.assertEqual(self.select("SELECT count(*) FROM pm_fiscal_events"),before)
++    def test_retry_exact_payload_and_known_receipt_get(self):
++        self.purchase()
++        self.spend(11*coins.UNIT);self.drain()
++        now=int(time.time())
++        kind,row=f.next_job(self.store,now);self.assertEqual(kind,"receipt")
++        f.receipt_result(self.store,row,None,"provider_unavailable")
++        kind,second=f.next_job(self.store,now+21)
++        self.assertEqual(row[0:4],second[0:4])
++        reply=json.loads(second[3]);reply.update(id="rt-"+str(uuid4()),status="pending")
++        f.receipt_result(self.store,second,reply)
++        kind,third=f.next_job(self.store,now+100)
++        self.assertEqual(third[2],reply["id"])
++        reply["status"]="succeeded"
++        f.receipt_result(self.store,third,reply)
++        self.assertEqual(self.select("SELECT attempts,state FROM pm_fiscal_receipts"),[(2,"succeeded")])
++    def test_expired_idempotence_window_blocks(self):
++        self.purchase();self.spend(11*coins.UNIT);self.drain()
++        kind,row=f.next_job(self.store)
++        with self.store._write() as db:
++            db.execute("UPDATE pm_fiscal_receipts SET first_sent=?,next_at=0",(int(time.time())-24*3600,))
++        self.assertIsNone(f.next_job(self.store))
++        self.assertEqual(self.select("SELECT state FROM pm_fiscal_receipts"),[("review",)])
++        self.assertFalse(f.accepting(self.store))
++    def test_initial_registration_required(self):
++        oid,pid,data=self.purchase(registration="pending")
++        self.spend(11*coins.UNIT);self.drain()
++        self.assertEqual(self.select("SELECT count(*) FROM pm_fiscal_receipts"),[(0,)])
++        kind,row=f.next_job(self.store);self.assertEqual(kind,"initial")
++        f.initial_result(self.store,row,dict(data,receipt_registration="succeeded"))
++        self.drain();self.assertEqual(self.select("SELECT count(*) FROM pm_fiscal_receipts"),[(1,)])
++    def test_refund_before_use_no_closing_receipt(self):
++        oid,pid,data=self.purchase()
++        refund={"id":str(uuid4()),"payment_id":pid,"status":"succeeded","amount":data["amount"]}
++        checkout.apply_full_refund(self.store,oid,refund,dict(data,refunded_amount=data["amount"]),SHOP)
++        self.drain()
++        self.assertEqual(self.select("SELECT state FROM pm_fiscal_lots"),[("refunded",)])
++        self.assertEqual(self.select("SELECT count(*) FROM pm_fiscal_receipts"),[(0,)])
++    def test_refund_after_use_requires_review(self):
++        oid,pid,data=self.purchase();self.spend(11*coins.UNIT);self.drain()
++        refund={"id":str(uuid4()),"payment_id":pid,"status":"succeeded","amount":data["amount"]}
++        checkout.apply_full_refund(self.store,oid,refund,dict(data,refunded_amount=data["amount"]),SHOP)
++        self.drain()
++        self.assertEqual(self.select("SELECT state FROM pm_fiscal_lots"),[("refund_review",)])
++        self.assertEqual(self.select("SELECT state FROM pm_fiscal_receipts"),[("review",)])
++        self.assertFalse(f.accepting(self.store))
++    def test_pilot_single_payment_and_immutable_snapshot(self):
++        with patch.dict(os.environ,{"YOOKASSA_PILOT_ONLY":"1"}):
++            key=str(uuid4())
++            oid,*_=checkout.order_for(self.store,self.token,key,1,"1.20",("owner@example.test",SHOP,POLICY))
++            self.assertEqual(checkout.order_for(self.store,self.token,key,1,"1.20",("owner@example.test",SHOP,POLICY))[0],oid)
++            with self.assertRaises(HTTPException):checkout.order_for(self.store,self.token,key,1,"1.20",("different@example.test",SHOP,POLICY))
++            with self.assertRaises(HTTPException):checkout.order_for(self.store,self.token,str(uuid4()),1,"1.20",("owner@example.test",SHOP,POLICY))
++    def test_transport_receipt_sends_prepaid_type(self):
++        self.purchase();self.spend(11*coins.UNIT);self.drain()
++        calls=[]
++        async def provider(method,path,auth,**kw):
++            calls.append((method,path,kw))
++            result=dict(kw["json"]);result.update(id="rt-"+str(uuid4()),status="succeeded")
++            return result
++        self.assertTrue(asyncio.run(f.tick(self.store,(SHOP,"fixture"),provider)))
++        self.assertEqual(len(calls),1);self.assertEqual(calls[0][2]["resource"],"receipts")
++        self.assertEqual(calls[0][2]["json"]["items"][0]["payment_mode"],"full_payment")
++        self.assertEqual(self.select("SELECT state FROM pm_fiscal_receipts"),[("succeeded",)])
++    def test_refund_registration_poll_and_replay(self):
++        oid,pid,data=self.purchase()
++        refund={"id":str(uuid4()),"payment_id":pid,"status":"succeeded","amount":data["amount"],
++                "receipt_registration":"pending"}
++        payment=dict(data,refunded_amount=data["amount"])
++        checkout.apply_full_refund(self.store,oid,refund,payment,SHOP)
++        checkout.apply_full_refund(self.store,oid,refund,payment,SHOP)
++        self.assertEqual(self.select("SELECT registration,count(*) FROM pm_fiscal_refunds"),[("pending",1)])
++        kind,row=f.next_job(self.store)
++        self.assertEqual(kind,"refund")
++        f.refund_result(self.store,row,dict(refund,receipt_registration="succeeded"))
++        self.assertEqual(self.select("SELECT registration FROM pm_fiscal_refunds"),[("succeeded",)])
