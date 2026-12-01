@@ -1,0 +1,219 @@
+--- a/products/harness-platform/native/web/podmasterye.css
++++ b/products/harness-platform/native/web/podmasterye.css
+@@ -183,7 +183,7 @@
+ 
+ body[data-mode="member"][data-pm-surface="work"] .layout>main .pm-work-header{background:var(--bg)}
+ /* The three panel controls use one geometry in every layout and theme. */
+-body[data-mode="member"] .layout :is(#close-nav,#close-helper,#expand-work){
++body[data-mode="member"] .layout :is(#close-nav,#close-helper,#expand-work,.pm-pane-menu){
+  display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto;
+  box-sizing:border-box;width:116px;max-width:100%;height:36px;min-height:36px;
+  min-width:0;padding:0 10px;font-size:13px;line-height:1.2;font-weight:550;
+@@ -205,3 +205,7 @@
+ .pm-format-list small{display:block;margin-top:5px}
+ 
+ .pm-agent-confirmation{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:8px}.pm-agent-confirmation small{width:100%;color:var(--muted)}.pm-agent-confirmation button{font-size:13px;padding:6px 10px}
++
++/* Menu recovery uses the same controller; only the visible surface exposes it. */
++body[data-mode="member"] .layout .pm-pane-menu[hidden]{display:none!important}
++body[data-mode="member"] .layout>main .pm-work-header strong{margin-right:auto}
+--- a/products/harness-platform/native/web/podmasterye-extra.js
++++ b/products/harness-platform/native/web/podmasterye-extra.js
+@@ -83,7 +83,15 @@
+  expand.textContent=visible?'Свернуть':'Помощник';
+  expand.setAttribute('aria-label',visible?'Свернуть мастерскую':'Открыть помощника');
+  expand.setAttribute('aria-expanded',String(visible));
+- q('#toggle-nav').setAttribute('aria-expanded',String(panes.navOpen));
++ const nav=q('#toggle-nav');
++ nav.setAttribute('aria-expanded',String(panes.navOpen));
++ nav.setAttribute('aria-label',panes.navOpen?'Свернуть меню':'Открыть меню');
++ nav.title=nav.getAttribute('aria-label');
++ // The first visible surface always has a textual menu recovery control.
++ for(const control of qa('[data-open-member-menu]')){
++  control.hidden=panes.navOpen||control.dataset.openMemberMenu!==(visible?'assistant':'work');
++  control.setAttribute('aria-expanded',String(panes.navOpen));
++ }
+ }
+ function persistPanes(){
+  if(!compactLayout.matches&&panes){
+@@ -122,6 +130,9 @@
+  if(nav){
+   panes=initialPanes();
+   nav.onclick=toggleNav;
++  for(const control of qa('[data-open-member-menu]')){
++   control.onclick=()=>{if(!panes.navOpen)toggleNav();};
++  }
+   q('#close-nav').onclick=()=>{if(panes.navOpen)toggleNav();};
+   helper.onclick=()=>{if(helperVisible())showWork(true);else showHelper();};
+   close.onclick=()=>showWork(workVisible());
+--- a/products/harness-platform/platform_core/podmasterye_brand.py
++++ b/products/harness-platform/platform_core/podmasterye_brand.py
+@@ -6,8 +6,8 @@
+ 
+ UI = Path(__file__).resolve().parents[1] / "native/web"
+ SIZES = (16,32,48,64,96,180,192,512)
+-# The original source's content hash, so cached old icon links never persist.
+-VERSION = "bb90a958c3147c33"
++# Content version includes the rounded-corner variant for cache invalidation.
++VERSION = "bb90a958c3147c33-r2"
+ BRAND_MARK = ('<img class="brand-mark" src="/assets/masterskaya-icon-64.png?v='
+               + VERSION + '" width="32" height="32" alt="" aria-hidden="true">')
+ BRAND_HEAD = (
+--- a/products/harness-platform/platform_core/web_ui.py
++++ b/products/harness-platform/platform_core/web_ui.py
+@@ -76,10 +76,10 @@
+     workshop_demo='<button id="workshop-demo" type="button" class="secondary">Открыть демонстрационную мастерскую</button>' if multiple else ""
+     workshop_list='<div id="workshop-list"></div>' if multiple else ""
+ 
+-    return document("Мастерская",f'''<header class="top"><button class="icon-btn" type="button" id="toggle-nav" aria-label="Показать или скрыть меню" title="Меню"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16"/></svg></button>{BRAND_MARK}<b>Мастерская</b><span class="spacer"></span><span class="account-name">{escape(login)}</span><div class="account-meta"><span id="balance-label">Баланс —</span><button data-buy-coins>Пополнить</button></div><button type="button" class="icon-btn" id="theme-quick" aria-label="Сменить тему" title="Тема">◐</button><button type="button" class="icon-btn" id="toggle-helper" aria-controls="assistant-pane" aria-expanded="true" aria-label="Свернуть помощника" title="Свернуть помощника"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M15 4v16"/></svg></button><form method="post" action="/logout"><button class="secondary">Выйти</button></form></header>
+-    <div class="layout"><nav aria-label="Разделы мастерской"><div class="pm-nav-header"><strong>Меню</strong><button type="button" class="secondary" id="close-nav" aria-label="Свернуть меню">Свернуть</button></div>{workshop_select}<button data-page="summary">Сводка</button><div class="nav-group">Производство</div><button data-page="products">Изделия и рецептуры</button><button data-page="materials">Материалы</button><button data-page="stock">Склад</button><button data-page="purchases">Закупки</button><button data-page="manufacture">Производство</button><button data-page="planning">План закупок</button><div class="nav-group">Продажи и экономика</div><button data-page="sales">Продажи</button><button data-page="expenses">Расходы</button><button data-page="assets">Оборудование</button><button data-page="finance">Финансы и отчёты</button><button data-page="unit">Юнит-экономика</button><button data-page="journal">Журнал операций</button><div class="nav-group">Управление</div><button data-page="tasks">Задачи</button><button data-page="workers">Учёт труда</button><button data-page="integrations">Интеграции</button><button data-page="settings">Настройки</button><div class="nav-group">Аккаунт</div><button data-page="wallet">Баланс ИИ</button>{admin_nav}<div class="nav-foot"><a href="/kalkulyator">Калькулятор себестоимости</a></div></nav>
+-    <aside id="assistant-pane" aria-label="Помощник"><div class="assistant-header"><h2>Помощник</h2><button type="button" class="secondary" id="close-helper" aria-label="Мастерская" title="Открыть мастерскую">Мастерская</button></div><div class="assistant-intro"><h1>С чего начнём?</h1><p>Напишите, что нужно сделать в мастерской: добавить закупку, рассчитать себестоимость или посмотреть прибыль.</p></div><div id="messages" class="messages" aria-live="polite"></div><form id="assistant-form" class="composer" data-composer-card><div id="attachment-drafts" class="pm-attachment-drafts" hidden></div><label><span class="sr-only">Задача</span><textarea name="text" data-composer-input rows="1" maxlength="4000" placeholder="Напишите задачу…"></textarea></label><div class="composer-footer"><button type="button" id="attach-file" class="pm-attach" disabled aria-label="Прикрепить файлы" title="Прикрепить файлы"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button><input type="file" id="attachment-picker" multiple hidden accept="{accept_files}" aria-label="Выбрать файлы"><span class="spacer"></span><button type="submit" disabled aria-label="Отправить" title="Отправить"><svg viewBox="0 0 24 24"><path d="M12 19V5m-6 6 6-6 6 6"/></svg></button></div></form><details class="pm-format-help"><summary>Форматы файлов ({len(extensions)})</summary><div class="pm-format-list">{file_help}<small>До 10 файлов в сообщении, до 8 МиБ на файл. Распознавание отдельных форматов может требовать платной обработки.</small></div></details><p id="assistant-status" class="assistant-status" role="status"></p></aside>
+-    <main id="work-pane" aria-label="Мастерская"><div class="pm-work-header"><strong>Мастерская</strong><button type="button" id="expand-work" class="secondary" aria-label="Свернуть мастерскую">Свернуть</button></div><div class="toolstrip" id="accounting-filters"><label>Период<select id="period-preset"><option value="all">Весь период</option><option value="custom" disabled>Выбранный период</option><option value="month">Текущий месяц</option><option value="previous">Прошлый месяц</option><option value="quarter">Последние 3 месяца</option><option value="year">Текущий год</option></select></label><label>С даты<input id="period-from" type="date"></label><label>По дату<input id="period-to" type="date"></label><button id="period-apply" type="button">Показать</button><button id="period-clear" class="secondary" type="button">Весь период</button><label>Поиск в каталоге<input id="catalog-filter" type="search" placeholder="Название или категория"></label><label>Категория<select id="catalog-category"><option value="">Все категории</option></select></label><label class="check"><input type="checkbox" id="show-archived"> Архив</label></div><p id="accounting-status" class="book-status" role="status"></p><section data-panel="summary"><h1 id="workshop-caption">Моя мастерская</h1><p class="hint">Финансы за выбранный период; запасы и долги — текущие.</p><div id="calc-pending" class="panel" hidden><h3>Сохранить расчёт из калькулятора</h3><p>Расчёт будет перенесён в мастерскую.</p><div class="button-group"><button id="calc-accept" type="button">Сохранить изделие</button><button id="calc-discard" type="button" class="secondary">Не сохранять</button></div></div><div id="summary"></div><h3>Ближайшие задачи</h3><div id="summary-reminders"></div><h3>Пора докупить</h3><div id="summary-purchases"></div><h3 class="section-subtitle">Динамика выручки и прибыли</h3><div id="summary-chart"></div><h3>Распределение выручки</h3><div id="summary-distribution"></div><div class="toolstrip"><a href="/kalkulyator">Калькулятор нового изделия</a></div></section>
++    return document("Мастерская",f'''<header class="top"><button class="icon-btn" type="button" id="toggle-nav" aria-controls="member-nav" aria-label="Показать или скрыть меню" title="Меню"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16"/></svg></button>{BRAND_MARK}<b>Мастерская</b><span class="spacer"></span><span class="account-name">{escape(login)}</span><div class="account-meta"><span id="balance-label">Баланс —</span><button data-buy-coins>Пополнить</button></div><button type="button" class="icon-btn" id="theme-quick" aria-label="Сменить тему" title="Тема">◐</button><button type="button" class="icon-btn" id="toggle-helper" aria-controls="assistant-pane" aria-expanded="true" aria-label="Свернуть помощника" title="Свернуть помощника"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M15 4v16"/></svg></button><form method="post" action="/logout"><button class="secondary">Выйти</button></form></header>
++    <div class="layout"><nav id="member-nav" aria-label="Разделы мастерской"><div class="pm-nav-header"><strong>Меню</strong><button type="button" class="secondary" id="close-nav" aria-label="Свернуть меню">Свернуть</button></div>{workshop_select}<button data-page="summary">Сводка</button><div class="nav-group">Производство</div><button data-page="products">Изделия и рецептуры</button><button data-page="materials">Материалы</button><button data-page="stock">Склад</button><button data-page="purchases">Закупки</button><button data-page="manufacture">Производство</button><button data-page="planning">План закупок</button><div class="nav-group">Продажи и экономика</div><button data-page="sales">Продажи</button><button data-page="expenses">Расходы</button><button data-page="assets">Оборудование</button><button data-page="finance">Финансы и отчёты</button><button data-page="unit">Юнит-экономика</button><button data-page="journal">Журнал операций</button><div class="nav-group">Управление</div><button data-page="tasks">Задачи</button><button data-page="workers">Учёт труда</button><button data-page="integrations">Интеграции</button><button data-page="settings">Настройки</button><div class="nav-group">Аккаунт</div><button data-page="wallet">Баланс ИИ</button>{admin_nav}<div class="nav-foot"><a href="/kalkulyator">Калькулятор себестоимости</a></div></nav>
++    <aside id="assistant-pane" aria-label="Помощник"><div class="assistant-header"><button type="button" class="secondary pm-pane-menu" data-open-member-menu="assistant" aria-controls="member-nav" aria-expanded="false" aria-label="Открыть меню" hidden>Меню</button><h2>Помощник</h2><button type="button" class="secondary" id="close-helper" aria-label="Мастерская" title="Открыть мастерскую">Мастерская</button></div><div class="assistant-intro"><h1>С чего начнём?</h1><p>Напишите, что нужно сделать в мастерской: добавить закупку, рассчитать себестоимость или посмотреть прибыль.</p></div><div id="messages" class="messages" aria-live="polite"></div><form id="assistant-form" class="composer" data-composer-card><div id="attachment-drafts" class="pm-attachment-drafts" hidden></div><label><span class="sr-only">Задача</span><textarea name="text" data-composer-input rows="1" maxlength="4000" placeholder="Напишите задачу…"></textarea></label><div class="composer-footer"><button type="button" id="attach-file" class="pm-attach" disabled aria-label="Прикрепить файлы" title="Прикрепить файлы"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button><input type="file" id="attachment-picker" multiple hidden accept="{accept_files}" aria-label="Выбрать файлы"><span class="spacer"></span><button type="submit" disabled aria-label="Отправить" title="Отправить"><svg viewBox="0 0 24 24"><path d="M12 19V5m-6 6 6-6 6 6"/></svg></button></div></form><details class="pm-format-help"><summary>Форматы файлов ({len(extensions)})</summary><div class="pm-format-list">{file_help}<small>До 10 файлов в сообщении, до 8 МиБ на файл. Распознавание отдельных форматов может требовать платной обработки.</small></div></details><p id="assistant-status" class="assistant-status" role="status"></p></aside>
++    <main id="work-pane" aria-label="Мастерская"><div class="pm-work-header"><button type="button" class="secondary pm-pane-menu" data-open-member-menu="work" aria-controls="member-nav" aria-expanded="false" aria-label="Открыть меню" hidden>Меню</button><strong>Мастерская</strong><button type="button" id="expand-work" class="secondary" aria-label="Свернуть мастерскую">Свернуть</button></div><div class="toolstrip" id="accounting-filters"><label>Период<select id="period-preset"><option value="all">Весь период</option><option value="custom" disabled>Выбранный период</option><option value="month">Текущий месяц</option><option value="previous">Прошлый месяц</option><option value="quarter">Последние 3 месяца</option><option value="year">Текущий год</option></select></label><label>С даты<input id="period-from" type="date"></label><label>По дату<input id="period-to" type="date"></label><button id="period-apply" type="button">Показать</button><button id="period-clear" class="secondary" type="button">Весь период</button><label>Поиск в каталоге<input id="catalog-filter" type="search" placeholder="Название или категория"></label><label>Категория<select id="catalog-category"><option value="">Все категории</option></select></label><label class="check"><input type="checkbox" id="show-archived"> Архив</label></div><p id="accounting-status" class="book-status" role="status"></p><section data-panel="summary"><h1 id="workshop-caption">Моя мастерская</h1><p class="hint">Финансы за выбранный период; запасы и долги — текущие.</p><div id="calc-pending" class="panel" hidden><h3>Сохранить расчёт из калькулятора</h3><p>Расчёт будет перенесён в мастерскую.</p><div class="button-group"><button id="calc-accept" type="button">Сохранить изделие</button><button id="calc-discard" type="button" class="secondary">Не сохранять</button></div></div><div id="summary"></div><h3>Ближайшие задачи</h3><div id="summary-reminders"></div><h3>Пора докупить</h3><div id="summary-purchases"></div><h3 class="section-subtitle">Динамика выручки и прибыли</h3><div id="summary-chart"></div><h3>Распределение выручки</h3><div id="summary-distribution"></div><div class="toolstrip"><a href="/kalkulyator">Калькулятор нового изделия</a></div></section>
+     <section data-panel="products" hidden><h2>Изделия и рецептуры</h2><div class="toolstrip"><button data-book-op="product" type="button">Добавить изделие</button><label>Вид<select id="product-view"><option value="list">Список</option><option value="cards">Карточки</option></select></label><button id="bulk-products" type="button" class="secondary">Архив выбранных</button></div><form id="recipe-form" class="panel"><h3>Добавить материал к изделию</h3><div class="fields"><label>Изделие<input name="product" list="recipe-products" maxlength="120" required><datalist id="recipe-products"></datalist></label><label>Материал<input name="material" list="recipe-materials" maxlength="120" required><datalist id="recipe-materials"></datalist></label><label>Базовая единица<select name="unit"><option>шт</option><option>г</option><option>мл</option><option>мм</option><option>см²</option><option>компл</option></select></label><label>Единиц в закупочной упаковке<input name="pack_quantity" type="number" min="1" step="1" max="1000000000" required></label><label>Единиц на изделие<input name="usage_quantity" type="number" min="1" step="1" max="1000000000" required></label><label>Цена упаковки, ₽ (необязательно)<input name="pack_price" inputmode="decimal"></label></div><button>Сохранить</button><p id="recipe-status" role="status"></p></form><div id="products"></div><h3 class="section-subtitle">Строки рецептур</h3><button data-book-op="recipe_line" type="button" class="secondary">Изменить состав</button><div id="recipe-lines"></div></section>
+     <section data-panel="materials" hidden><h2>Материалы</h2><div class="toolstrip"><button data-book-op="material" type="button">Добавить материал</button><label>Вид<select id="material-view"><option value="list">Список</option><option value="cards">Карточки</option></select></label><button id="bulk-materials" type="button" class="secondary">Архив выбранных</button></div><div id="materials"></div><div class="panel"><h3>Импорт материалов</h3><p class="hint">CSV или XLSX до 512 КБ, до 300 строк. Существующие записи не перезаписываются.</p><a href="/api/materials/template.csv">Скачать шаблон CSV</a><form id="import-form"><label>Файл<input name="file" type="file" accept=".csv,.xlsx" required></label><button>Проверить файл</button></form><div id="import-preview"></div><button id="import-commit" type="button" disabled>Подтвердить импорт</button><p id="import-status" role="status"></p></div></section>
+     <section data-panel="stock" hidden><h2>Склад</h2><div id="stock-metrics"></div><div class="toolstrip"><button data-book-op="opening" type="button">Начальный остаток</button><button data-book-op="writeoff" type="button">Списать сырьё</button></div><h3>Сырьё</h3><div id="stock-raw"></div><h3 class="section-subtitle">Готовые изделия</h3><div id="stock-finished"></div><h3 class="section-subtitle">Стоимость по категориям</h3><div id="stock-categories"></div><h3 class="section-subtitle">Начальные остатки и списания</h3><div data-event-table="stock"></div></section>
+--- a/products/harness-platform/scripts/build_masterskaya_icons.py
++++ b/products/harness-platform/scripts/build_masterskaya_icons.py
+@@ -2,7 +2,7 @@
+ import argparse
+ from hashlib import sha256
+ from pathlib import Path
+-from PIL import Image
++from PIL import Image, ImageDraw
+ 
+ SOURCE_SHA256 = "bb90a958c3147c33285665bfde5d0a1ff8ef624d9d4f461287130a7cdd2dd7bd"
+ SIZES = (16,32,48,64,96,180,192,512)
+@@ -13,11 +13,22 @@
+     with Image.open(source) as original:
+         assert original.size == (1254,1254)
+         image = original.convert("RGB")
++    # Preserve the full image and every RGB pixel of the normal resize.
++    # Only corner alpha changes; an antialiased mask keeps the medallion intact.
++    variants = {}
+     for size in SIZES:
+-        image.resize((size,size), Image.Resampling.LANCZOS).save(
+-            target / f"masterskaya-icon-{size}.png", optimize=True)
+-    image.save(target / "masterskaya-favicon.ico",
+-               sizes=[(16,16),(32,32),(48,48)], bitmap_format="png")
++        scaled = image.resize((size,size), Image.Resampling.LANCZOS).convert("RGBA")
++        supersample = 8
++        extent = size * supersample
++        mask = Image.new("L", (extent,extent), 0)
++        ImageDraw.Draw(mask).rounded_rectangle(
++            (0,0,extent-1,extent-1), radius=round(extent*0.22), fill=255)
++        scaled.putalpha(mask.resize((size,size), Image.Resampling.LANCZOS))
++        scaled.save(target / f"masterskaya-icon-{size}.png", optimize=True)
++        variants[size] = scaled
++    variants[48].save(target / "masterskaya-favicon.ico",
++                      sizes=[(16,16),(32,32),(48,48)],
++                      append_images=[variants[16],variants[32]], bitmap_format="png")
+ 
+ if __name__ == "__main__":
+     parser=argparse.ArgumentParser()
+--- /dev/null
++++ b/products/harness-platform/tests/test_podmasterye_rounded_icon_v47.py
+@@ -0,0 +1,24 @@
++"""Corner transparency in every icon format; unchanged original artwork."""
++import unittest
++from PIL import Image
++from platform_core.podmasterye_brand import UI,SIZES,VERSION,BRAND_HEAD,BRAND_MARK
++
++class RoundedIconV47(unittest.TestCase):
++    def test_all_png_and_ico_corners(self):
++        for n in SIZES:
++            with self.subTest(size=n):
++                with Image.open(UI/f"masterskaya-icon-{n}.png") as a:
++                    self.assertEqual(a.mode,"RGBA")
++                    self.assertEqual(a.size,(n,n))
++                    for xy in ((0,0),(n-1,0),(0,n-1),(n-1,n-1)):
++                        self.assertLess(a.getpixel(xy)[3],32)
++                    self.assertEqual(a.getpixel((n//2,n//2))[3],255)
++        with Image.open(UI/"masterskaya-favicon.ico") as ico:
++            self.assertEqual(ico.ico.sizes(),{(16,16),(32,32),(48,48)})
++            for n in (16,32,48):
++                with Image.open(UI/f"masterskaya-icon-{n}.png") as png:
++                    self.assertEqual(ico.ico.getimage((n,n)).convert("RGBA").tobytes(),png.tobytes())
++    def test_versioned_links(self):
++        self.assertEqual(VERSION,"bb90a958c3147c33-r2")
++        self.assertIn("/favicon.ico?v="+VERSION,BRAND_HEAD)
++        self.assertIn("/assets/masterskaya-icon-64.png?v="+VERSION,BRAND_MARK)
+--- /dev/null
++++ b/products/harness-platform/tests/browser/test_podmasterye_menu_recovery_v47.py
+@@ -0,0 +1,73 @@
++"""Text menu recovery must work in every member layout without collapsing other panes."""
++from playwright.sync_api import expect
++from test_podmasterye_independent_ui import IndependentUI
++
++class MenuRecoveryV47(IndependentUI):
++    def check_state(self,surface,nav_open):
++        p=self.page
++        expect(p.locator("body")).to_have_attribute("data-pm-surface",surface)
++        expect(p.locator("body")).to_have_attribute("data-pm-nav","open" if nav_open else "closed")
++        nav=p.locator("#member-nav")
++        if nav_open:expect(nav).to_be_visible()
++        else:expect(nav).not_to_be_visible()
++        for name,visible in (("#assistant-pane",surface!="work"),("#work-pane",surface!="assistant")):
++            if visible:expect(p.locator(name)).to_be_visible()
++            else:expect(p.locator(name)).not_to_be_visible()
++        controls=p.locator("[data-open-member-menu]:visible")
++        expect(controls).to_have_count(0 if nav_open else 1)
++        expect(p.locator("#toggle-nav")).to_have_attribute("aria-expanded",str(nav_open).lower())
++        if not nav_open:
++            expect(controls).to_have_text("Меню")
++            expect(controls).to_have_attribute("data-open-member-menu","work" if surface=="work" else "assistant")
++            expect(controls).to_have_attribute("aria-expanded","false")
++            box=controls.bounding_box()
++            self.assertGreaterEqual(box["x"],0)
++            self.assertLessEqual(box["x"]+box["width"],p.viewport_size["width"]+1)
++        self.assertLessEqual(p.evaluate("document.documentElement.scrollWidth * Number(getComputedStyle(document.documentElement).zoom)"),p.viewport_size["width"]+1)
++    def close_and_reopen(self,surface):
++        p=self.page
++        self.check_state(surface,True)
++        p.locator("#close-nav").click()
++        self.check_state(surface,False)
++        p.locator("[data-open-member-menu]:visible").click()
++        self.check_state(surface,True)
++    def test_desktop_all_surface_states(self):
++        self.sign_in()
++        p=self.page
++        p.locator("#assistant-form textarea").fill("Черновик для проверки")
++        for width in (1792,1440,1024,961):
++            p.set_viewport_size({"width":width,"height":900})
++            self.close_and_reopen("split")
++            self.nav("purchases")
++            self.check_state("split",True)
++            p.locator("#expand-work").click()
++            self.close_and_reopen("assistant")
++            p.locator("#close-helper").click()
++            self.check_state("split",True)
++            p.locator("#close-helper").click()
++            self.close_and_reopen("work")
++            p.locator("#expand-work").click()
++            self.check_state("split",True)
++            expect(p.locator("#assistant-form textarea")).to_have_value("Черновик для проверки")
++        p.locator("#close-nav").click()
++        self.check_state("split",False)
++        p.reload();self.ready()
++        self.check_state("split",False)
++        p.locator("[data-open-member-menu]:visible").click()
++        self.check_state("split",True)
++    def test_compact_menu_recovery(self):
++        self.sign_in()
++        p=self.page
++        for width in (960,390,320):
++            p.set_viewport_size({"width":width,"height":844})
++            p.reload();self.ready()
++            self.check_state("assistant",False)
++            p.locator("[data-open-member-menu]:visible").click()
++            self.check_state("assistant",True)
++            self.nav("purchases")
++            self.check_state("work",True)
++            self.close_and_reopen("work")
++            p.locator("#close-nav").click()
++            self.check_state("work",False)
++            p.locator("#expand-work").click()
++            self.check_state("assistant",False)

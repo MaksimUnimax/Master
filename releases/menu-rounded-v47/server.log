@@ -1,0 +1,28 @@
+test_all_png_and_ico_corners (tests.test_podmasterye_rounded_icon_v47.RoundedIconV47.test_all_png_and_ico_corners) ... ok
+test_versioned_links (tests.test_podmasterye_rounded_icon_v47.RoundedIconV47.test_versioned_links) ... ok
+test_all_icon_sizes_and_exact_served_bytes (tests.test_podmasterye_brand_v46.BrandV46.test_all_icon_sizes_and_exact_served_bytes) ... ok
+test_manifest (tests.test_podmasterye_brand_v46.BrandV46.test_manifest) ... ok
+test_public_auth_and_member_pages (tests.test_podmasterye_brand_v46.BrandV46.test_public_auth_and_member_pages) ... ok
+test_shared_admin_and_verification_templates (tests.test_podmasterye_brand_v46.BrandV46.test_shared_admin_and_verification_templates) ... ok
+test_combined_guest_snapshot_and_replay (tests.test_podmasterye_public_v23.PublicV23.test_combined_guest_snapshot_and_replay) ... ok
+test_fragment_transport_and_fresh_payment (tests.test_podmasterye_public_v23.PublicV23.test_fragment_transport_and_fresh_payment) ... ok
+test_guest_continuity_and_authorized_public_pages (tests.test_podmasterye_public_v23.PublicV23.test_guest_continuity_and_authorized_public_pages) ... ok
+test_guest_snapshot_is_read_only_and_foreign_scope_is_denied (tests.test_podmasterye_public_v23.PublicV23.test_guest_snapshot_is_read_only_and_foreign_scope_is_denied) ... ok
+test_indexing_explicit_opt_in_and_sitemap (tests.test_podmasterye_public_v23.PublicV23.test_indexing_explicit_opt_in_and_sitemap) ... ok
+test_payment_matches_quote_and_no_checkout (tests.test_podmasterye_public_v23.PublicV23.test_payment_matches_quote_and_no_checkout) ... ok
+test_public_routes_and_legal_information (tests.test_podmasterye_public_v23.PublicV23.test_public_routes_and_legal_information) ... ok
+test_existing_guest_and_member_contracts (tests.test_mastersckaya_domain_v29.DomainV29.test_existing_guest_and_member_contracts) ... ok
+test_guest_continuity_and_authorized_public_pages (tests.test_mastersckaya_domain_v29.DomainV29.test_guest_continuity_and_authorized_public_pages) ... ok
+test_indexing_explicit_opt_in_and_sitemap (tests.test_mastersckaya_domain_v29.DomainV29.test_indexing_explicit_opt_in_and_sitemap) ... ok
+test_new_origin_contract (tests.test_mastersckaya_domain_v29.DomainV29.test_new_origin_contract) ... ok
+test_payment_matches_quote_and_no_checkout (tests.test_mastersckaya_domain_v29.DomainV29.test_payment_matches_quote_and_no_checkout) ... ok
+test_public_routes_and_legal_information (tests.test_mastersckaya_domain_v29.DomainV29.test_public_routes_and_legal_information) ... ok
+test_guest_continuity_and_authorized_public_pages (tests.test_podmasterye_public_v22.PublicV22.test_guest_continuity_and_authorized_public_pages) ... ok
+test_indexing_explicit_opt_in_and_sitemap (tests.test_podmasterye_public_v22.PublicV22.test_indexing_explicit_opt_in_and_sitemap) ... ok
+test_payment_matches_quote_and_no_checkout (tests.test_podmasterye_public_v22.PublicV22.test_payment_matches_quote_and_no_checkout) ... ok
+test_public_routes_and_legal_information (tests.test_podmasterye_public_v22.PublicV22.test_public_routes_and_legal_information) ... ok
+
+----------------------------------------------------------------------
+Ran 23 tests in 14.606s
+
+OK

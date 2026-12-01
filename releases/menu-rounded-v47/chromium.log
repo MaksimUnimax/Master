@@ -1,0 +1,11 @@
+test_desktop_all_surface_states (tests.browser.test_podmasterye_menu_recovery_v47.MenuRecoveryV47.test_desktop_all_surface_states) ... ok
+test_compact_menu_recovery (tests.browser.test_podmasterye_menu_recovery_v47.MenuRecoveryV47.test_compact_menu_recovery) ... ok
+test_desktop_menu_preserves_three_panes (tests.browser.test_podmasterye_member_navigation_v44.MemberNavigationV44.test_desktop_menu_preserves_three_panes) ... ok
+test_explicit_collapse_and_compact_navigation (tests.browser.test_podmasterye_member_navigation_v44.MemberNavigationV44.test_explicit_collapse_and_compact_navigation) ... ok
+test_public_icons_and_mobile_layout (tests.browser.test_podmasterye_brand_v46_ui.BrandUI.test_public_icons_and_mobile_layout) ... ok
+test_member_icon_and_existing_layout (tests.browser.test_podmasterye_brand_v46_ui.BrandUI.test_member_icon_and_existing_layout) ... ok
+
+----------------------------------------------------------------------
+Ran 6 tests in 49.951s
+
+OK
