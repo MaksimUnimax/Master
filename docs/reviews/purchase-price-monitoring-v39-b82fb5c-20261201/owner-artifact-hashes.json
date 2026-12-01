@@ -1,0 +1,10 @@
+{
+  "schema": "purchase-monitoring-public-owner-artifact-hashes/1",
+  "source_candidate_sha": "b82fb5ca33d1f2cd027d30b6a8261e4abfd17ee3",
+  "runtime_origin_sha": "92af2fc9b8a18dc264864b5fdf88f91ac97f2fb6",
+  "core_matrix_sha256": "a63b5593599eabe395e450b3e9dcc0e4057a100592f946c21f81fed9b1eb4fe5",
+  "zip_sha256": "844c9a9540dea18b7522cd60d36a6ee6f381d9ce3c1b8214e1044f26bf15bdf4",
+  "zip_bytes": 291354849,
+  "full_bundle_sha256": "82ebb5ded5eb3ada59fe082f2db26254495c33cc6efee81d36b4d41f640f5bba",
+  "release_accepted": false
+}

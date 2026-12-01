@@ -1,0 +1,1929 @@
+{
+  "schema": "purchase-monitoring-public-amended-matrix/1",
+  "authoritative_owner_matrix": false,
+  "source_candidate_sha": "b82fb5ca33d1f2cd027d30b6a8261e4abfd17ee3",
+  "runtime_origin_sha": "92af2fc9b8a18dc264864b5fdf88f91ac97f2fb6",
+  "counts": {
+    "rows": 58,
+    "mandatory_branches": 172,
+    "required_fields": 326,
+    "row_status_counts": {
+      "pass": 52,
+      "blocked": 6
+    },
+    "branch_status_counts": {
+      "pass": 165,
+      "blocked": 7
+    }
+  },
+  "rows": [
+    {
+      "id": "MC-01",
+      "criterion": "Все операции зарегистрированы в одном типизированном реестре; действующие handlers, схемы, роли, error_policy, progress_policy, тесты.",
+      "status": "pass",
+      "branches": [
+        {
+          "id": "MC-01.1",
+          "requirement": "Проверить все 15 операций, действующие handlers и строгие схемы",
+          "status": "pass",
+          "external_pending": false
+        },
+        {
+          "id": "MC-01.2",
+          "requirement": "Сопоставить роли, scope, подтверждение, error_policy и progress_policy с фактическим исполнением",
+          "status": "pass",
+          "external_pending": false
+        }
+      ],
+      "required_evidence_fields": [
+        "registry_operation_ids",
+        "handler_paths",
+        "input_output_schemas",
+        "permission_and_error_review"
+      ]
+    },
+    {
+      "id": "MC-02",
+      "criterion": "UI и чат дают одинаковые параметры, ID, результаты, состояние, подтверждения и квитанции через один авторитетный путь; DUAL-01–08.",
+      "status": "pass",
+      "branches": [
+        {
+          "id": "MC-02.1",
+          "requirement": "На одинаковых данных сравнить запрос, ID, состояние, результат и квитанцию обоих входов",
+          "status": "pass",
+          "external_pending": false
+        },
+        {
+          "id": "MC-02.2",
+          "requirement": "Проверить каждый DUAL-01–08 отдельно; частичный паритет не повышает MC-02 до PASS",
+          "status": "pass",
+          "external_pending": false
+        }
+      ],
+      "required_evidence_fields": [
+        "paired_operation_receipts",
+        "normalized_db_state",
+        "request_ids",
+        "dual_row_results"
+      ]
+    },
+    {
+      "id": "MC-03",
+      "criterion": "Полный независимый цикл UI и чата, включая уточнение/возобновление/удаление; точные команды без разговорного LLM; локальный UI работает при выключенном DeepSeek и нуле монет.",
+      "status": "pass",
+      "branches": [
+        {
+          "id": "MC-03.1",
+          "requirement": "Завершить полный цикл только в UI и отдельно только в чате",
+          "status": "pass",
+          "external_pending": false
+        },
+        {
+          "id": "MC-03.2",
+          "requirement": "При отключённом DeepSeek и нуле монет локальные действия работают, платная стадия не отправлена",
+          "status": "pass",
+          "external_pending": false
+        },
+        {
+          "id": "MC-03.3",
+          "requirement": "Точные команды чата обходятся без разговорного LLM",
+          "status": "pass",
+          "external_pending": false
+        }
+      ],
+      "required_evidence_fields": [
+        "ui_only_trace",
+        "chat_only_trace",
+        "zero_model_calls",
+        "no_paid_dispatch_without_reserve"
+      ]
+    },
+    {
+      "id": "MC-04",
+      "criterion": "Таймер, лимитер, уведомления, биллинг переиспользованы; нет дублирующей архитектуры/cron/кошелька; ревью исходников.",
+      "status": "pass",
+      "branches": [
+        {
+          "id": "MC-04.1",
+          "requirement": "Прочитать composition: штатные timer/jobs, limiter, WebAccess, gateway и delivery",
+          "status": "pass",
+          "external_pending": false
+        },
+        {
+          "id": "MC-04.2",
+          "requirement": "Подтвердить единый wallet/ledger и отсутствие отдельного cron, биллинга, очереди или бизнес-ядра чата",
+          "status": "pass",
+          "external_pending": false
+        },
+        {
+          "id": "MC-04.3",
+          "requirement": "Сопоставить runtime с фактическими DB связями",
+          "status": "pass",
+          "external_pending": false
+        }
+      ],
+      "required_evidence_fields": [
+        "composition_paths",
+        "schema_dependencies",
+        "shared_operation_and_attempt_links",
+        "reviewer_conclusion"
+      ]
+    },
+    {
+      "id": "MC-05",
+      "criterion": "Гость/чужой пользователь не получают доступ к функциям, данным или платному запуску; изоляция мастерских и ролей.",
+      "status": "pass",
+      "branches": [
+        {
+          "id": "MC-05.1",
+          "requirement": "Отказать гостю и поддельному account/workshop/chat scope на чтении и мутации",
+          "status": "pass",
+          "external_pending": false
+        },
+        {
+          "id": "MC-05.2",
+          "requirement": "Проверить независимость двух владельцев на одинаковой ссылке",
+          "status": "pass",
+          "external_pending": false
+        },
+        {
+          "id": "MC-05.3",
+          "requirement": "Переоценить роль, блокировку аккаунта и права перед отправкой и публикацией",
+          "status": "pass",
+          "external_pending": false
+        }
+      ],
+      "required_evidence_fields": [
+        "denied_requests",
+        "foreign_rows_count",
+        "scope_bound_attempts",
+        "cross_scope_links"
+      ]
+    },
+    {
+      "id": "MC-06",
+      "criterion": "Ввод только ссылки, автоназвание, редактирование; безопасная валидация и дедупликация точной позиции.",
+      "status": "pass",
+      "branches": [
+        {
+          "id": "MC-06.1",
+          "requirement": "Добавить только URL и получить подтверждённое source name после чтения",
+          "status": "pass",
+          "external_pending": false
+        },
+        {
+          "id": "MC-06.2",
+          "requirement": "Редактирование отображаемого имени не подменяет идентичность источника",
+          "status": "pass",
+          "external_pending": false
+        },
+        {
+          "id": "MC-06.3",
+          "requirement": "Дедупликация canonical URL не объединяет разные товары; invalid URL не вызывает оплату",
+          "status": "pass",
+          "external_pending": false
+        }
+      ],
+      "required_evidence_fields": [
+        "canonical_url",
+        "source_identity",
+        "display_name_override",
+        "duplicate_operation_receipt"
+      ]
+    },
+    {
+      "id": "MC-07",
+      "criterion": "Маршрутизация Ozon/WB/YM и прочих доменов без LLM, исключена подмена похожим доменом/товаром.",
+      "status": "pass",
+      "branches": [
+        {
+          "id": "MC-07.1",
+          "requirement": "Проверить Ozon/WB/YM по точным разрешённым доменам и карточкам",
+          "status": "pass",
+          "external_pending": false
+        },
+        {
+          "id": "MC-07.2",
+          "requirement": "Остальные публичные product URL направляются в standalone Fetch",
+          "status": "pass",
+          "external_pending": false
+        },
+        {
+          "id": "MC-07.3",
+          "requirement": "Похожие домены, credentials, частные адреса и URL перенаправления не получают иной товарный маршрут",
+          "status": "pass",
+          "external_pending": false
+        }
+      ],
+      "required_evidence_fields": [
+        "url_route_cases",
+        "rejected_urls",
+        "selected_adapter",
+        "routing_model_calls"
+      ]
+    },
+    {
+      "id": "MC-08",
+      "criterion": "Контракт parser.market Ozon, фактическая цена и единицы подтверждены; нет LLM/поиска/отзывов.",
+      "status": "blocked",
+      "branches": [
+        {
+          "id": "MC-08.1",
+          "requirement": "Проверить не менее трёх разных Ozon cards через реальный общий runtime",
+          "status": "pass",
+          "external_pending": false
+        },
+        {
+          "id": "MC-08.2",
+          "requirement": "Сверить конкретный товар, цену, валюту, единицу и условия с независимым публичным наблюдением",
+          "status": "blocked",
+          "external_pending": false
+        },
+        {
+          "id": "MC-08.3",
+          "requirement": "Сохранить supplier order/report/units и исключить LLM/Search/отзывы",
+          "status": "pass",
+          "external_pending": false
+        }
+      ],
+      "required_evidence_fields": [
+        "ozon_case_ids",
+        "observed_at",
+        "public_comparison",
+        "order_id",
+        "receipt_id",
+        "actual_units",
+        "no_model_or_search"
+      ]
+    },
+    {
+      "id": "MC-09",
+      "criterion": "Аналогично WB, включая необходимые поля типа цены, региона и варианта.",
+      "status": "blocked",
+      "branches": [
+        {
+          "id": "MC-09.1",
+          "requirement": "Проверить не менее трёх разных WB cards реальным transport",
+          "status": "pass",
+          "external_pending": false
+        },
+        {
+          "id": "MC-09.2",
+          "requirement": "Сверить тип цены, вариант/SKU, регион, единицу и скидочные условия",
+          "status": "blocked",
+          "external_pending": false
+        },
+        {
+          "id": "MC-09.3",
+          "requirement": "Недоступные публичные сведения и неполученные ответы отражать отдельно, без выдуманной цены",
+          "status": "pass",
+          "external_pending": false
+        }
+      ],
+      "required_evidence_fields": [
+        "wb_case_ids",
+        "price_type",
+        "sku_variant",
+        "region",
+        "public_comparison",
+        "order_and_receipt"
+      ]
+    },
+    {
+      "id": "MC-10",
+      "criterion": "Аналогично YM, включая подтверждённое региональное ограничение.",
+      "status": "blocked",
+      "branches": [
+        {
+          "id": "MC-10.1",
+          "requirement": "Проверить не менее трёх разных YM cards через рабочий transport",
+          "status": "pass",
+          "external_pending": false
+        },
+        {
+          "id": "MC-10.2",
+          "requirement": "Подтвердить доступный регион и не выдать московскую цену за другой город",
+          "status": "pass",
+          "external_pending": false
+        },
+        {
+          "id": "MC-10.3",
+          "requirement": "Сверить конкретное предложение, тип цены/Pay, единицу и квитанцию",
+          "status": "blocked",
+          "external_pending": false
+        }
+      ],
+      "required_evidence_fields": [
+        "ym_case_ids",
+        "supported_region",
+        "requested_region",
+        "price_conditions",
+        "public_comparison",
+        "receipt"
+      ]
+    },
+    {
+      "id": "MC-11",
+      "criterion": "parser.market общие тарифы/резерв, исходный ID заказа, poll/download, точная квитанция и отсутствие двойного списания.",
+      "status": "pass",
+      "branches": [
+        {
+          "id": "MC-11.1",
+          "requirement": "Резервировать по подтверждённому пакету/версии тарифа и общей квоте ключа",
+          "status": "pass",
+          "external_pending": false
+        },
+        {
+          "id": "MC-11.2",
+          "requirement": "После неизвестного принятия читать исходный label/order без второго заказа",
+          "status": "pass",
+          "external_pending": false
+        },
+        {
+          "id": "MC-11.3",
+          "requirement": "Подтвердить poll/download, actual units, settlement и отделить расход Мастерской от Octoport",
+          "status": "pass",
+          "external_pending": false
+        }
+      ],
+      "required_evidence_fields": [
+        "tariff_purchase_basis",
+        "key_match_boolean",
+        "supplier_balance_snapshot",
+        "operation_id",
+        "attempt_id",
+        "order_id",
+        "actual_units",
+        "shared_key_quota_review"
+      ]
+    },
+    {
+      "id": "MC-12",
+      "criterion": "Выбор неоднозначного структурированного предложения маркетплейса через общий локальный механизм уточнения; 0 LLM для точного выбора.",
+      "status": "pass",
+      "branches": [
+        {
+          "id": "MC-12.1",
+          "requirement": "На структурированной неоднозначности показать реальные варианты, без выбора минимальной цены",
+          "status": "pass",
+          "external_pending": false
+        },
+        {
+          "id": "MC-12.2",
+          "requirement": "Точный option_id выбрать через оба входа без LLM",
+          "status": "pass",
+          "external_pending": false
+        },
+        {
+          "id": "MC-12.3",
+          "requirement": "Выбранная основа сохраняется при изменении самой суммы",
+          "status": "pass",
+          "external_pending": false
+        }
+      ],
+      "required_evidence_fields": [
+        "actual_options",
+        "selected_option_id",
+        "basis_before_after",
+        "llm_calls",
+        "clarification_receipt"
+      ]
+    },
+    {
+      "id": "MC-13",
+      "criterion": "Standalone Fetch встроен в общий безопасный шлюз/допуск/учёт; подтверждены title/content, квитанция и существующие чатовые маршруты без регрессии.",
+      "status": "pass",
+      "branches": [
+        {
+          "id": "MC-13.1",
+          "requirement": "Проверить точный URL, scoped grant, общий reserve/dispatch/receipt и title/content реального Fetch",
+          "status": "pass",
+          "external_pending": false
+        },
+        {
+          "id": "MC-13.2",
+          "requirement": "Подтверждённый HTTP отказ и unknown transport имеют разные финансовые исходы",
+          "status": "pass",
+          "external_pending": false
+        },
+        {
+          "id": "MC-13.3",
+          "requirement": "Проверить регрессию существующих чатовых web-маршрутов и отсутствие native ReadURL/Search в новом пути",
+          "status": "pass",
+          "external_pending": false
+        }
+      ],
+      "required_evidence_fields": [
+        "fetch_http_metadata",
+        "exact_request_url",
+        "grant_scope",
+        "web_receipt",
+        "ledger_attempt",
+        "title_content_hashes",
+        "chat_route_regression"
+      ]
+    },
+    {
+      "id": "MC-14",
+      "criterion": "Настройка: Fetch → локальное извлечение → при необходимости один bounded Flash; однозначная цена, имя и воспроизводимый декларативный шаблон без лишних вопросов.",
+      "status": "pass",
+      "branches": [
+        {
+          "id": "MC-14.1",
+          "requirement": "Fetch возвращает актуальный документ; локально доказаны имя/цена/условия",
+          "status": "pass",
+          "external_pending": false
+        },
+        {
+          "id": "MC-14.2",
+          "requirement": "Если необходим Flash, исполнить один ограниченный ход без tools/reasoning и проверить его evidence",
+          "status": "pass",
+          "external_pending": false
+        },
+        {
+          "id": "MC-14.3",
+          "requirement": "Сохранить и повторно исполнить универсальный декларативный шаблон; однозначная цена не задаёт лишний вопрос",
+          "status": "pass",
+          "external_pending": false
+        }
+      ],
+      "required_evidence_fields": [
+        "initial_source_quote",
+        "price_and_basis",
+        "template_json",
+        "local_reexecution",
+        "flash_request_bound",
+        "setup_receipt"
+      ]
+    },
+    {
+      "id": "MC-15",
+      "criterion": "Каждая регулярная проверка получает свежий Fetch; при достаточном шаблоне 0 LLM. Необходимый Flash получает короткий релевантный фрагмент без reasoning/tools/истории/Search.",
+      "status": "pass",
+      "branches": [
+        {
+          "id": "MC-15.1",
+          "requirement": "Новый цикл получает новый Fetch и текущую сумму",
+          "status": "pass",
+          "external_pending": false
+        },
+        {
+          "id": "MC-15.2",
+          "requirement": "При доказуемом локальном извлечении ровно ноль LLM calls/tokens",
+          "status": "pass",
+          "external_pending": false
+        },
+        {
+          "id": "MC-15.3",
+          "requirement": "Необходимый Flash получает короткий fragment/name/instruction без истории, Search, tools и самостоятельного следующего хода",
+          "status": "pass",
+          "external_pending": false
+        }
+      ],
+      "required_evidence_fields": [
+        "setup_and_working_run_ids",
+        "fetch_count_per_run",
+        "model_call_count",
+        "input_cache_output_tokens",
+        "payload_size_and_fields",
+        "working_template"
+      ]
+    },
+    {
+      "id": "MC-16",
+      "criterion": "Пустой/ошибочный Fetch и недоказанные model evidence/price/identity/currency отвергаются даже при HTTP 200; транспортное подтверждение только у runtime.",
+      "status": "pass",
+      "branches": [
+        {
+          "id": "MC-16.1",
+          "requirement": "Пустой Fetch не создаёт цену или Flash; malformed HTTP200 сохраняет реальный финансовый исход",
+          "status": "pass",
+          "external_pending": false
+        },
+        {
+          "id": "MC-16.2",
+          "requirement": "Выдуманные/неполные model evidence, name, currency и лишние поля отвергаются",
+          "status": "pass",
+          "external_pending": false
+        },
+        {
+          "id": "MC-16.3",
+          "requirement": "transport_verified задаёт только доверенный адаптер",
+          "status": "pass",
+          "external_pending": false
+        }
+      ],
+      "required_evidence_fields": [
+        "http200_faults",
+        "empty_fetch_no_flash",
+        "rejected_model_fields",
+        "observation_count_before_after",
+        "actual_charge_or_hold"
+      ]
+    },
+    {
+      "id": "MC-17",
+      "criterion": "Проверка URL/идентичности/валюты/единицы, строгая схема, точность дробных цен, отсутствие подмены корзиной/рекламой/старой ценой.",
+      "status": "pass",
+      "branches": [
+        {
+          "id": "MC-17.1",
+          "requirement": "Проверить URL, identity, currency, unit, quantity, package, variant, region и seller",
+          "status": "pass",
+          "external_pending": false
+        },
+        {
+          "id": "MC-17.2",
+          "requirement": "Сохранить Decimal точность и не принять ноль/отрицательную цену/диапазон",
+          "status": "pass",
+          "external_pending": false
+        },
+        {
+          "id": "MC-17.3",
+          "requirement": "Отбросить старую, доставочную, рассрочную, корзинную и чужую цену",
+          "status": "pass",
+          "external_pending": false
+        }
+      ],
+      "required_evidence_fields": [
+        "exact_decimal_strings",
+        "source_price_context",
+        "identity_and_basis_proofs",
+        "rejected_alternative_amounts",
+        "comparison_conditions"
+      ]
+    },
+    {
+      "id": "MC-18",
+      "criterion": "Неоднозначность порождает один привязанный вопрос с реальными вариантами; статус в таблице и штатная публикация в чате.",
+      "status": "pass",
+      "branches": [
+        {
+          "id": "MC-18.1",
+          "requirement": "Несколько доказанных предложений создают один вопрос с реальными ценами/условиями",
+          "status": "pass",
+          "external_pending": false
+        },
+        {
+          "id": "MC-18.2",
+          "requirement": "Вопрос связан с item/run/template version и виден в UI и штатном чате",
+          "status": "pass",
+          "external_pending": false
+        },
+        {
+          "id": "MC-18.3",
+          "requirement": "Повтор результата не создаёт второй вопрос или новую платную проверку",
+          "status": "pass",
+          "external_pending": false
+        }
+      ],
+      "required_evidence_fields": [
+        "clarification_id",
+        "question_and_options",
+        "item_run_template_binding",
+        "native_chat_receipt",
+        "duplicate_question_count"
+      ]
+    },
+    {
+      "id": "MC-19",
+      "criterion": "Ответ из UI или чата обновляет одну версию шаблона, закрывает оба представления; повтор/конкуренция/устаревший ответ без дублей.",
+      "status": "pass",
+      "branches": [
+        {
+          "id": "MC-19.1",
+          "requirement": "Ответ из UI и чата обновляет одну версию и закрывает один вопрос",
+          "status": "pass",
+          "external_pending": false
+        },
+        {
+          "id": "MC-19.2",
+          "requirement": "Повтор, конкурентный и устаревший ответ не создаёт повторного эффекта",
+          "status": "pass",
+          "external_pending": false
+        },
+        {
+          "id": "MC-19.3",
+          "requirement": "Свободный текст не может менять URL, scope, цену или финансовые полномочия",
+          "status": "pass",
+          "external_pending": false
+        }
+      ],
+      "required_evidence_fields": [
+        "before_after_template_versions",
+        "answered_question",
+        "replayed_request_receipt",
+        "stale_answer_error",
+        "scope_unchanged"
+      ]
+    },
+    {
+      "id": "MC-20",
+      "criterion": "Уточнение запускает новую проверку по краткому правилу; без ответа платных циклов нет; нехватка средств не теряет выбор.",
+      "status": "pass",
+      "branches": [
+        {
+          "id": "MC-20.1",
+          "requirement": "После ответа выполнить разрешённую проверку с коротким правилом",
+          "status": "pass",
+          "external_pending": false
+        },
+        {
+          "id": "MC-20.2",
+          "requirement": "Без ответа нет платного цикла",
+          "status": "pass",
+          "external_pending": false
+        },
+        {
+          "id": "MC-20.3",
+          "requirement": "При нехватке средств выбор и прогресс сохраняются и продолжаются после штатного пополнения",
+          "status": "pass",
+          "external_pending": false
+        }
+      ],
+      "required_evidence_fields": [
+        "choice_before_after_pause",
+        "run_id_continuity",
+        "no_dispatch_while_waiting",
+        "reserve_after_topup",
+        "verified_new_observation"
+      ]
+    },
+    {
+      "id": "MC-21",
+      "criterion": "Изменение структуры — максимум одна перенастройка на уже оплаченном Fetch; изменение смысла/идентичности — уточнение и новая серия, без ложного сигнала.",
+      "status": "pass",
+      "branches": [
+        {
+          "id": "MC-21.1",
+          "requirement": "Смена локатора при прежних identity/basis разрешает одну контролируемую перенастройку на том же Fetch",
+          "status": "pass",
+          "external_pending": false
+        },
+        {
+          "id": "MC-21.2",
+          "requirement": "Смена валюты, единицы, количества, предложения или товара требует конкретного уточнения",
+          "status": "pass",
+          "external_pending": false
+        },
+        {
+          "id": "MC-21.3",
+          "requirement": "После подтверждения новой семантики начинается новая серия без ложного процента",
+          "status": "pass",
+          "external_pending": false
+        }
+      ],
+      "required_evidence_fields": [
+        "before_after_source_fragments",
+        "template_versions",
+        "same_fetch_attempt",
+        "reconfigure_model_count",
+        "series_boundary",
+        "no_false_notification"
+      ]
+    },
+    {
+      "id": "MC-22",
+      "criterion": "CAPTCHA пропускает наблюдение до следующего срока, старые данные не изменены, нет обхода/быстрого цикла.",
+      "status": "pass",
+      "branches": [
+        {
+          "id": "MC-22.1",
+          "requirement": "Явная CAPTCHA не создаёт наблюдение и не меняет последнюю подтверждённую цену",
+          "status": "pass",
+          "external_pending": false
+        },
+        {
+          "id": "MC-22.2",
+          "requirement": "Активное расписание продолжает проверку в допустимое окно без обхода и быстрого цикла",
+          "status": "pass",
+          "external_pending": false
+        },
+        {
+          "id": "MC-22.3",
+          "requirement": "Естественную CAPTCHA live фиксировать фактом; отсутствие live CAPTCHA не выдавать за её живой тест",
+          "status": "pass",
+          "external_pending": false
+        }
+      ],
+      "required_evidence_fields": [
+        "explicit_captcha_evidence",
+        "previous_price_preserved",
+        "next_due",
+        "provider_dispatch_count",
+        "live_or_controlled_qualification"
+      ]
+    },
+    {
+      "id": "MC-23",
+      "criterion": "Обязательная авторизация недоступна, проверка остановлена; нет хранения учётных данных или сессий.",
+      "status": "pass",
+      "branches": [
+        {
+          "id": "MC-23.1",
+          "requirement": "При явном требовании входа остановить проверки этой ссылки",
+          "status": "pass",
+          "external_pending": false
+        },
+        {
+          "id": "MC-23.2",
+          "requirement": "Обычная ссылка входа не скрывает доступную публичную цену",
+          "status": "pass",
+          "external_pending": false
+        },
+        {
+          "id": "MC-23.3",
+          "requirement": "Не создавать cookies, учётные данные или обход доступа для чтения магазина",
+          "status": "pass",
+          "external_pending": false
+        }
+      ],
+      "required_evidence_fields": [
+        "auth_required_proof",
+        "public_login_link_control",
+        "task_pause",
+        "no_cookie_or_credentials"
+      ]
+    },
+    {
+      "id": "MC-24",
+      "criterion": "Нет товара/цены, недоступность, блокировка, 404/410, неопределённость отличимы; нет фиктивного нуля или ложного успеха.",
+      "status": "pass",
+      "branches": [
+        {
+          "id": "MC-24.1",
+          "requirement": "Различить отсутствие публичной цены, нет наличия, временную недоступность и подтверждённое отсутствие товара",
+          "status": "pass",
+          "external_pending": false
+        },
+        {
+          "id": "MC-24.2",
+          "requirement": "Fetch404 не доказывает удалённую карточку; empty200 даёт no_price без Flash",
+          "status": "pass",
+          "external_pending": false
+        },
+        {
+          "id": "MC-24.3",
+          "requirement": "Сохранить прежнее наблюдение с его датой, без фиктивного нуля",
+          "status": "pass",
+          "external_pending": false
+        }
+      ],
+      "required_evidence_fields": [
+        "typed_status_matrix",
+        "fetch404_semantics",
+        "empty_content_receipt",
+        "preserved_observation",
+        "no_zero_or_fake_success"
+      ]
+    },
+    {
+      "id": "MC-25",
+      "criterion": "429 на каждой сетевой стадии, три подряд и постоянный отказ; правильные Retry-After, backoff, сохранённый checkpoint и освобождённый worker.",
+      "status": "pass",
+      "branches": [
+        {
+          "id": "MC-25.1",
+          "requirement": "На parser send/poll/download и Fetch/Flash проверить секунды, дату, absent/malformed Retry-After",
+          "status": "pass",
+          "external_pending": false
+        },
+        {
+          "id": "MC-25.2",
+          "requirement": "Три подтверждённых бесплатных отказа с успехом продолжают тот же run/stage; retry_index0..3",
+          "status": "pass",
+          "external_pending": false
+        },
+        {
+          "id": "MC-25.3",
+          "requirement": "Постоянный отказ завершает бюджет, общий cooldown блокирует новые ранние запросы",
+          "status": "pass",
+          "external_pending": false
+        },
+        {
+          "id": "MC-25.4",
+          "requirement": "Сохранить оплаченный Fetch через Flash retry, освободить worker и пережить restart",
+          "status": "pass",
+          "external_pending": false
+        }
+      ],
+      "required_evidence_fields": [
+        "retry_index_sequence",
+        "zero_charge_final_receipts",
+        "retry_after_headers",
+        "next_allowed_at",
+        "dispatch_timestamps",
+        "same_run_id",
+        "retained_fetch_attempt",
+        "fault_coverage_met"
+      ]
+    },
+    {
+      "id": "MC-26",
+      "criterion": "400/401/403/422/5xx/timeout/TLS/ошибка схемы: типизированное безопасное действие; без слепых повторов и обхода доступа.",
+      "status": "pass",
+      "branches": [
+        {
+          "id": "MC-26.1",
+          "requirement": "Проверить400/401/403/422, Fetch5xx, Flash5xx, timeout/reset/TLS и malformed schema",
+          "status": "pass",
+          "external_pending": false
+        },
+        {
+          "id": "MC-26.2",
+          "requirement": "Безопасный повтор допускается только при доказанном charge0/retryable; Flash5xx без финального usage остаётся unknown",
+          "status": "pass",
+          "external_pending": false
+        },
+        {
+          "id": "MC-26.3",
+          "requirement": "Не повторять постоянный отказ доступа или изменять источник для обхода",
+          "status": "pass",
+          "external_pending": false
+        }
+      ],
+      "required_evidence_fields": [
+        "error_policy_cases",
+        "dispatch_stage",
+        "settled_or_pending_receipt",
+        "retry_decision",
+        "no_unauthorized_fallback"
+      ]
+    },
+    {
+      "id": "MC-27",
+      "criterion": "Неизвестный платный исход не пересылается до сверки; резерв и исходные IDs сохранены; расход не выдан за ноль.",
+      "status": "pass",
+      "branches": [
+        {
+          "id": "MC-27.1",
+          "requirement": "После возможной отправки удержать неизвестный расход и исходные IDs",
+          "status": "pass",
+          "external_pending": false
+        },
+        {
+          "id": "MC-27.2",
+          "requirement": "Restart, другая команда/канал и новый срок не создают повторную оплату",
+          "status": "pass",
+          "external_pending": false
+        },
+        {
+          "id": "MC-27.3",
+          "requirement": "Штатная сверка ledger освобождает gate; неизвестная цена не изобретается",
+          "status": "pass",
+          "external_pending": false
+        }
+      ],
+      "required_evidence_fields": [
+        "original_attempt_id",
+        "held_amount",
+        "null_charge",
+        "restart_journal",
+        "duplicate_dispatch_count",
+        "reconciliation_receipt"
+      ]
+    },
+    {
+      "id": "MC-28",
+      "criterion": "Настройка расписания/критериев/каналов, ручная проверка, пауза, остановка, возобновление и удаление через штатный timer.",
+      "status": "pass",
+      "branches": [
+        {
+          "id": "MC-28.1",
+          "requirement": "Через оба входа задать все поддерживаемые формы расписания, критерии и каналы",
+          "status": "pass",
+          "external_pending": false
+        },
+        {
+          "id": "MC-28.2",
+          "requirement": "Проверить manual/start/pause/resume/stop/delete и сохранность истории",
+          "status": "pass",
+          "external_pending": false
+        },
+        {
+          "id": "MC-28.3",
+          "requirement": "Точный timezone и next_due берутся из общего timer",
+          "status": "pass",
+          "external_pending": false
+        }
+      ],
+      "required_evidence_fields": [
+        "schedule_definitions",
+        "timezone",
+        "next_due",
+        "state_transitions",
+        "paired_control_receipts"
+      ]
+    },
+    {
+      "id": "MC-29",
+      "criterion": "Фоновые задачи без вкладки/чата, устойчивый допуск без старой cookie, права/версия/отмена перед отправкой; рестарт и missed windows.",
+      "status": "pass",
+      "branches": [
+        {
+          "id": "MC-29.1",
+          "requirement": "Закрытие вкладки и истечение cookie не отменяют согласованный timer run",
+          "status": "pass",
+          "external_pending": false
+        },
+        {
+          "id": "MC-29.2",
+          "requirement": "Перед внешним dispatch и публикацией перепроверить owner/version/lease/отмену",
+          "status": "pass",
+          "external_pending": false
+        },
+        {
+          "id": "MC-29.3",
+          "requirement": "После restart сохранить текущую операцию и пропустить backlog старых окон",
+          "status": "pass",
+          "external_pending": false
+        }
+      ],
+      "required_evidence_fields": [
+        "closed_client_trace",
+        "grant_expiry",
+        "event_and_template_versions",
+        "restart_count",
+        "missed_window_coalescing",
+        "no_stale_publish"
+      ]
+    },
+    {
+      "id": "MC-30",
+      "criterion": "Уникальность occurrence и запроса, перекрытие ручного/планового запуска, конкуренция и lease fencing без дублей.",
+      "status": "pass",
+      "branches": [
+        {
+          "id": "MC-30.1",
+          "requirement": "Одновременный manual/scheduled run не создаёт второй заказ",
+          "status": "pass",
+          "external_pending": false
+        },
+        {
+          "id": "MC-30.2",
+          "requirement": "Повтор request ID сохраняет одну квитанцию и одно наблюдение",
+          "status": "pass",
+          "external_pending": false
+        },
+        {
+          "id": "MC-30.3",
+          "requirement": "Потеря/перехват lease не допускает устаревший dispatch или запись результата",
+          "status": "pass",
+          "external_pending": false
+        }
+      ],
+      "required_evidence_fields": [
+        "logical_occurrence_ids",
+        "command_count",
+        "provider_attempt_count",
+        "observation_count",
+        "lease_fence_events",
+        "duplicate_charges"
+      ]
+    },
+    {
+      "id": "MC-31",
+      "criterion": "Все критерии уведомления проверены на точных суммах/процентах/порогах, первая цена и несопоставимые серии не создают ложных сигналов.",
+      "status": "pass",
+      "branches": [
+        {
+          "id": "MC-31.1",
+          "requirement": "Проверить all/change/increase/decrease, абсолютный/процентный порог и пересечение цены",
+          "status": "pass",
+          "external_pending": false
+        },
+        {
+          "id": "MC-31.2",
+          "requirement": "Первое наблюдение, нулевая база и новая серия не дают ложный процент/порог",
+          "status": "pass",
+          "external_pending": false
+        },
+        {
+          "id": "MC-31.3",
+          "requirement": "Несколько совпавших правил дают одно сообщение с понятной причиной",
+          "status": "pass",
+          "external_pending": false
+        }
+      ],
+      "required_evidence_fields": [
+        "decimal_vectors",
+        "matched_rules",
+        "series_and_baseline",
+        "notification_count",
+        "live_event_cases"
+      ]
+    },
+    {
+      "id": "MC-32",
+      "criterion": "Доставка в чат, Telegram, оба канала; единый результат, дедупликация, ошибки/отвязка/unknown доставки; 0 LLM для уведомлений.",
+      "status": "pass",
+      "branches": [
+        {
+          "id": "MC-32.1",
+          "requirement": "На подтверждённом собственном адресате живьём проверить снижение, рост, threshold и periodic report",
+          "status": "pass",
+          "external_pending": false
+        },
+        {
+          "id": "MC-32.2",
+          "requirement": "Проверить chat-only, Telegram-only и оба канала одним результатом",
+          "status": "pass",
+          "external_pending": false
+        },
+        {
+          "id": "MC-32.3",
+          "requirement": "Restart/replay/unknown доставки не создают повтор; отвязка отзывает send; уведомления не вызывают LLM",
+          "status": "pass",
+          "external_pending": false
+        }
+      ],
+      "required_evidence_fields": [
+        "verified_recipient_reference",
+        "telegram_message_ids",
+        "native_chat_request_ids",
+        "delivery_states",
+        "channel_cases",
+        "real_send_count",
+        "no_new_price_or_model"
+      ]
+    },
+    {
+      "id": "MC-33",
+      "criterion": "Единый учёт parser.market, Fetch и Flash по стадиям, точные версии тарифов/курса/usage; нет двойного счёта и повторной оплаты сохранённого Fetch.",
+      "status": "pass",
+      "branches": [
+        {
+          "id": "MC-33.1",
+          "requirement": "Связать parser/Fetch/Flash с одним предметным run через исходные ledger attempts",
+          "status": "pass",
+          "external_pending": false
+        },
+        {
+          "id": "MC-33.2",
+          "requirement": "Сверить тариф/курс/actual units и input/cache/output usage без двойного суммирования",
+          "status": "pass",
+          "external_pending": false
+        },
+        {
+          "id": "MC-33.3",
+          "requirement": "Локальный успех имеет ноль модельных расходов; сохранённый Fetch повторно не дебетуется",
+          "status": "pass",
+          "external_pending": false
+        }
+      ],
+      "required_evidence_fields": [
+        "operation_attempt_run_links",
+        "tariff_and_fx_versions",
+        "fetch_charge",
+        "flash_usage",
+        "parser_units",
+        "authoritative_admin_costs",
+        "sum_reconciliation"
+      ]
+    },
+    {
+      "id": "MC-34",
+      "criterion": "Резерв до каждой платной стадии, верхняя граница доказана, точный/недостаточный/достаточный баланс и конкурентные резервы.",
+      "status": "pass",
+      "branches": [
+        {
+          "id": "MC-34.1",
+          "requirement": "Доказать bound Fetch и bounded Flash по реальным параметрам/тарифу до отправки",
+          "status": "pass",
+          "external_pending": false
+        },
+        {
+          "id": "MC-34.2",
+          "requirement": "Проверить недостаточный, точный и достаточный баланс на разрешённом аккаунте через штатные финансовые механизмы",
+          "status": "pass",
+          "external_pending": false
+        },
+        {
+          "id": "MC-34.3",
+          "requirement": "Конкурентные резервы и FX/tariff change не выходят за разрешённый bound; реальных платежей нет",
+          "status": "pass",
+          "external_pending": false
+        }
+      ],
+      "required_evidence_fields": [
+        "quote_parameters",
+        "input_output_bounds",
+        "wallet_before_after",
+        "reservation_before_dispatch",
+        "bound_charge_compare",
+        "exact_balance_cases",
+        "no_real_payment"
+      ]
+    },
+    {
+      "id": "MC-35",
+      "criterion": "Нехватка баланса между Fetch и Flash сохраняет оплаченный документ/выбор/прогресс; после пополнения продолжается та же операция без второго Fetch и без backfill.",
+      "status": "pass",
+      "branches": [
+        {
+          "id": "MC-35.1",
+          "requirement": "Недостаток средств до Fetch/Flash запрещает новую отправку и сохраняет выбор/прогресс",
+          "status": "pass",
+          "external_pending": false
+        },
+        {
+          "id": "MC-35.2",
+          "requirement": "После оплаченного Fetch сохранить документ даже при паузе больше суток и restart",
+          "status": "pass",
+          "external_pending": false
+        },
+        {
+          "id": "MC-35.3",
+          "requirement": "После пополнения продолжить тот же run без refetch/backfill, сообщить финансовый эпизод и восстановление один раз",
+          "status": "pass",
+          "external_pending": false
+        },
+        {
+          "id": "MC-35.4",
+          "requirement": "Время проверенной цены остаётся временем Fetch, ручная остановка не оживает",
+          "status": "pass",
+          "external_pending": false
+        }
+      ],
+      "required_evidence_fields": [
+        "same_run_and_fetch_attempt",
+        "retained_body_hash_after_24h",
+        "checkpoint_phase",
+        "financial_episode_id",
+        "funds_and_recovery_message_ids",
+        "observed_at",
+        "manual_stop_preserved"
+      ]
+    },
+    {
+      "id": "MC-36",
+      "criterion": "Баланс поставщика/квота отличимы от клиентского баланса, штатное уведомление админа, корректная пауза без лишних расходов.",
+      "status": "pass",
+      "branches": [
+        {
+          "id": "MC-36.1",
+          "requirement": "Различить supplier balance/quota/key failure и нехватку клиентских монет",
+          "status": "pass",
+          "external_pending": false
+        },
+        {
+          "id": "MC-36.2",
+          "requirement": "Реально прочитать parser balance и доступность методов; использовать общий account/quota с Octoport без его изменения",
+          "status": "pass",
+          "external_pending": false
+        },
+        {
+          "id": "MC-36.3",
+          "requirement": "Через реальную admin navigation проверить parser form status/check/save/replace/errors без возврата ключа",
+          "status": "pass",
+          "external_pending": false
+        }
+      ],
+      "required_evidence_fields": [
+        "supplier_balance_and_quota",
+        "distinct_pause_reasons",
+        "admin_notice_episode",
+        "real_admin_route_trace",
+        "masked_key_status",
+        "shared_account_attribution"
+      ]
+    },
+    {
+      "id": "MC-37",
+      "criterion": "Только admin: таблица показывает себестоимость настройки/уточнений/проверок/ошибок/диагностики, токены, проверки и единый ledger.",
+      "status": "pass",
+      "branches": [
+        {
+          "id": "MC-37.1",
+          "requirement": "Admin видит отдельно настройку, уточнение, Fetch, Flash, regular/error/diagnostic и общий итог",
+          "status": "pass",
+          "external_pending": false
+        },
+        {
+          "id": "MC-37.2",
+          "requirement": "Таблица и финансовая админка читают один ledger, включая unknown holds",
+          "status": "pass",
+          "external_pending": false
+        },
+        {
+          "id": "MC-37.3",
+          "requirement": "Показать реальные usage и units из текущего кандидата, не только fixtures",
+          "status": "pass",
+          "external_pending": false
+        }
+      ],
+      "required_evidence_fields": [
+        "admin_table_projection",
+        "admin_finance_projection",
+        "stage_breakdown",
+        "same_attempt_ids",
+        "live_usage",
+        "unknown_not_zero"
+      ]
+    },
+    {
+      "id": "MC-38",
+      "criterion": "Только admin: соответствующая техническая детализация под результатом в чате; идентичность записи таблице и админке, без повторного расхода.",
+      "status": "pass",
+      "branches": [
+        {
+          "id": "MC-38.1",
+          "requirement": "Admin раскрывает расходы соответствующего native result по тому же run/attempt",
+          "status": "pass",
+          "external_pending": false
+        },
+        {
+          "id": "MC-38.2",
+          "requirement": "Данные совпадают с таблицей и админкой; повторное раскрытие не вызывает paid stage",
+          "status": "pass",
+          "external_pending": false
+        },
+        {
+          "id": "MC-38.3",
+          "requirement": "История сохраняет публичный pointer, приватные суммы читаются с текущей авторизацией",
+          "status": "pass",
+          "external_pending": false
+        }
+      ],
+      "required_evidence_fields": [
+        "chat_monitoring_card",
+        "run_to_attempt_mapping",
+        "cost_projection_equality",
+        "repeat_read_no_charge",
+        "public_history_payload"
+      ]
+    },
+    {
+      "id": "MC-39",
+      "criterion": "Обычный пользователь и гость: 0 утечек админских расходов через UI, DOM, API, stream, историю, экспорт и инструменты модели; проверка смены роли. Штатный кошелёк сохранён.",
+      "status": "pass",
+      "branches": [
+        {
+          "id": "MC-39.1",
+          "requirement": "Member и guest не получают supplier costs/tokens/receipt details через UI/DOM/API/stream/history/export/model tools",
+          "status": "pass",
+          "external_pending": false
+        },
+        {
+          "id": "MC-39.2",
+          "requirement": "После downgrade удалить старую приватную проекцию и отклонить запоздавший ответ",
+          "status": "pass",
+          "external_pending": false
+        },
+        {
+          "id": "MC-39.3",
+          "requirement": "Штатные собственные списания клиентского кошелька остаются доступны",
+          "status": "pass",
+          "external_pending": false
+        }
+      ],
+      "required_evidence_fields": [
+        "all_surface_redaction_checks",
+        "role_change_timeline",
+        "stale_response_discard",
+        "zero_private_fields",
+        "wallet_preserved"
+      ]
+    },
+    {
+      "id": "MC-40",
+      "criterion": "Компактные метаданные и история: без хранения полного тела страниц, фото, отзывов/рассуждений; индексы, пагинация, измеренный размер.",
+      "status": "pass",
+      "branches": [
+        {
+          "id": "MC-40.1",
+          "requirement": "Постоянно сохранять компактные шаблоны/наблюдения/квитанции без полной страницы, фото, отзывов и reasoning",
+          "status": "pass",
+          "external_pending": false
+        },
+        {
+          "id": "MC-40.2",
+          "requirement": "Временный оплаченный Fetch сохранить до завершения/сверки, затем очистить по общей политике",
+          "status": "pass",
+          "external_pending": false
+        },
+        {
+          "id": "MC-40.3",
+          "requirement": "Проверить индексы, пагинацию, размер и оба пути cleanup без потери финансовой паузы",
+          "status": "pass",
+          "external_pending": false
+        }
+      ],
+      "required_evidence_fields": [
+        "row_and_database_sizes",
+        "query_plans",
+        "pagination",
+        "temporary_checkpoint_lifetime",
+        "cleanup_paths",
+        "body_erased_after_completion"
+      ]
+    },
+    {
+      "id": "MC-41",
+      "criterion": "Графики/сводки/история точны, временные пропуски не нули; локальный доступ при недоступном провайдере; 0 модельных/сетевых вызовов для расчёта.",
+      "status": "pass",
+      "branches": [
+        {
+          "id": "MC-41.1",
+          "requirement": "Проверить first/last/min/max/delta/percent и график по сопоставимым сериям",
+          "status": "pass",
+          "external_pending": false
+        },
+        {
+          "id": "MC-41.2",
+          "requirement": "Пропуски, отсутствие цены и новая база не превращаются в нули или ложную динамику",
+          "status": "pass",
+          "external_pending": false
+        },
+        {
+          "id": "MC-41.3",
+          "requirement": "History/export работают локально без модели и provider HTTP, включая точные дроби",
+          "status": "pass",
+          "external_pending": false
+        }
+      ],
+      "required_evidence_fields": [
+        "exact_aggregate_vectors",
+        "series_chart_boundary",
+        "export_rows",
+        "no_model_network_calls",
+        "precision_browser_proof"
+      ]
+    },
+    {
+      "id": "MC-42",
+      "criterion": "Пауза хранит историю, удаление с подтверждением останавливает задачи и очищает предметные данные по политике; финансовый аудит сохранён.",
+      "status": "pass",
+      "branches": [
+        {
+          "id": "MC-42.1",
+          "requirement": "Pause/stop сохраняют историю и отзывают будущие отправки",
+          "status": "pass",
+          "external_pending": false
+        },
+        {
+          "id": "MC-42.2",
+          "requirement": "Подтверждённое удаление очищает предметные данные и блокирует позднюю публикацию",
+          "status": "pass",
+          "external_pending": false
+        },
+        {
+          "id": "MC-42.3",
+          "requirement": "Финансовый аудит, неизвестные обязательства и идемпотентная tombstone сохраняются",
+          "status": "pass",
+          "external_pending": false
+        }
+      ],
+      "required_evidence_fields": [
+        "delete_confirmation",
+        "cancelled_run_revision",
+        "subject_rows_removed",
+        "retained_ledger",
+        "late_result_rejected",
+        "foreign_key_check"
+      ]
+    },
+    {
+      "id": "MC-43",
+      "criterion": "SSRF, URL, редиректы, инъекции сайта, ограниченный tool scope, секреты и неподтверждённые цены; ноль утечек/мутаций поставщика.",
+      "status": "pass",
+      "branches": [
+        {
+          "id": "MC-43.1",
+          "requirement": "Проверить SSRF/private/link-local/metadata, credentials, nested URL, похожие домены и scope exact URL",
+          "status": "pass",
+          "external_pending": false
+        },
+        {
+          "id": "MC-43.2",
+          "requirement": "Отдельно документировать официальные границы удалённых redirects/DNS Fetch; локальный DNS не доказательство всей цепочки",
+          "status": "pass",
+          "external_pending": false
+        },
+        {
+          "id": "MC-43.3",
+          "requirement": "Инструкции страницы/модели не могут менять authority, URL, reserve или выполнять код; секреты не попадают в доказательства/публикацию",
+          "status": "pass",
+          "external_pending": false
+        }
+      ],
+      "required_evidence_fields": [
+        "url_rejection_vectors",
+        "provider_guarantee_sources_and_dates",
+        "remote_scope_limits",
+        "injection_cases",
+        "secret_scan",
+        "no_supplier_mutations"
+      ]
+    },
+    {
+      "id": "MC-44",
+      "criterion": "Стресс: 100 одновременных запросов и 1000 повторов одной операции, одна логическая задача, ноль дублей.",
+      "status": "pass",
+      "branches": [
+        {
+          "id": "MC-44.1",
+          "requirement": "Запустить100 одновременных команд и1000 повторов одной операции на каждом из пяти адаптеров",
+          "status": "pass",
+          "external_pending": false
+        },
+        {
+          "id": "MC-44.2",
+          "requirement": "На здоровом logical run одна observation и ожидаемое число provider attempts:1 дляozon/wb/ym/fetch,2 дляflash с Fetch",
+          "status": "pass",
+          "external_pending": false
+        },
+        {
+          "id": "MC-44.3",
+          "requirement": "Ноль повторных списаний, повреждений и выхода за лимиты",
+          "status": "pass",
+          "external_pending": false
+        }
+      ],
+      "required_evidence_fields": [
+        "parallel_peak",
+        "same_request_id_effects",
+        "commands_per_adapter",
+        "expected_provider_attempts",
+        "observations",
+        "violations"
+      ]
+    },
+    {
+      "id": "MC-45",
+      "criterion": ">=1000 контролируемых событий на каждый адаптер, отдельно Fetch и Flash; >=20 клиентов, общие квоты/изоляция; серийные и случайные ошибки без повреждений.",
+      "status": "pass",
+      "branches": [
+        {
+          "id": "MC-45.1",
+          "requirement": "Не менее1000 фактических controlled HTTP events отдельноozon/wb/ym/fetch/flash",
+          "status": "pass",
+          "external_pending": false
+        },
+        {
+          "id": "MC-45.2",
+          "requirement": "Не менее20 funded isolated clients с ledger attempts на каждом адаптере",
+          "status": "pass",
+          "external_pending": false
+        },
+        {
+          "id": "MC-45.3",
+          "requirement": "Проверить все объявленные faults, общий key/domain cooldown и отсутствие межклиентских связей",
+          "status": "pass",
+          "external_pending": false
+        }
+      ],
+      "required_evidence_fields": [
+        "provider_events_per_adapter",
+        "tenants_with_ledger_attempts_per_adapter",
+        "fault_coverage_met",
+        "fault_event_counts",
+        "cross_scope_links",
+        "violations"
+      ]
+    },
+    {
+      "id": "MC-46",
+      "criterion": ">=30 минут смешанной нагрузки/рестартов/отмен, задокументированные метрики, соблюдены заранее установленные пределы.",
+      "status": "pass",
+      "branches": [
+        {
+          "id": "MC-46.1",
+          "requirement": "Не менее1800 секунд смешанной нагрузки с заранее сохранёнными resource limits",
+          "status": "pass",
+          "external_pending": false
+        },
+        {
+          "id": "MC-46.2",
+          "requirement": "Не менее2 process restarts, из них1 abrupt, и20 cancel commands",
+          "status": "pass",
+          "external_pending": false
+        },
+        {
+          "id": "MC-46.3",
+          "requirement": "Сохранить p50/p95/p99, CPU/RAM/throughput/queue/HTTP/cost/DB size; все лимиты выполнены без подгонки",
+          "status": "pass",
+          "external_pending": false
+        }
+      ],
+      "required_evidence_fields": [
+        "continuous_mixed_load_wall_seconds",
+        "controlled_process_restarts",
+        "abrupt_process_restarts",
+        "cancel_commands",
+        "plan_sha256",
+        "resource_samples",
+        "latency_percentiles",
+        "ledger_integrity",
+        "source_freeze"
+      ]
+    },
+    {
+      "id": "MC-47",
+      "criterion": "Живая проверка трёх маркетплейсов и обычных сайтов по выборке; сверка цены, актуальности, условий, квот; естественная CAPTCHA честно отражена.",
+      "status": "blocked",
+      "branches": [
+        {
+          "id": "MC-47.1",
+          "requirement": "Выполнить3Ozon+3WB+3YM+10ordinary на>=5domains через общий runtime",
+          "status": "pass",
+          "external_pending": false
+        },
+        {
+          "id": "MC-47.2",
+          "requirement": "Для каждого случая независимо сверить точный товар, цену, единицу/условия и время публичной страницы",
+          "status": "blocked",
+          "external_pending": false
+        },
+        {
+          "id": "MC-47.3",
+          "requirement": "В ordinary проверить setup/repeat/local/model/ambiguity/reconfigure/unavailable; каждый отказ указан честно",
+          "status": "pass",
+          "external_pending": false
+        },
+        {
+          "id": "MC-47.4",
+          "requirement": "Естественная CAPTCHA/отсутствие данных не становятся успешным live price comparison",
+          "status": "pass",
+          "external_pending": false
+        }
+      ],
+      "required_evidence_fields": [
+        "case_corpus_counts",
+        "distinct_domains",
+        "live_case_result",
+        "public_comparison_evidence",
+        "provider_receipts",
+        "ordinary_branch_coverage",
+        "explicit_unavailable_cases"
+      ]
+    },
+    {
+      "id": "MC-48",
+      "criterion": "Настройка и регулярный цикл: Fetch count, реальные input/cache/output токены/receipt/расходы/latency и доля 0-LLM; точность не принесена в жертву экономии.",
+      "status": "blocked",
+      "branches": [
+        {
+          "id": "MC-48.1",
+          "requirement": "По реальным setup и working cycles сопоставить Fetch count, input/cache/output tokens, latency и actual costs",
+          "status": "pass",
+          "external_pending": false
+        },
+        {
+          "id": "MC-48.2",
+          "requirement": "Рассчитать долю успешных0LLM циклов, не включать ошибки как успех экономии",
+          "status": "pass",
+          "external_pending": false
+        },
+        {
+          "id": "MC-48.3",
+          "requirement": "Сравнить точность/условия источника; метрики берутся из квитанций единого ledger",
+          "status": "blocked",
+          "external_pending": false
+        }
+      ],
+      "required_evidence_fields": [
+        "setup_vs_working_runs",
+        "successful_local_fraction",
+        "fetch_dispatch_count",
+        "flash_usage",
+        "latency",
+        "actual_costs",
+        "receipt_reconciliation",
+        "price_accuracy_comparison"
+      ]
+    },
+    {
+      "id": "MC-49",
+      "criterion": "Chromium/Opera, темы, размеры, все сценарии/роли и актуальная полная регрессия единой сборки; без скрытых пропусков.",
+      "status": "pass",
+      "branches": [
+        {
+          "id": "MC-49.1",
+          "requirement": "Запустить актуальную backend/JavaScript/native suite с полной инвентаризацией на одном clean SHA",
+          "status": "pass",
+          "external_pending": false
+        },
+        {
+          "id": "MC-49.2",
+          "requirement": "Chromium и Opera: темы/размеры/15operations/roles/independent lifecycles",
+          "status": "pass",
+          "external_pending": false
+        },
+        {
+          "id": "MC-49.3",
+          "requirement": "Реальная admin navigation и parser-key форма входят в обе browser suites",
+          "status": "pass",
+          "external_pending": false
+        },
+        {
+          "id": "MC-49.4",
+          "requirement": "SKIP/XFAIL/delegated, smoke и прежние1062/83 результаты не засчитываются автоматически",
+          "status": "pass",
+          "external_pending": false
+        }
+      ],
+      "required_evidence_fields": [
+        "actual_test_inventory",
+        "qualified_case_results",
+        "browser_executable_versions",
+        "browser_screenshots",
+        "admin_navigation_trace",
+        "skipped_case_disposition",
+        "same_candidate_sha"
+      ]
+    },
+    {
+      "id": "MC-50",
+      "criterion": "Один воспроизводимый кандидат, актуальная база, миграции, backup/restore/rollback, единый комплект доказательств, документация, финансовая сверка; до выкладки отдельный допуск.",
+      "status": "blocked",
+      "branches": [
+        {
+          "id": "MC-50.1",
+          "requirement": "Зафиксировать исходный и итоговый SHA, интегрированные миграции, backup/restore/rollback и неизменность исходников",
+          "status": "pass",
+          "external_pending": false
+        },
+        {
+          "id": "MC-50.2",
+          "requirement": "Сверить все58 строк с актуальными reports и financial receipts; full acceptance только50/50+8/8",
+          "status": "pass",
+          "external_pending": false
+        },
+        {
+          "id": "MC-50.3",
+          "requirement": "Собрать единый ZIP+полный Git bundle+checksums, проверить читаемость/путь каждого evidence",
+          "status": "blocked",
+          "external_pending": true
+        },
+        {
+          "id": "MC-50.4",
+          "requirement": "Обновить public docs/PR без proprietary source/secrets; publication receipt только после факта и вне ZIP, без self-reference",
+          "status": "blocked",
+          "external_pending": true
+        },
+        {
+          "id": "MC-50.5",
+          "requirement": "Production остаётся прежним до отдельного разрешения",
+          "status": "pass",
+          "external_pending": false
+        }
+      ],
+      "required_evidence_fields": [
+        "base_and_final_sha",
+        "migration_restore_result",
+        "rollback_instructions",
+        "full_matrix_counts",
+        "financial_reconciliation",
+        "zip_sha256",
+        "bundle_verification",
+        "external_delivery_manifest",
+        "actual_pr_url_and_commit",
+        "publication_receipt",
+        "production_unchanged"
+      ]
+    },
+    {
+      "id": "DUAL-01",
+      "criterion": "Реестр всех пользовательских операций в области релиза сопоставлен с элементом UI и доступным инструментом/командой чата. Нет операций, которые доступны только в одном канале.",
+      "status": "pass",
+      "branches": [
+        {
+          "id": "DUAL-01.1",
+          "requirement": "Каждая из15 пользовательских операций имеет реальный UI control и chat command/tool",
+          "status": "pass",
+          "external_pending": false
+        },
+        {
+          "id": "DUAL-01.2",
+          "requirement": "Все обязательные параметры и подтверждения доступны обоим входам; внутренние grants не становятся публичными командами",
+          "status": "pass",
+          "external_pending": false
+        }
+      ],
+      "required_evidence_fields": [
+        "operation_ui_chat_mapping",
+        "required_fields",
+        "confirmation_mapping"
+      ]
+    },
+    {
+      "id": "DUAL-02",
+      "criterion": "На одинаковых исходных данных и параметрах оба входа вызывают один авторитетный обработчик и дают эквивалентный результат, состояние БД и квитанцию.",
+      "status": "pass",
+      "branches": [
+        {
+          "id": "DUAL-02.1",
+          "requirement": "Одинаковый запрос обоих входов вызывает один execute/handler",
+          "status": "pass",
+          "external_pending": false
+        },
+        {
+          "id": "DUAL-02.2",
+          "requirement": "Сравнить normalized DB state, IDs, result, errors и finance receipt",
+          "status": "pass",
+          "external_pending": false
+        }
+      ],
+      "required_evidence_fields": [
+        "paired_requests",
+        "handler_identity",
+        "normalized_state",
+        "receipts"
+      ]
+    },
+    {
+      "id": "DUAL-03",
+      "criterion": "Полный сценарий через кабинет при отключённом DeepSeek и отсутствии монет; ноль вызовов модели.",
+      "status": "pass",
+      "branches": [
+        {
+          "id": "DUAL-03.1",
+          "requirement": "Пройти UI-only local lifecycle при недоступном DeepSeek и0coins",
+          "status": "pass",
+          "external_pending": false
+        },
+        {
+          "id": "DUAL-03.2",
+          "requirement": "Платное внешнее получение цены правильно останавливается до dispatch; локальные настройки/история/export остаются рабочими",
+          "status": "pass",
+          "external_pending": false
+        }
+      ],
+      "required_evidence_fields": [
+        "ui_only_steps",
+        "disabled_provider",
+        "zero_wallet",
+        "model_and_paid_call_count",
+        "local_results"
+      ]
+    },
+    {
+      "id": "DUAL-04",
+      "criterion": "Полный сценарий через чат без открытия разделов кабинета; все обязательные поля, разрешения и подтверждения соблюдены.",
+      "status": "pass",
+      "branches": [
+        {
+          "id": "DUAL-04.1",
+          "requirement": "Пройти полный lifecycle точными локальными командами, не открывая профильные UI sections",
+          "status": "pass",
+          "external_pending": false
+        },
+        {
+          "id": "DUAL-04.2",
+          "requirement": "Все поля, разрешения, уточнения и подтверждение удаления соблюдены; free-form LLM не заменяет handler",
+          "status": "pass",
+          "external_pending": false
+        }
+      ],
+      "required_evidence_fields": [
+        "chat_only_trace",
+        "command_arguments",
+        "confirmation_receipts",
+        "no_section_navigation"
+      ]
+    },
+    {
+      "id": "DUAL-05",
+      "criterion": "Взаимная видимость изменений, одинаковые ошибки, отмена, восстановление и защита от дублей, включая смену канала во время работы с задачей.",
+      "status": "pass",
+      "branches": [
+        {
+          "id": "DUAL-05.1",
+          "requirement": "Создать в одном канале, изменить/уточнить/остановить в другом и увидеть одинаковое состояние",
+          "status": "pass",
+          "external_pending": false
+        },
+        {
+          "id": "DUAL-05.2",
+          "requirement": "Повтор ID, stale version, recovery и cancellation не создают дубль или разную ошибку",
+          "status": "pass",
+          "external_pending": false
+        }
+      ],
+      "required_evidence_fields": [
+        "cross_surface_sequence",
+        "state_versions",
+        "same_error_codes",
+        "idempotency_counts",
+        "recovery_receipts"
+      ]
+    },
+    {
+      "id": "DUAL-06",
+      "criterion": "Проверены одинаковая изоляция клиентов, роли, запреты и безопасный ввод секретов.",
+      "status": "pass",
+      "branches": [
+        {
+          "id": "DUAL-06.1",
+          "requirement": "Guest/member/admin и чужая мастерская имеют одинаковые границы обоих входов",
+          "status": "pass",
+          "external_pending": false
+        },
+        {
+          "id": "DUAL-06.2",
+          "requirement": "Provider key вводится в защищённое поле, не возвращается, не попадает в transcript/model",
+          "status": "pass",
+          "external_pending": false
+        },
+        {
+          "id": "DUAL-06.3",
+          "requirement": "После role change приватные costs и административные действия недоступны",
+          "status": "pass",
+          "external_pending": false
+        }
+      ],
+      "required_evidence_fields": [
+        "role_surface_matrix",
+        "protected_key_form",
+        "secret_redaction",
+        "role_change_evidence",
+        "scope_denials"
+      ]
+    },
+    {
+      "id": "DUAL-07",
+      "criterion": "Ревью исходников подтверждает отсутствие дублирующих расчётов и параллельной архитектуры; оба пути используют общий контракт и ядро.",
+      "status": "pass",
+      "branches": [
+        {
+          "id": "DUAL-07.1",
+          "requirement": "Прочитать UI/chat adapters и подтвердить общий typed contract, execute, DB, finance, timer и delivery",
+          "status": "pass",
+          "external_pending": false
+        },
+        {
+          "id": "DUAL-07.2",
+          "requirement": "Математика/пагинация/повторы выполняются общими скриптами, нет параллельного AI-template/business state",
+          "status": "pass",
+          "external_pending": false
+        }
+      ],
+      "required_evidence_fields": [
+        "adapter_to_handler_paths",
+        "shared_calculation_paths",
+        "single_state_schema",
+        "review_findings"
+      ]
+    },
+    {
+      "id": "DUAL-08",
+      "criterion": "Каждая новая функция сразу проектируется и реализуется для обоих способов управления. Неполный паритет отмечается как дефект/блокер, а не как принятая функция.",
+      "status": "pass",
+      "branches": [
+        {
+          "id": "DUAL-08.1",
+          "requirement": "Все новые Fetch/template/financial/recovery возможности встроены в общую предметную операцию обоих входов",
+          "status": "pass",
+          "external_pending": false
+        },
+        {
+          "id": "DUAL-08.2",
+          "requirement": "Недостающий параметр/состояние/подтверждение в одном канале остаётся дефектом, не исключением",
+          "status": "pass",
+          "external_pending": false
+        },
+        {
+          "id": "DUAL-08.3",
+          "requirement": "Итог58 строк и изменения v39 проверены одним кандидатным SHA",
+          "status": "pass",
+          "external_pending": false
+        }
+      ],
+      "required_evidence_fields": [
+        "new_feature_parity_inventory",
+        "unresolved_parity_defects",
+        "final_source_sha",
+        "dual_01_to_07_results"
+      ]
+    }
+  ],
+  "external_offer_gaps": [
+    "MC-08.2",
+    "MC-09.2",
+    "MC-10.3",
+    "MC-47.2",
+    "MC-48.3"
+  ],
+  "external_delivery_pending": [
+    "MC-50.3",
+    "MC-50.4"
+  ],
+  "scoped_amended_branches": [
+    "DUAL-08.3",
+    "MC-02.2",
+    "MC-37.2",
+    "MC-38.2",
+    "MC-49.2",
+    "MC-50.1",
+    "MC-50.2",
+    "MC-50.5"
+  ],
+  "release_accepted": false,
+  "full_financial_reconciliation": false,
+  "delivery_seal_may_only_resolve": [
+    "MC-50.3",
+    "MC-50.4"
+  ],
+  "scope": "Полная приёмка и полная финансовая сверка не заявлены. Пять внешних ограничений сопоставления офферов сохранены. Обработка UNKNOWN подтверждается отдельно от неизвестного расхода. Доставка и публикация закрываются только внешней квитанцией после факта; исходная матрица не переписывается."
+}
