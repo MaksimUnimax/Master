@@ -1,0 +1,40 @@
+{
+  "schema": "masterskaya-production-deployment/v1",
+  "status": "DEPLOYED",
+  "candidate_sha": "5d9fff0b99d5003b784f82b2c327bb7e76b4bb4c",
+  "previous_release": "2c24e458eb0529318493caef23cef96c7d37e032",
+  "accepted_delivery_commit": "f2787f004f3fd2588e34aea76e5247803e69e017",
+  "deployed_at_utc": "2026-12-01T04:39:40.246091Z",
+  "owner_approved": true,
+  "exclusive_deploy_lock": true,
+  "source_files_verified": 603,
+  "operational_marker_only": true,
+  "https_status": 200,
+  "public_asset_exact": true,
+  "unauthenticated_protected_operation_status": 401,
+  "original_tables_preserved": 84,
+  "added_tables": 16,
+  "protected_domain_tables_equal": 35,
+  "connections_preserved": 3,
+  "decryptable_connections": 3,
+  "key_material_unchanged": true,
+  "integrity_and_fk_ok": true,
+  "service_config_unchanged": true,
+  "octoport_unchanged": true,
+  "rollback_required": false,
+  "postdeploy_observation": {
+    "at_utc": "2026-12-01T04:39:59.370362Z",
+    "service_active": true,
+    "service_restarts": 0,
+    "verified_providers": [
+      "ozon",
+      "wb",
+      "yandex_market"
+    ],
+    "history_collection": "started, not complete",
+    "tracebacks": 0,
+    "integrity": "ok",
+    "foreign_key_errors": 0
+  },
+  "qualification": "Actual production deployment receipt. Acceptance archive remains immutable; private backup and production logs remain on Alisa. No account identifiers, credentials, or commercial quantities published."
+}
