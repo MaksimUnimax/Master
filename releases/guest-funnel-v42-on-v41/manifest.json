@@ -1,0 +1,114 @@
+{
+  "candidate": "guest-funnel-v42-on-v41",
+  "base_release": "5d9fff0b99d5003b784f82b2c327bb7e76b4bb4c",
+  "prior_delivery": "59b9833fb329d2806702e868211487ea9f11a445",
+  "changed_files": [
+    {
+      "path": "products/harness-platform/native/web/podmasterye-admin.css",
+      "old_sha256": "12a19b1afe39b4411585e7b2834a7b383b1207b8a7754d3ded7a1c50338f65d4",
+      "new_sha256": "48dcebe2772271d6b27c438dd2a84210c420450df2de5df1c3f46fcea710bb06"
+    },
+    {
+      "path": "products/harness-platform/native/web/podmasterye-public.css",
+      "old_sha256": "20a224c7f344c5b494d451ee6452b47fe53580fc2a516eb643daf5f40fd6d90c",
+      "new_sha256": "94fd1af60d0ac93e98fc6a85ef0b30448c435e5ef1dbf13295efdceeeacc5c45"
+    },
+    {
+      "path": "products/harness-platform/native/web/podmasterye-public.js",
+      "old_sha256": "910350b8fc64df174b731880280ad4adc672db9aaed73d18b6fc5d2b99d60b90",
+      "new_sha256": "30e0daf536be8b71fd24692124fba0f55baa88a512762df064f272c9c2fbbeeb"
+    },
+    {
+      "path": "products/harness-platform/platform_core/account_access.py",
+      "old_sha256": "c110efea63ccae14815b659e0379400d0be7faf1e5ccb9d9d8a131328e5ebedb",
+      "new_sha256": "e64c0f8f0cf11a3066df66df1bbbd6926402caf9736817343464d9f97ec02c5c"
+    },
+    {
+      "path": "products/harness-platform/platform_core/chat_api.py",
+      "old_sha256": "716b609c914e5d66437204b5da49b0d4b80566580725512348f4b29d0d7fb006",
+      "new_sha256": "1e063c8d474b289b5a8d4bcbe16a7f5d91861a6aba3b3781781b1355fe3c967b"
+    },
+    {
+      "path": "products/harness-platform/platform_core/checkout.py",
+      "old_sha256": "9f12df63c1c5f701b46456f878210d91504537e2ea8eb3796b322f0ba43d21a5",
+      "new_sha256": "88a04a897a1ec62ea55e789dfbd59530ceb8661dc887009be32ca0001f247987"
+    },
+    {
+      "path": "products/harness-platform/platform_core/guest_registration.py",
+      "old_sha256": "6755b1265619617250245613f42a4bb88bfa886172fed77d7305cdd5fde9ef48",
+      "new_sha256": "bf2e00945886d20af50e9de7d2aec6bae2088ec3df4dba8d2b126233824cabb1"
+    },
+    {
+      "path": "products/harness-platform/platform_core/guest_selector.py",
+      "old_sha256": "27269a0a4bc9ef09f1b71d59b4508edb857ac5c4826b5de01fdb6780d6f0be32",
+      "new_sha256": "1d5089a010439294c9c7e45325f0c802ca785f4dc71e96af4298d40216cf3655"
+    },
+    {
+      "path": "products/harness-platform/platform_core/guest_web.py",
+      "old_sha256": "cd9a3ad1b2152303d55aa8a06737bce9e5af4a355378d95003121ecb5a0d6194",
+      "new_sha256": "3d6f600b9a22fa62ebbb863db15516c7b2e9088e739361106b327477ad409026"
+    },
+    {
+      "path": "products/harness-platform/platform_core/market_quantity_runtime.py",
+      "old_sha256": "d38250260c498980a95222d0abb7f8be6fa26ac19c7d590012eca96ff68a2403",
+      "new_sha256": "af710749c0c66cdc215bf38ee19accc5abd8514ac41e0473512adcdcb4083cd8"
+    },
+    {
+      "path": "products/harness-platform/platform_core/podmasterye_admin_web.py",
+      "old_sha256": "4bcc0e86ddb468e322df1acc74335bf31c2ef8cf5421a7d50fc4591e4801b68c",
+      "new_sha256": "672bdb55fa2c524e8db938126c35ae9f57067a7d0f7556cfd000f989c5b5bac0"
+    },
+    {
+      "path": "products/harness-platform/platform_core/podmasterye_guest_funnel.py",
+      "old_sha256": null,
+      "new_sha256": "9cd30088127a5096a32083abc5eed9efd1616e68e3d46ebb34836e6aef669218"
+    },
+    {
+      "path": "products/harness-platform/platform_core/podmasterye_guest_funnel_web.py",
+      "old_sha256": null,
+      "new_sha256": "56d2dd7ab85fdce1d8927e81e1d586852d442a95428fe74b285ce492bbb2de27"
+    },
+    {
+      "path": "products/harness-platform/platform_core/podmasterye_public_pages.py",
+      "old_sha256": "2817a7707560a073b8e0ee6b9f86f1e449528884781cfea3d6d442adc2fed134",
+      "new_sha256": "2b3beabf9f8c2e78504f1d4ad2bed5d573dfb35bf35d42c231b8a500b58c0354"
+    },
+    {
+      "path": "products/harness-platform/tests/browser/test_podmasterye_guest_funnel_v42_ui.py",
+      "old_sha256": null,
+      "new_sha256": "deffeff764dddb57fe7e59335ca018afb148aed3baec8895e8b8e893d756de32"
+    },
+    {
+      "path": "products/harness-platform/tests/browser/test_podmasterye_independent_ui.py",
+      "old_sha256": "a2aa6f42d4a643bb22d5463db0ae874930eb9b8a7b5a73504d1ab99b4751a9b5",
+      "new_sha256": "122c5710661ed890f5b022837e7c2671f9167d895174b885e60bfd97ee564a0d"
+    },
+    {
+      "path": "products/harness-platform/tests/test_podmasterye_guest_funnel_v42.py",
+      "old_sha256": null,
+      "new_sha256": "cf945d32259c6c1e2a8f0749b7f46a27ae1b019e7d5dc3586bb0227d1f298eab"
+    }
+  ],
+  "acceptance": {
+    "server": {
+      "passed": 87,
+      "total": 87
+    },
+    "chromium": {
+      "passed": 8,
+      "total": 8
+    },
+    "opera": "not_run",
+    "external": "fixtures_only",
+    "production_switched": false
+  },
+  "artifacts": {
+    "README.md": "2b62e2c20cb9532e997550967e8c3b9855dba0eb748b82391b604ab91eb2d8e4",
+    "chromium-driver-failure.log": "7ec052c05c317b59e0f9eaa335a82677396efdd3bdb6b96295e1df86f7b8676a",
+    "chromium.log": "f61ef3002fdfc0fe97a37128b5a24703d9cf2500a1e7428f67dd71488c830c4e",
+    "patch-apply.log": "9ea2ef8e3138904e2253c0ff9cddf724998a5f75495ba4fc000f0a62112dea0c",
+    "patch-dry-run.log": "7e82b0a491bc4d97951989c2549730ad85581ee7989ccee9a407319e331c71e3",
+    "server.log": "b18c2f50912ad307dda72f3e2a1bf7871c5ae7ab72a6411c9429ee8a8732f4de",
+    "v42-on-v41.patch": "73e32748bc3b1502fef09889a7078b8dac372697391fef43f1c1ed5c4f4b5eb5"
+  }
+}
