@@ -1,0 +1,33 @@
+{
+  "base_release": "7e561c9018f093688548973eff57f4648a3a383c",
+  "changed_files": [
+    {
+      "path": "products/harness-platform/platform_core/podmasterye_public_pages.py",
+      "old_sha256": "4f50f8fc5e6e20b72bf6af77f97c644b17a7976271412c7954f1dd5ec3ebd3c9",
+      "new_sha256": "22775830488079116a0f78c16b6f1917fe5c20e0ea8283d4c752127e2eb1051c"
+    },
+    {
+      "path": "products/harness-platform/platform_core/podmasterye_public_catalog.json",
+      "old_sha256": "8bafe674d4abba5af6dfe1ebb6c3d7be8b530b24e2e78e88598eefa99d2e7079",
+      "new_sha256": "979f79f2a22785f4ca3b20aebc44188c881c72e16f62c22c5675bdfc9fbfa0b3"
+    },
+    {
+      "path": "products/harness-platform/tests/test_public_assistant_wording_v45.py",
+      "old_sha256": null,
+      "new_sha256": "16775037add2a2118faab3faf896734b560bfa464b59db1a0b4bcaa25d1e0845"
+    }
+  ],
+  "tests": {
+    "server_passed": 48,
+    "chromium_passed": 2,
+    "payment_provider": "fixtures_only",
+    "live_payment": "not_run_missing_configuration"
+  },
+  "artifacts": {
+    "chromium.log": "8ba94db12aca2c1aa109e5542a54a2c8f5504129dfb0bbc5c328afc222209cc9",
+    "v45.patch": "475e0fe16a685cc261be2372cdad10b70d3057da1ef6c4a0487aac4d0b8cb4a9",
+    "server-first.log": "0a8e40005876840dd1e4035f69967b3d12b2175d72180aa31f4703da5c853fad",
+    "server.log": "39d192c2a41e406530b71037dd39c0426b65f230dde27196c848ca99405b1a56",
+    "README.md": "7a8eecb475358f037e7156b54b4d001c47366e0f8acaa64be085f0b821f7edf9"
+  }
+}
