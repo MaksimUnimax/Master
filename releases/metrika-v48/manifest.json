@@ -1,0 +1,65 @@
+{
+  "base_release": "93b81c06e9cc5fe644935d4c5a3b2f5d946e5551",
+  "changed_files": [
+    {
+      "path": "products/harness-platform/native/web/podmasterye.js",
+      "old_sha256": "bde1a8fd68e126b16ee30c9572d324c5a03bcc4a931f250d10b4a18a61831636",
+      "new_sha256": "ef94ba74e35fbf248967ae78a0534aedea38c21992f49d2487be6c4a21e61acd"
+    },
+    {
+      "path": "products/harness-platform/native/web/podmasterye-metrika.js",
+      "old_sha256": null,
+      "new_sha256": "146b5d91cf422bfde4e91fa66e568a5c7adc86b86271974635232f3c3623ae6c"
+    },
+    {
+      "path": "products/harness-platform/native/web/podmasterye-public.js",
+      "old_sha256": "30e0daf536be8b71fd24692124fba0f55baa88a512762df064f272c9c2fbbeeb",
+      "new_sha256": "10ed7fbade66dfdcaa58beeb0e0c582a5a38e530e8b6a4fba4e7c03df4e65e3b"
+    },
+    {
+      "path": "products/harness-platform/platform_core/podmasterye_metrika.py",
+      "old_sha256": null,
+      "new_sha256": "9bb030c1141446b290754c0772111239948d5c0cc0a0658a056e6f04315e615f"
+    },
+    {
+      "path": "products/harness-platform/platform_core/podmasterye_public_pages.py",
+      "old_sha256": "ff60d6591de386ad4295ad136a3a029c34ea735417bf3a6b8d89550ad019302c",
+      "new_sha256": "f406e89db9273b436a7cb5af56beadc032644924dbfb237cdd0247f37d6c84fa"
+    },
+    {
+      "path": "products/harness-platform/platform_core/web_ui.py",
+      "old_sha256": "9b422ebcb33ad850df4deb8bb7fee81e3860e29b6d9f0c33af375bad0a376387",
+      "new_sha256": "332a87e7ace6a4b859a1311c17f4af2212a73e5f66a57fbae38e2cc36c21c5d0"
+    },
+    {
+      "path": "products/harness-platform/tests/browser/test_podmasterye_metrika_v48_ui.py",
+      "old_sha256": null,
+      "new_sha256": "42950a1ccae932563bb34afc32f615a36bd459bdd8acb581590f397f17be0238"
+    },
+    {
+      "path": "products/harness-platform/tests/test_podmasterye_metrika_v48.py",
+      "old_sha256": null,
+      "new_sha256": "968f79b6b63eeb50930d85b73782f855d45cc3eda79f457e9d9a8b0e4aa6c171"
+    }
+  ],
+  "tests": {
+    "server_passed": 39,
+    "chromium_passed": 4,
+    "counter_transport": "mock_fixture",
+    "opera": "not_run"
+  },
+  "metrika": {
+    "id": 114800817,
+    "admin": false,
+    "consent": "explicit",
+    "webvisor": false
+  },
+  "yookassa": {
+    "shop_id": 1548476,
+    "me_status": 200,
+    "shop_status": "enabled",
+    "test": false,
+    "fiscalization": "yoo_receipt",
+    "live_payments_enabled": false
+  }
+}

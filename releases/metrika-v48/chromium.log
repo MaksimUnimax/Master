@@ -1,0 +1,9 @@
+test_guest_consent_and_spa_revocation (tests.browser.test_podmasterye_metrika_v48_ui.MetrikaUI.test_guest_consent_and_spa_revocation) ... ok
+test_member_sections_and_admin_excluded (tests.browser.test_podmasterye_metrika_v48_ui.MetrikaUI.test_member_sections_and_admin_excluded) ... ok
+test_prior_decline_and_no_double_consent (tests.browser.test_podmasterye_metrika_v48_ui.MetrikaUI.test_prior_decline_and_no_double_consent) ... ok
+test_withdrawal_does_not_remove_guest_history (tests.browser.test_podmasterye_guest_funnel_v42_ui.FunnelUI.test_withdrawal_does_not_remove_guest_history) ... ok
+
+----------------------------------------------------------------------
+Ran 4 tests in 12.568s
+
+OK

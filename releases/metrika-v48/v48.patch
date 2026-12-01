@@ -1,0 +1,463 @@
+--- a/products/harness-platform/native/web/podmasterye.js
++++ b/products/harness-platform/native/web/podmasterye.js
+@@ -48,7 +48,7 @@
+     line.textContent='Расходы ИИ: '+(cost.rub!=null?cost.rub+' ₽':cost.usd!=null?cost.usd+' USD':'не подтверждены')+(u?' · вход '+u.input+' · кэш '+u.cache+' · выход '+u.output:'')+(receipt.modelUsage?.web?' · Интернет: поиск '+receipt.modelUsage.web.searches+', чтение '+receipt.modelUsage.web.fetches+', '+receipt.modelUsage.web.rub+' ₽':'');parent.append(line);}
+   parent.scrollTop=parent.scrollHeight;
+ }
+-function navigate(name,reveal=true){for(const el of document.querySelectorAll('[data-panel]'))el.hidden=el.dataset.panel!==name;for(const el of document.querySelectorAll('[data-page]'))el.classList.toggle('active',el.dataset.page===name);const pager=$('#event-pager');if(pager)pager.hidden=!['stock','purchases','manufacture','sales','expenses','journal','workers','assets'].includes(name);const filters=$('#accounting-filters');if(filters)filters.hidden=['admin','wallet','settings','integrations','tasks'].includes(name);window.PMExtras?.navigate(name,reveal);if(name==='integrations'){refreshTelegram();window.PMMarket?.load();}}
++function navigate(name,reveal=true){for(const el of document.querySelectorAll('[data-panel]'))el.hidden=el.dataset.panel!==name;for(const el of document.querySelectorAll('[data-page]'))el.classList.toggle('active',el.dataset.page===name);const pager=$('#event-pager');if(pager)pager.hidden=!['stock','purchases','manufacture','sales','expenses','journal','workers','assets'].includes(name);const filters=$('#accounting-filters');if(filters)filters.hidden=['admin','wallet','settings','integrations','tasks'].includes(name);window.PMExtras?.navigate(name,reveal);window.PMMetrika?.memberPanel(name);if(name==='integrations'){refreshTelegram();window.PMMarket?.load();}}
+ function table(host,cols,values){host.replaceChildren();const t=document.createElement('table'),h=t.createTHead().insertRow();for(const c of cols){const th=document.createElement('th');th.textContent=c;h.append(th);}const b=t.createTBody();for(const vals of values){const r=b.insertRow();for(const v of vals)r.insertCell().textContent=v??'Не указано';}host.append(t);}
+ async function refresh(ui){return window.PMAccounting.refresh(ui);}
+ // Display only. Round the server's exact decimal coin string to hundredths
+--- /dev/null
++++ b/products/harness-platform/native/web/podmasterye-metrika.js
+@@ -0,0 +1,120 @@
++/* Explicitly consented, allowlisted page views. Never read business records. */
++'use strict';
++(()=>{
++ const own=document.getElementById('pm-metrika-script');
++ if(!own||own.dataset.origin!==location.origin||!/^\d{4,12}$/.test(own.dataset.counter)||/^\/admin(?:\/|$)/.test(location.pathname))return;
++ const id=Number(own.dataset.counter),key='pm-metrika-choice-v1',flag='disableYaCounter'+id;
++ const publicPaths=Object.freeze({about:'/about/',calculator:'/kalkulyator',profit:'/kalkulyator-pribyli/',support:'/support',contacts:'/contacts',payment:'/payment',faq:'/faq',privacy:'/privacy',login:'/login',register:'/register',chat:'/guest-chat'});
++ const memberSections=new Set(['summary','products','materials','stock','purchases','manufacture','planning','sales','expenses','assets','finance','unit','journal','tasks','workers','integrations','settings','wallet']);
++ const standalonePaths=new Set(['/auth/verify','/auth/resend','/payment/return','/login','/register']);
++ const ttl=180*86400000;
++ let allowed=false,choice=null,started=false,last=null,previous=null,loader=null,current=null;
++ let initialRef='';
++ try{
++  const ref=new URL(document.referrer);
++  if(ref.origin!==location.origin&&/^https?:$/.test(ref.protocol))initialRef=ref.origin+'/';
++ }catch{}
++ function getChoice(){
++  try{
++   const v=JSON.parse(localStorage.getItem(key)||'null');
++   if(v&&['allow','deny'].includes(v.value)&&Number.isFinite(v.at)&&Date.now()-v.at>=0&&Date.now()-v.at<ttl)return v.value;
++   if(localStorage.getItem('pm-cookie-choice')==='necessary')return 'deny';
++  }catch{}
++  return null;
++ }
++ function persist(value){try{localStorage.setItem(key,JSON.stringify({value,at:Date.now()}));}catch{}}
++ function initial(){
++  const b=document.body;
++  if(b.dataset.mode==='public'){
++   const path=publicPaths[b.dataset.publicKey];
++   return b.dataset.publicKey==='about'&&location.pathname==='/'?'/':path||null;
++  }
++  if(b.dataset.mode==='member'){
++   const q=new URLSearchParams(location.search);
++   const n=q.get('account')==='wallet'?'wallet':q.get('section');
++   return '/app/?section='+(memberSections.has(n)?n:'summary');
++  }
++  if(b.dataset.mode==='standalone'){
++   return standalonePaths.has(location.pathname)?location.pathname:'/auth/verify';
++  }
++  return null;
++ }
++ function protect(node){
++  if(node.nodeType!==1)return;
++  if(node.matches('form'))node.classList.add('ym-disable-submit');
++  if(node.matches('input,textarea'))node.classList.add('ym-disable-keys');
++  for(const f of node.querySelectorAll('form'))f.classList.add('ym-disable-submit');
++  for(const f of node.querySelectorAll('input,textarea'))f.classList.add('ym-disable-keys');
++ }
++ const protection=new MutationObserver(records=>{
++  for(const r of records)for(const n of r.addedNodes)protect(n);
++ });
++ function send(){
++  if(!allowed||!started||!current||last===current)return;
++  const url=location.origin+current;
++  const referer=previous?location.origin+previous:initialRef;
++  window.ym(id,'hit',url,{referer,title:'Мастерская'});
++  previous=current;last=current;
++ }
++ function begin(){
++  if(started){window[flag]=false;send();return;}
++  if(!allowed||!current)return;
++  window[flag]=false;
++  document.body.classList.add('ym-hide-content');
++  protect(document.body);
++  protection.observe(document.body,{childList:true,subtree:true});
++  window.ym=window.ym||function(){(window.ym.a=window.ym.a||[]).push(arguments);};
++  window.ym.l=Date.now();
++  loader=document.createElement('script');loader.async=true;
++  loader.referrerPolicy='no-referrer';
++  loader.src='https://mc.yandex.ru/metrika/tag.js?id='+id;
++  loader.onerror=()=>{if(loader){loader.remove();loader=null;}if(Array.isArray(window.ym?.a))window.ym.a.length=0;started=false;last=null;previous=null;};
++  document.head.append(loader);
++  started=true;
++  window.ym(id,'init',{defer:true,ssr:true,webvisor:false,clickmap:false,trackLinks:false,trackHash:false,childIframe:false,ecommerce:false,disableYtm:true,sendTitle:false,accurateTrackBounce:true,url:location.origin+current,referrer:initialRef});
++  send();
++ }
++ function stop(){
++  window[flag]=true;
++  if(started){
++   try{window.ym(id,'destruct');}catch{}
++   if(loader){loader.remove();loader=null;}
++   // Discard any not-yet-delivered initialization / hit commands.
++   if(Array.isArray(window.ym?.a))window.ym.a.length=0;
++  }
++  protection.disconnect();started=false;last=null;previous=null;
++ }
++ function showChoice(){
++  const banner=document.getElementById('pm-metrika-consent');
++  const old=document.getElementById('cookie-choice');
++  if(banner)banner.hidden=choice!==null||Boolean(old&&!old.hidden);
++  for(const el of document.querySelectorAll('[data-metrika-status]'))
++   el.textContent=allowed?'Метрика разрешена.':choice==='deny'?'Метрика отключена.':'Согласие на Метрику не дано.';
++ }
++ function apply(value,save){
++  choice=value;allowed=value==='allow';
++  if(save)persist(value);
++  if(allowed)begin();else stop();
++  showChoice();
++ }
++ function visit(path){
++  if(!path)return;
++  current=path;if(allowed){begin();send();}
++  showChoice();
++ }
++ window.PMMetrika=Object.freeze({
++  choose:yes=>apply(yes?'allow':'deny',true),
++  publicPanel:(name)=>{if(Object.hasOwn(publicPaths,name))visit(publicPaths[name]);},
++  memberPanel:(name)=>{if(memberSections.has(name))visit('/app/?section='+name);}
++ });
++ window[flag]=true;
++ current=initial();choice=getChoice();apply(choice,false);
++ const old=document.getElementById('cookie-choice');
++ if(old)new MutationObserver(showChoice).observe(old,{attributes:true,attributeFilter:['hidden']});
++ document.addEventListener('click',e=>{
++  const b=e.target.closest('[data-metrika-choice]');
++  if(b){e.preventDefault();apply(b.dataset.metrikaChoice==='allow'?'allow':'deny',true);}
++ });
++ window.addEventListener('storage',e=>{if(e.key===key)apply(getChoice(),false);});
++ document.addEventListener('DOMContentLoaded',showChoice,{once:true});
++})();
+--- a/products/harness-platform/native/web/podmasterye-public.js
++++ b/products/harness-platform/native/web/podmasterye-public.js
+@@ -39,7 +39,7 @@
+  body.dataset.publicNav=compact.matches?'closed':'open';mode(compact.matches||!chat?'info':'split');
+  toggle.onclick=()=>nav(body.dataset.publicNav!=='open');
+  compact.addEventListener('change',()=>{body.dataset.publicNav=compact.matches?'closed':'open';mode(compact.matches||!chat?'info':'split');});
+- function showChat(){if(chat){mode(compact.matches?'chat':body.dataset.publicSurface==='info'?'split':'chat');if(compact.matches)nav(false);}else location.assign('/app/');}
++ function showChat(){if(chat){window.PMMetrika?.publicPanel('chat');mode(compact.matches?'chat':body.dataset.publicSurface==='info'?'split':'chat');if(compact.matches)nav(false);}else location.assign('/app/');}
+  q('#public-open-chat').onclick=showChat;
+  q('#public-open-info')?.addEventListener('click',()=>mode(compact.matches||body.dataset.publicSurface==='split'?'info':'split'));
+  const consent=q('#cookie-choice');
+@@ -57,8 +57,9 @@
+    closeConsent(yes?'acknowledged':'necessary');if(funnelEnabled)reportPanel(body.dataset.publicKey);
+   }catch(e){funnelEnabled=false;funnelStatus(e.message);}
+  }
+- q('#cookie-accept').onclick=()=>chat?void chooseAnalytics(true):closeConsent('acknowledged');
++ q('#cookie-accept').onclick=()=>{window.PMMetrika?.choose(true);return chat?void chooseAnalytics(true):closeConsent('acknowledged');};
+  q('#cookie-decline').onclick=()=>{
++  window.PMMetrika?.choose(false);
+   declining=true;funnelEnabled=false;closeConsent('necessary');
+   if(chat)session().then(g=>{if(g.analyticsPreviouslyAllowed||g.analyticsConsent)void chooseAnalytics(false);}).catch(()=>{});
+   else void chooseAnalytics(false);
+@@ -163,7 +164,7 @@
+     const previous=document.head.querySelector(selector);if(previous&&typeof value==='string')previous.setAttribute(attr,value);
+    }
+    if(push&&location.pathname+location.search!==dest)history.pushState({panel:key},'',dest);
+-   prepareRegistration();preparePayment();window.PMPublicCalculator.mount({openPanel,api});reportPanel(key);return true;
++   prepareRegistration();preparePayment();window.PMPublicCalculator.mount({openPanel,api});reportPanel(key);window.PMMetrika?.publicPanel(key);return true;
+   }catch(err){if(!signal.aborted&&n===seq)location.assign(dest);}
+   finally{if(n===seq)info.removeAttribute('aria-busy');}
+  }
+@@ -171,7 +172,7 @@
+   const a=e.target.closest('a[data-public-panel],a[data-public-chat]');
+   if(!a||e.defaultPrevented||e.button!==0||e.ctrlKey||e.metaKey||e.shiftKey||e.altKey||a.target)return;
+   const u=new URL(a.href,location.href);if(u.origin!==location.origin)return;
+-  if(a.hasAttribute('data-public-chat')){if(chat){e.preventDefault();if(body.dataset.publicSurface==='info'){mode(compact.matches?'chat':'split');if(compact.matches)nav(false);}}return;}
++  if(a.hasAttribute('data-public-chat')){if(chat){e.preventDefault();window.PMMetrika?.publicPanel('chat');if(body.dataset.publicSurface==='info'){mode(compact.matches?'chat':'split');if(compact.matches)nav(false);}}return;}
+   const key=a.dataset.publicPanel;if(!allowed.has(key)||u.pathname!==routes[key])return;
+   if(a.dataset.funnelOffer)reportEvent('offer_click',a.dataset.funnelOffer);
+   e.preventDefault();openPanel(key);
+--- /dev/null
++++ b/products/harness-platform/platform_core/podmasterye_metrika.py
+@@ -0,0 +1,63 @@
++"""Opt-in page-view statistics for user pages, not administration.
++
++No external code or tracking pixel is requested before explicit consent.
++The counter ID is public; financial credentials are never handled here.
++"""
++import os,re
++from html import escape
++from .site_identity import public_origin
++
++def settings():
++    raw=os.getenv("PODMASTERYE_METRIKA_ID","")
++    origin=public_origin()
++    if origin and re.fullmatch(r"[1-9][0-9]{3,11}",raw):
++        return raw,origin
++    return None
++
++def markup():
++    config=settings()
++    if config is None:return ""
++    ident,origin=config
++    return ('<div id="pm-metrika-consent" class="cookie-choice" hidden>'
++            '<p>Разрешить Яндекс Метрике учитывать посещения и открытые разделы сайта? '
++            'Вебвизор и запись форм не используются. Отказ не ограничивает работу.</p>'
++            '<a href="/privacy#metrika">Подробнее</a> '
++            '<button type="button" data-metrika-choice="allow">Разрешить Метрику</button>'
++            '<button type="button" class="secondary" data-metrika-choice="deny">Только необходимые</button></div>'
++            '<script defer src="/assets/podmasterye-metrika.js" id="pm-metrika-script" data-counter="'
++            +escape(ident,quote=True)+'" data-origin="'+escape(origin,quote=True)+'"></script>')
++
++def privacy_section():
++    if not settings():return ""
++    return ('<section id="metrika" class="pm-public-section"><h2>Яндекс Метрика</h2>'
++            '<p>С вашего отдельного согласия счётчик посещений учитывает просмотры публичных страниц '
++            'и разделов личного кабинета. Метрика может обрабатывать технические сведения о браузере '
++            'и посещении, использовать cookie и идентификаторы посетителя. В администрировании счётчика нет. '
++            'Вебвизор, запись форм, карты кликов, внешние ссылки и электронная коммерция отключены в коде. '
++            'Мы передаём только заранее определённые адреса разделов без идентификаторов чатов, мастерских, '
++            'строк запросов или содержимого хозяйственных записей. '
++            'Настройка не изменяет согласие на отдельную аналитику гостевого чата.</p>'
++            '<div class="pm-public-actions"><button type="button" data-metrika-choice="allow">Разрешить Метрику</button>'
++            '<button type="button" class="secondary" data-metrika-choice="deny">Отключить Метрику</button></div>'
++            '<p class="hint" role="status" data-metrika-status></p>'
++            '<p><a href="https://yandex.ru/legal/confidential/" rel="noopener noreferrer" target="_blank">Политика конфиденциальности Яндекса</a></p></section>')
++
++def public_consent_text():
++    return (" Разрешение также включает Яндекс Метрику — статистику посещений без Вебвизора и записи форм."
++            if settings() else "")
++
++def headers(original):
++    if not settings():return original
++    result=dict(original)
++    csp=result["Content-Security-Policy"]
++    directives=[s.strip().split() for s in csp.split(";") if s.strip()]
++    for name,domains in (
++        ("script-src",("https://mc.yandex.ru","https://yastatic.net")),
++        ("img-src",("https://mc.yandex.ru",)),
++        ("connect-src",("https://mc.yandex.ru",)),
++    ):
++        item=next((d for d in directives if d[0]==name),None)
++        if item is None:directives.append([name,"'self'",*domains])
++        else:item.extend(x for x in domains if x not in item)
++    result["Content-Security-Policy"]="; ".join(" ".join(d) for d in directives)
++    return result
+--- a/products/harness-platform/platform_core/podmasterye_public_pages.py
++++ b/products/harness-platform/platform_core/podmasterye_public_pages.py
+@@ -10,6 +10,7 @@
+ from .guest_billing import local_rate
+ from .podmasterye_public_catalog import catalog
+ from .podmasterye_brand import BRAND_HEAD, BRAND_MARK
++from . import podmasterye_metrika as metrika
+ 
+ # Published seller details copied from Octoport public-info/seller-footer.html
+ # and public-info/support.html. No payment credentials or account data.
+@@ -160,7 +161,7 @@
+       <p>Только по вашему отдельному согласию мы сохраняем вопросы гостевого чата, категории интереса, выбранные ответы и переходы к разделам сервиса, чтобы улучшать ответы и предложения. После регистрации связываем эту сессию с подтверждённой регистрацией, проверкой подключения магазина и покупками монет. Для аналитики используются псевдонимы, а не логины, адреса почты или ключи API. Вопросы с обнаруженными контактами и секретами скрываются; автоматический фильтр не гарантирует распознавание всех личных данных. Не вводите их в гостевом чате.</p>
+       <p>По умолчанию тексты хранятся 30 дней, сессии и события — 90 дней, анонимные сводки — до 730 дней; администратор может менять сроки (тексты до 90, события до 180, сводки до 730 дней). При ограничении места старые подробности могут очищаться раньше. Отказ не ограничивает работу сервиса. При отключении удаляются подробности текущей гостевой сессии и связанные с вашим аккаунтом аналитические сессии. Прежние анонимные сводки остаются. Уже выгруженные администратором отчёты не удаляются автоматически.</p>
+       <div class="pm-public-actions">"""+('' if member else '<button type="button" data-funnel-choice="yes">Разрешить аналитику</button>')+"""<button class="secondary" type="button" data-funnel-choice="no">Отключить аналитику</button></div><p class="hint" data-funnel-status role="status"></p></section>
+-      <section class="pm-public-section"><h2>Текущий статус</h2><p>Это информационное описание тестового режима, а не окончательная политика обработки персональных данных публичного сервиса. Внешняя необязательная аналитика посещений не подключена.</p><p>Вопросы об обработке данных: """+mail(CONTACT)+".</p></section>"
++      """+metrika.privacy_section()+"""<section class="pm-public-section"><h2>Текущий статус</h2><p>Это информационное описание режима работы сервиса, а не окончательная политика обработки персональных данных.</p><p>Вопросы об обработке данных: """+mail(CONTACT)+".</p></section>"
+ 
+ async def signed_in(request):
+     try:
+@@ -218,8 +219,8 @@
+       <div class="layout pm-public-layout"><nav id="public-menu" aria-label="Разделы Мастерской"><div class="pm-nav-header" id="public-menu-heading"><strong>Меню</strong><button type="button" class="secondary" id="public-menu-toggle" aria-label="Свернуть меню" title="Свернуть меню" aria-controls="public-menu" aria-expanded="true">Свернуть</button></div>{helper_nav}<div class="nav-group">О сервисе</div>{''.join(nav)}<div class="nav-group">Аккаунт</div>{account}<div class="nav-group">Инструменты</div>{link("calculator","Калькулятор себестоимости")}{link("profit")}</nav>{assistant}
+       <main id="public-info-pane" aria-label="Информация о сервисе"><div class="pm-work-header"><div class="pm-public-heading" id="public-info-heading"><strong id="public-panel-title">{escape(PAGES[key][1])}</strong></div><button id="public-open-chat" type="button" class="secondary">Помощник</button></div>
+       <div id="public-info-content" data-panel-key="{key}">{content}{footer()}</div></main></div>
+-      <div id="cookie-choice" class="cookie-choice" hidden><p>{'Мы используем необходимые cookie для входа и сохранения контекста.' if is_member else 'Можно отдельно разрешить аналитику вопросов гостевого чата и последующих регистраций, подключений и покупок. Отказ не ограничивает работу сервиса. Не вводите личные данные в чат.'}</p>{link("privacy","Подробнее")}<button type="button" id="cookie-accept">{'Понятно' if is_member else 'Разрешить аналитику'}</button><button type="button" class="secondary" id="cookie-decline">Только необходимые</button><p data-funnel-status role="status"></p></div>
+-      <script defer src="/assets/podmasterye-public-calculator.js?v={calc_script}"></script><script defer src="/assets/podmasterye-public.js?v={script}"></script></body></html>""",status_code=status,headers={**HEADERS,"X-Robots-Tag":robots,"Vary":"X-PM-Panel"})
++      <div id="cookie-choice" class="cookie-choice" hidden><p>{'Мы используем необходимые cookie для входа и сохранения контекста.' if is_member else 'Можно отдельно разрешить аналитику вопросов гостевого чата и последующих регистраций, подключений и покупок. Отказ не ограничивает работу сервиса. Не вводите личные данные в чат.'}{metrika.public_consent_text()}</p>{link("privacy","Подробнее")}<button type="button" id="cookie-accept">{'Понятно' if is_member and not metrika.settings() else 'Разрешить аналитику'}</button><button type="button" class="secondary" id="cookie-decline">Только необходимые</button><p data-funnel-status role="status"></p></div>
++      <script defer src="/assets/podmasterye-public-calculator.js?v={calc_script}"></script><script defer src="/assets/podmasterye-public.js?v={script}"></script>{metrika.markup()}</body></html>""",status_code=status,headers={**metrika.headers(HEADERS),"X-Robots-Tag":robots,"Vary":"X-PM-Panel"})
+ 
+ async def page(request, key):
+     member = await signed_in(request)
+--- a/products/harness-platform/platform_core/web_ui.py
++++ b/products/harness-platform/platform_core/web_ui.py
+@@ -13,6 +13,7 @@
+ from .podmasterye_workshops import multiple_enabled
+ from . import podmasterye_public_pages as public_pages
+ from .site_identity import SERVICE_NAME
++from . import podmasterye_metrika as metrika
+ from .podmasterye_brand import BRAND_HEAD, BRAND_MARK, routes as brand_routes
+ from functools import partial
+ from native.file_formats import format_groups, supported_extensions
+@@ -24,7 +25,7 @@
+     return HTMLResponse(f'''<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+       <title>{escape(title)} · {SERVICE_NAME}</title>{BRAND_HEAD}<script src="/assets/podmasterye-theme.js"></script><link rel="stylesheet" href="/assets/podmasterye.css"><link rel="stylesheet" href="/ui-assets/project/checkout.css"></head>
+       <body class="{'' if member else 'pm-simple'}" data-mode="{'member' if member else 'guest'}" data-admin="{int(admin)}">{body}
+-      <div id="cookie-choice" class="cookie-choice" hidden><p>Мы используем необходимые cookie для входа и сохранения контекста. Необязательная аналитика отключена.</p><a href="/privacy">Подробнее</a><button type="button" id="cookie-accept">Понятно</button><button type="button" class="secondary" id="cookie-decline">Только необходимые</button></div><script defer src="/assets/podmasterye-extra.js"></script><script defer src="/assets/podmasterye-accounting.js"></script><script defer src="/assets/podmasterye.js"></script><script defer src="/assets/podmasterye-market.js"></script><script defer src="/assets/podmasterye-market-links.js"></script><script defer src="/assets/presence.js"></script><script defer src="/ui-assets/project/checkout.js"></script></body></html>''',status_code=status,headers={**HEADERS,"X-Robots-Tag":"noindex, nofollow"})
++      <div id="cookie-choice" class="cookie-choice" hidden><p>Мы используем необходимые cookie для входа и сохранения контекста. Необязательная аналитика отключена.</p><a href="/privacy">Подробнее</a><button type="button" id="cookie-accept">Понятно</button><button type="button" class="secondary" id="cookie-decline">Только необходимые</button></div><script defer src="/assets/podmasterye-extra.js"></script><script defer src="/assets/podmasterye-accounting.js"></script><script defer src="/assets/podmasterye.js"></script><script defer src="/assets/podmasterye-market.js"></script><script defer src="/assets/podmasterye-market-links.js"></script><script defer src="/assets/presence.js"></script><script defer src="/ui-assets/project/checkout.js"></script>{metrika.markup()}</body></html>''',status_code=status,headers={**metrika.headers(HEADERS),"X-Robots-Tag":"noindex, nofollow"})
+ 
+ SIMPLE_HEADERS={**_PRIVATE_HEADERS,"Referrer-Policy":"same-origin",
+  "Content-Security-Policy":"default-src 'none'; script-src 'self'; manifest-src 'self'; style-src 'self'; img-src 'self'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'; object-src 'none'"}
+@@ -36,7 +37,7 @@
+     return HTMLResponse(f"""<!doctype html><html lang="ru"><head><meta charset="utf-8">
+       <meta name="viewport" content="width=device-width,initial-scale=1"><title>{escape(title)} · {SERVICE_NAME}</title>{BRAND_HEAD}
+       <script src="/assets/podmasterye-theme.js?v={asset_version("podmasterye-theme.js")}"></script><link rel="stylesheet" href="/assets/podmasterye.css?v={asset_version("podmasterye.css")}"></head>
+-      <body class="pm-simple" data-mode="standalone">{public_header()}{body}{script}</body></html>""",status_code=status,headers={**SIMPLE_HEADERS,"X-Robots-Tag":"noindex, nofollow"})
++      <body class="pm-simple" data-mode="standalone">{public_header()}{body}{script}{metrika.markup()}</body></html>""",status_code=status,headers={**metrika.headers(SIMPLE_HEADERS),"X-Robots-Tag":"noindex, nofollow"})
+ 
+ def auth_document(title,body,*,status=200,footer=""):
+     return simple_document(title,'<main class="pm-auth-main"><div class="pm-auth-wrap"><section id="public-auth" class="pm-auth-card" aria-labelledby="step-title"><h1 id="step-title">'+escape(title)+'</h1>'+body+'</section><p class="pm-auth-foot">'+(footer or 'Мастерская · Безопасный вход')+'</p></div></main>',status=status)
+@@ -98,7 +99,7 @@
+     <section data-panel="tasks" hidden><h2>Задачи</h2><div class="toolstrip"><button type="button" data-book-op="task">Добавить задачу</button><label>Статус<select id="task-filter"><option value="active">Активные</option><option value="done">Выполненные</option><option value="archived">Архив</option><option value="all">Все</option></select></label></div><div id="tasks-list"></div><h3>Напоминания</h3><p class="hint">Показываются в кабинете при открытии и обновлении данных; не требуют внешних сервисов.</p><div id="tasks-reminders"></div></section>
+     <section data-panel="workers" hidden><h2>Учёт труда</h2><p class="hint">Записи о работниках и выплатах; отдельные аккаунты и права доступа не создаются. Выплата отражается в расходах и денежном потоке.</p><div class="toolstrip"><button data-book-op="worker" type="button">Добавить работника</button><button data-book-op="worker_payment" type="button">Записать выплату</button></div><div id="workers-list"></div><h3 class="section-subtitle">Выплаты за период</h3><div data-event-table="workers"></div></section>
+     <section data-panel="integrations" hidden><h2>Интеграции</h2><div class="panel"><h3>Маркетплейсы</h3><p class="hint">Подключения относятся к мастерской. Ключи хранятся зашифрованными. Проверка доступа не изменяет данные магазина.</p><p id="market-status" role="status"></p><div id="market-list"></div></div><div class="panel"><h3>Telegram</h3><p id="pm-telegram-status" role="status"></p><div class="button-group"><button type="button" data-pm-telegram="connect" disabled>Подключить Telegram</button><button type="button" data-pm-telegram="test" disabled>Проверить отправку</button><button type="button" data-pm-telegram="summary" disabled>Отправить сводку</button><button type="button" class="secondary" data-pm-telegram="disconnect" disabled>Отключить</button></div><p class="hint">Отчёт отправляется только в подтверждённый чат этого аккаунта.</p></div><p class="hint">Собственные магазины, витрины и боты могут передавать заказы по отдельному ключу. Количественные данные маркетплейсов учитываются отдельно; исторический сбор не создаёт хозяйственные проводки.</p><form id="source-create" class="panel"><h3>Подключить свой магазин</h3><label>Название источника<input name="name" maxlength="120" required></label><label class="check"><input type="checkbox" name="auto_produce"> Разрешить изготовление недостающих изделий</label><button>Создать источник</button></form><div class="panel" id="source-key-box" hidden><h3>Новый API-ключ</h3><p>Сохраните его на стороне магазина: повторно ключ не отображается.</p><pre class="source-key" id="source-key"></pre><div class="button-group"><button id="source-copy" type="button">Копировать</button><button id="source-hide" class="secondary" type="button">Скрыть</button></div></div><p id="source-status" role="status"></p><details class="panel"><summary>Инструкция для разработчика</summary><p>POST /api/hook/order · Authorization: Bearer ВАШ_КЛЮЧ · Content-Type: application/json. Передавайте выполненный оплаченный заказ.</p><pre>Пример структуры: order_ref, date (ГГГГ-ММ-ДД), shop_name, items (список позиций offer_id, name, price в рублях, qty).</pre><p>Сопоставьте внешний артикул с изделием. Повтор того же заказа не создаёт вторую продажу. Возврат: POST /api/hook/event, поля event_id, order_ref, line (индекс позиции с 0), kind=return, date, quantity, refund, restock (true/false).</p><a href="/api/integration-docs">Полная схема API</a></details><div id="sources-list"></div></section>
+-    <section data-panel="settings" hidden><h2>Настройки</h2><form id="workshop-settings" class="panel"><h3>Мастерская</h3><div class="fields"><label>Название<input name="name" maxlength="120" required></label><label>Ставка мастера, ₽/час<input name="hourly_rate" inputmode="decimal" required></label><label>Цвет мастерской<select name="color"><option value="green">Зелёный</option><option value="blue">Синий</option><option value="amber">Янтарный</option><option value="violet">Фиолетовый</option><option value="gray">Серый</option></select></label><label>Описание<input name="description" maxlength="2000"></label></div><button>Сохранить</button></form><section class="panel" id="assistant-permission-card"><h3>Разрешения помощника</h3><label><input type="checkbox" id="agent-confirmation-toggle" checked disabled> Запрашивать подтверждение</label><p class="hint">Когда выключено, Подмастерье проводит обычные хозяйственные записи по вашим поручениям без отдельного клика. Архивирование, списания, сторно и исторические исправления требуют подтверждения конкретной операции.</p><p id="agent-permission-status" role="status"></p></section>{workshop_create}<div class="toolstrip">{workshop_demo}<label>Оформление<select id="theme-select"><option value="light">Светлое</option><option value="dark">Тёмное</option><option value="system">Системное</option></select></label></div><p id="workshop-status" role="status"></p>{workshop_list}</section>
++    <section data-panel="settings" hidden><h2>Настройки</h2><p><a href="/privacy#metrika">Данные и настройки аналитики</a></p><form id="workshop-settings" class="panel"><h3>Мастерская</h3><div class="fields"><label>Название<input name="name" maxlength="120" required></label><label>Ставка мастера, ₽/час<input name="hourly_rate" inputmode="decimal" required></label><label>Цвет мастерской<select name="color"><option value="green">Зелёный</option><option value="blue">Синий</option><option value="amber">Янтарный</option><option value="violet">Фиолетовый</option><option value="gray">Серый</option></select></label><label>Описание<input name="description" maxlength="2000"></label></div><button>Сохранить</button></form><section class="panel" id="assistant-permission-card"><h3>Разрешения помощника</h3><label><input type="checkbox" id="agent-confirmation-toggle" checked disabled> Запрашивать подтверждение</label><p class="hint">Когда выключено, Подмастерье проводит обычные хозяйственные записи по вашим поручениям без отдельного клика. Архивирование, списания, сторно и исторические исправления требуют подтверждения конкретной операции.</p><p id="agent-permission-status" role="status"></p></section>{workshop_create}<div class="toolstrip">{workshop_demo}<label>Оформление<select id="theme-select"><option value="light">Светлое</option><option value="dark">Тёмное</option><option value="system">Системное</option></select></label></div><p id="workshop-status" role="status"></p>{workshop_list}</section>
+     <section data-panel="journal" hidden><h2>Журнал операций</h2><button data-book-op="reverse" type="button">Сторно по ID</button><div data-event-table="all"></div><h3>История исправлений</h3><div id="correction-history"></div></section>
+     <div class="event-pager" id="event-pager"><input id="event-offset" type="hidden" value="0"><button id="events-prev" class="secondary" type="button" disabled>Назад</button><span id="journal-count"></span><button id="events-next" class="secondary" type="button" disabled>Далее</button></div><p class="hint" id="accounting-assumptions"></p>
+     <dialog id="book-dialog" class="book-dialog"><header><h2 id="book-title"></h2><button type="button" class="secondary" id="book-close">Закрыть</button></header><form id="book-form"><div id="book-category-wrap" hidden><label>Фильтр выбора по категории<select id="book-category"><option value="">Все категории</option></select></label></div><div id="book-fields" class="fields"></div><div id="book-history-options" hidden><label class="check" id="book-historical-label"><input id="book-historical" type="checkbox"> Внести задним числом и пересчитать журнал</label><label id="book-correction-label" hidden>Причина исправления<input id="book-correction-reason" maxlength="240"></label></div><div class="toolstrip"><button type="submit" id="book-check">Предварительный расчёт</button><button type="button" id="book-confirm" disabled>Подтвердить запись</button><button type="button" id="book-assist" class="secondary">Заполнить помощником</button></div></form><p id="book-preview"></p><p id="book-form-status" role="status"></p></dialog>
+@@ -119,7 +120,7 @@
+ 
+ async def asset(request):
+     name=request.path_params["name"]
+-    if name not in ("podmasterye-public-calculator.js","podmasterye-public.js","podmasterye-public.css","podmasterye.js","podmasterye-composer.js","live-turn.js","file-cost.js","file-drafts.js","voice.js","podmasterye-market.js","podmasterye-market-links.js","podmasterye-matrix-admin.js","podmasterye-admin.js","podmasterye-admin.css","admin-visits.js","podmasterye-accounting.js","podmasterye-extra.js","podmasterye-theme.js","podmasterye.css","checkout.js","checkout.css","payment-return.js","theme.js","appearance.css","admin.css","presence.js","admin-statistics.js"): raise HTTPException(404)
++    if name not in ("podmasterye-metrika.js","podmasterye-public-calculator.js","podmasterye-public.js","podmasterye-public.css","podmasterye.js","podmasterye-composer.js","live-turn.js","file-cost.js","file-drafts.js","voice.js","podmasterye-market.js","podmasterye-market-links.js","podmasterye-matrix-admin.js","podmasterye-admin.js","podmasterye-admin.css","admin-visits.js","podmasterye-accounting.js","podmasterye-extra.js","podmasterye-theme.js","podmasterye.css","checkout.js","checkout.css","payment-return.js","theme.js","appearance.css","admin.css","presence.js","admin-statistics.js"): raise HTTPException(404)
+     headers=dict(_PRIVATE_HEADERS)
+     if request.query_params.get("v")==asset_version(name):
+         headers["Cache-Control"]="private, max-age=31536000, immutable"
+--- /dev/null
++++ b/products/harness-platform/tests/browser/test_podmasterye_metrika_v48_ui.py
+@@ -0,0 +1,89 @@
++from unittest.mock import patch
++from playwright.sync_api import expect
++from test_podmasterye_independent_ui import IndependentUI,P
++from platform_core import podmasterye_metrika as metrika
++
++FAKE_TAG = """
++window.metrikaCalls = (window.ym.a || []).map(x => Array.from(x));
++window.ym = function(...args){window.metrikaCalls.push(args);};
++"""
++class MetrikaUI(IndependentUI):
++    def setUp(self):
++        super().setUp()
++        self.enterContext(patch.object(metrika,"settings",return_value=("114800817",self.origin)))
++        self.tag_requests=[]
++        def tag(route):
++            self.tag_requests.append(route.request.url)
++            route.fulfill(status=200,content_type="text/javascript",body=FAKE_TAG)
++        self.ctx.route("https://mc.yandex.ru/metrika/tag.js**",tag)
++    def hits(self):
++        return self.page.evaluate("()=>(window.metrikaCalls||[]).filter(x=>x[1]==='hit').map(x=>x[2])")
++    def test_guest_consent_and_spa_revocation(self):
++        p=self.page
++        p.goto("/?private=DO_NOT_SEND")
++        expect(p.locator("#guest-input")).to_be_enabled()
++        self.assertEqual(self.tag_requests,[])
++        expect(p.locator("#cookie-accept")).to_be_visible()
++        p.locator("#cookie-accept").click()
++        p.wait_for_function("() => window.metrikaCalls && window.metrikaCalls.some(x=>x[1]==='hit')")
++        expect(p.locator("#cookie-choice")).not_to_be_visible()
++        self.assertEqual(len(self.tag_requests),1)
++        self.assertEqual(self.hits(),[self.origin+"/"])
++        init=p.evaluate("window.metrikaCalls.find(x=>x[1]==='init')[2]")
++        for k in ("webvisor","clickmap","ecommerce","trackLinks","trackHash","sendTitle"):
++            self.assertIs(init[k],False)
++        self.assertIs(init["defer"],True)
++        self.assertIs(init["disableYtm"],True)
++        p.locator('nav a[data-public-panel="calculator"]').click()
++        p.wait_for_function("() => window.metrikaCalls.filter(x=>x[1]==='hit').length===2")
++        p.locator('nav a[data-public-panel="privacy"]').click()
++        p.wait_for_function("() => window.metrikaCalls.filter(x=>x[1]==='hit').length===3")
++        self.assertEqual(self.hits(),[self.origin+"/",self.origin+"/kalkulyator",self.origin+"/privacy"])
++        self.assertNotIn("DO_NOT_SEND",str(p.evaluate("window.metrikaCalls")))
++        expect(p.locator("#guest-input")).to_have_class("ym-disable-keys")
++        p.locator('#metrika [data-metrika-choice="deny"]').click()
++        expect(p.locator('#metrika [data-metrika-status]')).to_have_text("Метрика отключена.")
++        p.locator('nav a[data-public-panel="contacts"]').click()
++        expect(p.locator("body")).to_have_attribute("data-public-key","contacts")
++        self.assertEqual(len(self.hits()),3)
++        self.assertTrue(p.evaluate("window.disableYaCounter114800817"))
++        p.reload();expect(p.locator("body")).to_have_attribute("data-public-key","contacts")
++        self.assertEqual(len(self.tag_requests),1)
++    def test_member_sections_and_admin_excluded(self):
++        p=self.page;self.sign_in()
++        self.assertEqual(self.tag_requests,[])
++        expect(p.locator("#pm-metrika-consent")).to_be_visible()
++        p.locator('#pm-metrika-consent [data-metrika-choice="allow"]').click()
++        p.wait_for_function("() => window.metrikaCalls && window.metrikaCalls.some(x=>x[1]==='hit')")
++        self.assertEqual(self.hits(),[self.origin+"/app/?section=summary"])
++        self.nav("purchases")
++        p.wait_for_function("() => window.metrikaCalls.filter(x=>x[1]==='hit').length===2")
++        self.nav("materials")
++        p.wait_for_function("() => window.metrikaCalls.filter(x=>x[1]==='hit').length===3")
++        self.assertEqual(self.hits()[-2:],[self.origin+"/app/?section=purchases",self.origin+"/app/?section=materials"])
++        p.evaluate("window.PMMetrika.memberPanel('secret-email@example.test')")
++        self.assertEqual(len(self.hits()),3)
++        self.app.state.identity.set_admin(self.login,True)
++        token=self.app.state.identity.login(self.login,P)
++        self.ctx.add_cookies([{"name":"podmaster_local_session","value":token,"url":self.origin}])
++        self.assertEqual(p.goto("/admin/guest-funnel").status,200)
++        self.assertEqual(p.locator("#pm-metrika-script").count(),0)
++        self.assertEqual(len(self.tag_requests),1)
++    def test_prior_decline_and_no_double_consent(self):
++        p=self.page
++        self.ctx.add_init_script("localStorage.setItem('pm-cookie-choice','necessary')")
++        p.goto("/about/")
++        expect(p.locator("#guest-input")).to_be_enabled()
++        self.assertEqual(self.tag_requests,[])
++        expect(p.locator("#pm-metrika-consent")).not_to_be_visible()
++        p.locator('nav a[data-public-panel="privacy"]').click()
++        expect(p.locator('#metrika [data-metrika-status]')).to_have_text("Метрика отключена.")
++        p.locator('#metrika [data-metrika-choice="allow"]').click()
++        p.wait_for_function("() => window.metrikaCalls && window.metrikaCalls.some(x=>x[1]==='hit')")
++        self.assertEqual(self.hits(),[self.origin+"/privacy"])
++        # The normal return script redirects to login/wallet. Intercept that
++        # local script only in this test to inspect the standalone document.
++        self.ctx.route("**/ui-assets/project/payment-return.js",lambda route:route.fulfill(status=200,content_type="text/javascript",body=""))
++        p.goto("/payment/return")
++        p.wait_for_function("() => window.metrikaCalls && window.metrikaCalls.some(x=>x[1]==='hit')")
++        self.assertEqual(self.hits(),[self.origin+"/payment/return"])
+--- /dev/null
++++ b/products/harness-platform/tests/test_podmasterye_metrika_v48.py
+@@ -0,0 +1,52 @@
++import os,tempfile,unittest
++from pathlib import Path
++from unittest.mock import patch
++from starlette.testclient import TestClient
++from platform_core.chat_api import create_app
++from platform_core import podmasterye_metrika as metrika
++from platform_core.web_ui import auth_document
++from platform_core.podmasterye_admin_web import shell
++from platform_core.podmasterye_public_pages import PAGES,INDEXABLE
++
++class MetrikaV48(unittest.TestCase):
++    def setUp(self):
++        root=Path(self.enterContext(tempfile.TemporaryDirectory()))
++        self.enterContext(patch.dict(os.environ,{"HARNESS_PROVIDER_KEYS_DIR":str(root/"keys"),"YOOKASSA_PAYMENTS_ENABLED":"0","PODMASTERYE_PUBLIC_ORIGIN":"https://master.example","PODMASTERYE_INDEX_PUBLIC":"1","HARNESS_OFFLINE_MODEL":"1","PODMASTERYE_MARKET_WORKER":"0","PODMASTERYE_METRIKA_ID":"114800817"}))
++        self.c=self.enterContext(TestClient(create_app(root/"stage.sqlite3",root/"chats"),base_url="https://master.example"))
++    def check(self,r):
++        self.assertEqual(r.status_code,200)
++        self.assertEqual(r.text.count('id="pm-metrika-script"'),1)
++        self.assertIn('data-counter="114800817"',r.text)
++        self.assertIn('data-origin="https://master.example"',r.text)
++        self.assertNotIn('mc.yandex.ru/watch/',r.text)
++        self.assertNotIn('mc.yandex.ru/metrika/tag.js',r.text)
++        self.assertIn("https://mc.yandex.ru",r.headers["Content-Security-Policy"])
++        self.assertIn("frame-ancestors 'none'",r.headers["Content-Security-Policy"])
++    def test_user_surfaces(self):
++        for path in ["/",*(PAGES[k][0] for k in INDEXABLE),"/login","/register","/payment/return"]:
++            with self.subTest(path=path):self.check(self.c.get(path))
++        r=auth_document("Проверка","<p>fixture</p>")
++        self.assertIn('id="pm-metrika-script"',r.body.decode())
++        self.assertIn("https://mc.yandex.ru",r.headers["Content-Security-Policy"])
++        s=self.c.app.state.identity;s.create_account("metrika-fixture","test-local-password")
++        self.c.cookies.set("__Host-podmaster_session",s.login("metrika-fixture","test-local-password"))
++        self.check(self.c.get("/app/"))
++        self.assertEqual(self.c.get("/admin").status_code,403)
++    def test_admin_and_invalid_configuration(self):
++        r=shell("","Обзор","<p>fixture</p>")
++        self.assertNotIn("pm-metrika-script",r.body.decode())
++        self.assertNotIn("mc.yandex.ru",r.headers["Content-Security-Policy"])
++        for v in ("","abc",'114800817"><script>'):
++            with patch.dict(os.environ,{"PODMASTERYE_METRIKA_ID":v}):
++                r=self.c.get("/about/")
++                self.assertNotIn("pm-metrika-script",r.text)
++                self.assertNotIn("mc.yandex.ru",r.headers["Content-Security-Policy"])
++    def test_privacy_and_asset(self):
++        r=self.c.get("/privacy")
++        self.assertIn('id="metrika"',r.text)
++        self.assertIn('data-metrika-choice="deny"',r.text)
++        self.assertIn('data-funnel-choice="no"',r.text)
++        r=self.c.get("/assets/podmasterye-metrika.js")
++        self.assertEqual(r.status_code,200)
++        for term in ("webvisor:false","clickmap:false","ecommerce:false","disableYtm:true","trackLinks:false","sendTitle:false","defer:true"):
++            self.assertIn(term,r.text)
