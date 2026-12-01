@@ -1,0 +1,334 @@
+--- a/products/harness-platform/native/web/podmasterye-admin.css
++++ b/products/harness-platform/native/web/podmasterye-admin.css
+@@ -2,7 +2,7 @@
+ .pm-admin{min-width:0;min-height:calc(100dvh / var(--octo-ui-scale));}
+ .pm-admin-layout{display:grid;grid-template-columns:240px minmax(0,1fr);min-height:calc(100dvh / var(--octo-ui-scale));}
+ .pm-admin-sidebar{position:sticky;top:0;align-self:start;height:calc(100dvh / var(--octo-ui-scale));background:var(--octo-rail);border-right:1px solid var(--octo-line);padding:20px 12px;display:flex;flex-direction:column;gap:12px;overflow:auto;}
+-.pm-admin-brand{font-size:20px;font-weight:650;letter-spacing:-.04em;color:var(--octo-ink);text-decoration:none;padding:2px 10px;}
++.pm-admin-brand{display:flex;align-items:center;gap:8px;font-size:20px;font-weight:650;letter-spacing:-.04em;color:var(--octo-ink);text-decoration:none;padding:2px 10px;}
+ .pm-admin-sidebar>p{font-size:13px;color:var(--octo-muted);padding:0 10px;}
+ .pm-admin-sidebar nav{display:flex;flex-direction:column;gap:3px;}
+ .pm-admin-sidebar nav a{display:flex;min-height:36px;padding:6px 10px;border:0;background:transparent;font-weight:500;}
+@@ -54,3 +54,5 @@
+ .pm-admin-main .pm-funnel-reclass select{min-width:150px;max-width:220px}
+ .pm-admin-main .pm-funnel-export{display:inline-flex;padding:7px 10px;border:1px solid var(--octo-line);border-radius:8px;text-decoration:none;color:var(--octo-ink)}
+ .pm-admin-main .pm-funnel-offer-form{display:grid;gap:10px;margin:12px 0}
++
++.pm-admin-brand .brand-mark{display:block;width:32px;height:32px;object-fit:contain;border-radius:4px;flex:none}
+--- a/products/harness-platform/native/web/podmasterye.css
++++ b/products/harness-platform/native/web/podmasterye.css
+@@ -3,7 +3,7 @@
+ html[data-theme=dark]{color-scheme:dark;--bg:#181e1b;--rail:#202924;--panel:#202924;--wash:#26312b;--ink:#e7eee9;--muted:#a5b4aa;--line:#35443b;--accent:#55a880;--hover:#30433a;background:var(--bg);color:var(--ink)}
+ body{margin:0;background:var(--bg);color:var(--ink);min-width:300px;line-height:1.5}
+ button,input,textarea,select{font:inherit;color:inherit}button{background:var(--accent);color:#fff;border:1px solid transparent;border-radius:10px;padding:9px 13px;cursor:pointer;font-weight:550;line-height:1.35;transition:background .12s}button:hover:not(:disabled){filter:brightness(.97)}button:disabled{opacity:.5;cursor:default}button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible{outline:2px solid var(--accent);outline-offset:2px}button.secondary{background:var(--wash);color:var(--ink);border-color:var(--line)}a{color:var(--accent);text-decoration:none}a:hover{text-decoration:underline}h1,h2,h3{margin:0 0 14px;line-height:1.25;font-weight:650;letter-spacing:-.02em}h1{font-size:27px}h2{font-size:23px}h3{font-size:16px}p{margin:8px 0 14px}
+-.top{height:60px;display:flex;align-items:center;gap:12px;padding:0 18px;background:var(--bg);border-bottom:1px solid var(--line);position:relative;z-index:5}.top b{font-size:19px;font-weight:700;letter-spacing:-.045em}.top .brand-mark{display:grid;place-items:center;width:32px;height:32px;border-radius:11px;background:var(--accent);color:#fff;font-size:19px;flex:none}.top .spacer{flex:1}.top .account-name{max-width:200px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--muted);font-size:13px}.top form{margin:0}.icon-btn{background:transparent;color:var(--ink);border:0;display:grid;place-items:center;width:36px;height:36px;padding:6px;border-radius:10px;flex:none}.icon-btn:hover{background:var(--hover)}.icon-btn svg{width:20px;height:20px;stroke:currentColor;stroke-width:1.7;fill:none;stroke-linecap:round;stroke-linejoin:round}
++.top{height:60px;display:flex;align-items:center;gap:12px;padding:0 18px;background:var(--bg);border-bottom:1px solid var(--line);position:relative;z-index:5}.top b{font-size:19px;font-weight:700;letter-spacing:-.045em}.top .brand-mark{display:block;width:32px;height:32px;object-fit:contain;border-radius:4px;flex:none}.top .spacer{flex:1}.top .account-name{max-width:200px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--muted);font-size:13px}.top form{margin:0}.icon-btn{background:transparent;color:var(--ink);border:0;display:grid;place-items:center;width:36px;height:36px;padding:6px;border-radius:10px;flex:none}.icon-btn:hover{background:var(--hover)}.icon-btn svg{width:20px;height:20px;stroke:currentColor;stroke-width:1.7;fill:none;stroke-linecap:round;stroke-linejoin:round}
+ body[data-mode=member]{height:calc(100dvh / var(--octo-ui-scale));overflow:hidden}.layout{display:grid;grid-template-columns:240px minmax(0,1fr) 350px;height:calc(calc(100dvh / var(--octo-ui-scale)) - 60px);min-height:0;position:relative}.layout>nav{background:var(--rail);padding:14px 11px;display:flex;flex-direction:column;gap:3px;border-right:1px solid var(--line);overflow:auto;min-width:0}.nav-group{color:var(--muted);font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.045em;padding:15px 10px 5px}.nav-group:first-child{padding-top:4px}.layout nav button[data-page]{display:flex;align-items:center;gap:9px;width:100%;text-align:left;white-space:normal;padding:9px 10px;font-size:13.5px;font-weight:500;background:transparent;color:var(--ink);border:0;border-radius:9px;min-height:36px}.layout nav button[data-page]::before{content:"";width:7px;height:7px;border:1.5px solid var(--muted);border-radius:50%;flex:none}.layout nav button[data-page]:hover,.layout nav button[data-page].active{background:var(--hover)}.layout nav button[data-page].active{font-weight:650;color:var(--accent)}.layout nav button[data-page].active::before{background:var(--accent);border-color:var(--accent)}.nav-foot{margin-top:auto;padding-top:14px}.nav-foot button{width:100%}.workspace-control{padding:5px 6px 9px}.workspace-control select{background:var(--panel);min-width:0}.layout>main{min-width:0;min-height:0;overflow:auto;padding:28px clamp(20px,3vw,42px) 34px;scrollbar-gutter:stable}.layout>main>section{max-width:1220px;margin:0 auto}.layout>aside{display:flex;flex-direction:column;min-width:0;min-height:0;overflow:hidden;padding:0 16px 16px;background:var(--panel);border-left:1px solid var(--line)}.assistant-header{display:flex;gap:8px;align-items:center;padding:15px 0;border-bottom:1px solid var(--line)}.assistant-header h2{font-size:15px;letter-spacing:0;margin:0 auto 0 0}.assistant-header .icon-btn{width:30px;height:30px}.assistant-intro{margin:18px 0 0;font-size:13px;color:var(--muted)}.messages{min-height:0;flex:1;overflow:auto;display:flex;flex-direction:column;gap:8px;padding:14px 2px;margin:0}.message{white-space:pre-wrap;overflow-wrap:anywhere;padding:10px 11px;line-height:1.6;font-size:13.5px;border-radius:13px;background:transparent;max-width:100%}.message.user{background:var(--hover);align-self:flex-end;max-width:92%}.message.assistant{align-self:stretch}.receipt,.hint,small{font-size:12px;color:var(--muted)}.receipt{padding:0 10px 7px}.composer{background:var(--wash);border:1px solid var(--line);border-radius:16px;padding:10px;box-shadow:0 3px 16px #1f332b08;margin-top:10px}.composer label{margin:0}.composer textarea{background:transparent;border:0;outline:none;resize:vertical;min-height:60px;max-height:180px;padding:2px 5px;line-height:1.5}.composer textarea:focus-visible{outline:none}.composer-footer{display:flex;justify-content:flex-end;align-items:center;gap:8px}.composer button{display:grid;place-items:center;border-radius:50%;width:36px;height:36px;padding:0;flex:none}.composer button svg{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:2}.sr-only{position:absolute;width:1px;height:1px;clip:rect(0,0,0,0);overflow:hidden;white-space:nowrap}.assistant-status{font-size:12px;color:var(--muted);margin:6px 0 0;min-height:1.3em}.panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px;margin:14px 0}.panel h3{margin-bottom:12px}label{display:flex;flex-direction:column;gap:5px;font-size:12.5px;font-weight:500;margin-bottom:10px;color:var(--muted)}input,textarea,select{width:100%;min-width:0;border:1px solid var(--line);border-radius:9px;padding:9px 11px;background:var(--panel);color:var(--ink);font-size:13.5px}input::placeholder,textarea::placeholder{color:var(--muted)}.check{display:flex;flex-direction:row;align-items:center;gap:8px}.check input,input[type=checkbox]{width:auto;accent-color:var(--accent)}.fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 14px}.toolstrip,.button-group{display:flex;gap:8px;align-items:end;flex-wrap:wrap;margin:10px 0}.toolstrip label{margin:0;min-width:110px;flex:1}.toolstrip label input,.toolstrip label select{height:38px}.toolstrip input[type=date]{min-width:115px}.button-group{align-items:center;margin:0}.compact{font-size:12px;padding:6px 9px}.error{color:#b53a3a}.book-status{color:var(--muted);font-size:12.5px;min-height:1.4em;margin:5px 0 18px;overflow-wrap:anywhere}.section-subtitle{margin:26px 0 9px}.metric-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(158px,1fr));gap:12px;margin:14px 0 24px}.metric{border:1px solid var(--line);background:var(--panel);border-radius:13px;padding:15px;display:grid;gap:7px;min-width:0}.metric span{font-size:12px;color:var(--muted)}.metric strong{font-size:21px;font-weight:650;letter-spacing:-.025em;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}.metric.highlight{outline:2px solid #bc7f35;background:var(--wash)}.table-scroll{max-width:100%;overflow:auto;border:1px solid var(--line);border-radius:12px;margin:10px 0 18px;background:var(--panel)}table{width:100%;border-collapse:collapse;font-size:13px}th,td{padding:11px 12px;border-bottom:1px solid var(--line);text-align:left;vertical-align:middle;overflow-wrap:anywhere}th{font-size:11.5px;font-weight:600;color:var(--muted);background:var(--wash);white-space:nowrap}tr:last-child td{border-bottom:0}tbody tr:hover{background:var(--wash)}pre{white-space:pre-wrap;overflow-wrap:anywhere;font-size:12px;background:var(--wash);border-radius:10px;padding:12px}.book-dialog{background:var(--panel);border:1px solid var(--line);border-radius:20px;width:min(720px,calc(100vw - 28px));padding:24px;max-height:90dvh;overflow:auto;color:var(--ink);box-shadow:0 20px 70px #1f332b25}.book-dialog::backdrop{background:#18271e66}.book-dialog header{display:flex;align-items:center;justify-content:space-between;gap:10px}.book-dialog h2{font-size:21px;margin:0 0 15px}.book-dialog #book-preview{font-weight:600;white-space:pre-wrap}.book-dialog .fields label.check{align-items:center}.event-pager{display:flex;align-items:center;gap:10px;margin:10px 0;font-size:12px;color:var(--muted)}.landing{min-height:calc(calc(100dvh / var(--octo-ui-scale)) - 60px);display:grid;grid-template-columns:minmax(0,1fr) minmax(290px,350px);gap:40px;align-content:center;align-items:start;max-width:1100px;margin:auto;padding:55px 32px}.landing h1{font-size:clamp(29px,4vw,41px);letter-spacing:-.045em;line-height:1.15}.landing section:first-child{padding:35px 10px}.landing .messages{max-height:300px}.landing .panel{padding:28px}.landing .panel form{margin:18px 0}.landing .panel button{width:100%}.landing #guest-form{padding:14px;border:1px solid var(--line);background:var(--wash);border-radius:17px;margin-top:28px}.landing #guest-form input{background:transparent}.landing #guest-form button{float:none;margin-top:8px}.landing .links{display:flex;flex-wrap:wrap;gap:10px;margin:14px 0}.settings-card{border:1px solid var(--line);border-radius:13px;padding:17px;margin:12px 0;background:var(--panel)}.settings-card h3{margin:0 0 8px}.chart-block{display:grid;gap:10px;margin:15px 0 25px}.bar-line{display:grid;grid-template-columns:minmax(68px,110px) 1fr minmax(65px,auto);gap:10px;align-items:center;font-size:12px}.bar-track{height:12px;border-radius:5px;background:var(--wash);overflow:hidden}.bar-fill{height:100%;background:var(--accent);border-radius:5px;min-width:0}.bar-fill.negative{background:#b86b55}.chart-value{text-align:right;font-variant-numeric:tabular-nums}.calc-page{max-width:1000px;margin:auto;padding:34px 24px}.calc-line{display:grid;grid-template-columns:2fr 1fr 1fr 1fr auto;gap:8px;align-items:end;margin:10px 0}.calc-line label{margin:0}.calc-result{margin-top:20px}.account-meta{display:flex;align-items:center;gap:9px}.source-key{overflow-wrap:anywhere;word-break:break-all}
+ [hidden]{display:none!important}
+ @media(max-width:1120px){.top .account-name{max-width:110px}}
+--- a/products/harness-platform/platform_core/podmasterye_admin_web.py
++++ b/products/harness-platform/platform_core/podmasterye_admin_web.py
+@@ -1,6 +1,7 @@
+ """Podmasterye administration. Shared navigation; separate, role-protected pages."""
+ from html import escape
+ from .site_identity import SERVICE_NAME
++from .podmasterye_brand import BRAND_HEAD, BRAND_MARK
+ import json
+ import logging
+ import sqlite3
+@@ -15,7 +16,7 @@
+ 
+ UI=Path(__file__).resolve().parents[1]/"native/web"
+ PAGES=(("","Обзор"),("keys","API-ключи"),("models","Модели"),("telegram","Telegram"),("coins","Монеты"),("usage","Расходы ИИ"),("matrix","Матрица и фильтры"),("statistics","Пользователи"),("visits","Посещения"),("guest-funnel","Гостевой чат и воронка"))
+-HEADERS={**_PRIVATE_HEADERS,"Content-Security-Policy":"default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; img-src 'self' data:; form-action 'self'; frame-ancestors 'none'; base-uri 'none'","Referrer-Policy":"no-referrer"}
++HEADERS={**_PRIVATE_HEADERS,"Content-Security-Policy":"default-src 'none'; script-src 'self'; manifest-src 'self'; style-src 'self'; connect-src 'self'; img-src 'self' data:; form-action 'self'; frame-ancestors 'none'; base-uri 'none'","Referrer-Policy":"no-referrer"}
+ 
+ def nav(active):
+     links=[]
+@@ -23,7 +24,7 @@
+         url="/admin"+("/"+key if key else "")
+         current=' aria-current="page"' if key==active else ''
+         links.append(f'<a href="{url}"{current}>{escape(name)}</a>')
+-    return '<aside class="pm-admin-sidebar"><a class="pm-admin-brand" href="/app/">Мастерская</a><p>Администрирование</p><nav aria-label="Разделы администрирования">'+''.join(links)+'</nav><div class="pm-admin-bottom"><a href="/app/">В мастерскую</a><button type="button" data-pm-theme>◐</button></div></aside>'
++    return '<aside class="pm-admin-sidebar"><a class="pm-admin-brand" href="/app/">'+BRAND_MARK+'Мастерская</a><p>Администрирование</p><nav aria-label="Разделы администрирования">'+''.join(links)+'</nav><div class="pm-admin-bottom"><a href="/app/">В мастерскую</a><button type="button" data-pm-theme>◐</button></div></aside>'
+ 
+ def shell(active,title,body,*,status=200,scripts=(),initial_data=None):
+     # Escape HTML parser terminators even if a user-controlled login or alias includes them.
+@@ -32,7 +33,7 @@
+     tags=''.join(f'<script defer src="/assets/{name}"></script>' for name in scripts)
+     wide=' pm-admin-visits' if active=='visits' else ' pm-admin-wide' if active in ('usage','matrix','statistics','guest-funnel') else ''
+     return HTMLResponse(version_asset_urls(f'''<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+-<title>{escape(title)} · {SERVICE_NAME}</title><script src="/assets/podmasterye-theme.js"></script><link rel="stylesheet" href="/assets/appearance.css"><link rel="stylesheet" href="/assets/admin.css"><link rel="stylesheet" href="/assets/podmasterye-admin.css">
++<title>{escape(title)} · {SERVICE_NAME}</title>{BRAND_HEAD}<script src="/assets/podmasterye-theme.js"></script><link rel="stylesheet" href="/assets/appearance.css"><link rel="stylesheet" href="/assets/admin.css"><link rel="stylesheet" href="/assets/podmasterye-admin.css">
+ <script defer src="/assets/presence.js"></script>{tags}</head>
+ <body class="octo-admin pm-admin"><div class="pm-admin-layout">{nav(active)}<main class="pm-admin-main{wide}"><h1>{escape(title)}</h1>{body}<p id="admin-problem" role="alert"></p>{boot}</main></div></body></html>'''),status_code=status,headers=HEADERS)
+ 
+--- /dev/null
++++ b/products/harness-platform/platform_core/podmasterye_brand.py
+@@ -0,0 +1,45 @@
++"""Public, exact-allowlisted brand assets and shared HTML markup."""
++from functools import partial
++from pathlib import Path
++from starlette.responses import FileResponse,JSONResponse
++from starlette.routing import Route
++
++UI = Path(__file__).resolve().parents[1] / "native/web"
++SIZES = (16,32,48,64,96,180,192,512)
++# The original source's content hash, so cached old icon links never persist.
++VERSION = "bb90a958c3147c33"
++BRAND_MARK = ('<img class="brand-mark" src="/assets/masterskaya-icon-64.png?v='
++              + VERSION + '" width="32" height="32" alt="" aria-hidden="true">')
++BRAND_HEAD = (
++    '<link rel="icon" href="/favicon.ico?v='+VERSION+'" sizes="16x16 32x32 48x48">'
++    '<link rel="icon" type="image/png" sizes="32x32" href="/assets/masterskaya-icon-32.png?v='+VERSION+'">'
++    '<link rel="icon" type="image/png" sizes="48x48" href="/assets/masterskaya-icon-48.png?v='+VERSION+'">'
++    '<link rel="apple-touch-icon" sizes="180x180" href="/assets/masterskaya-icon-180.png?v='+VERSION+'">'
++    '<link rel="manifest" href="/site.webmanifest">'
++)
++
++async def icon(request, name, media_type):
++    return FileResponse(UI / name, media_type=media_type,
++                        headers={"X-Content-Type-Options":"nosniff"})
++
++async def manifest(request):
++    return JSONResponse({
++        "name":"Мастерская",
++        "short_name":"Мастерская",
++        "start_url":"/",
++        "scope":"/",
++        "display":"browser",
++        "icons":[{"src":f"/assets/masterskaya-icon-{s}.png?v={VERSION}",
++                  "sizes":f"{s}x{s}","type":"image/png","purpose":"any"}
++                 for s in (192,512)]
++    }, media_type="application/manifest+json",
++        headers={"X-Content-Type-Options":"nosniff"})
++
++def routes():
++    return [
++        Route("/favicon.ico", partial(icon,name="masterskaya-favicon.ico",media_type="image/x-icon")),
++        Route("/site.webmanifest", manifest),
++        *(Route(f"/assets/masterskaya-icon-{s}.png",
++                partial(icon,name=f"masterskaya-icon-{s}.png",media_type="image/png"))
++          for s in SIZES),
++    ]
+--- a/products/harness-platform/platform_core/podmasterye_public_pages.py
++++ b/products/harness-platform/platform_core/podmasterye_public_pages.py
+@@ -9,6 +9,7 @@
+ from . import checkout, coins
+ from .guest_billing import local_rate
+ from .podmasterye_public_catalog import catalog
++from .podmasterye_brand import BRAND_HEAD, BRAND_MARK
+ 
+ # Published seller details copied from Octoport public-info/seller-footer.html
+ # and public-info/support.html. No payment credentials or account data.
+@@ -210,10 +211,10 @@
+     script = asset_version("podmasterye-public.js")
+     theme = asset_version("podmasterye-theme.js")
+     calc_script=asset_version("podmasterye-public-calculator.js")
+-    return HTMLResponse(f"""<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>{escape(title)} · {SERVICE_NAME}</title>{meta}
++    return HTMLResponse(f"""<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>{escape(title)} · {SERVICE_NAME}</title>{meta}{BRAND_HEAD}
+       <script src="/assets/podmasterye-theme.js?v={theme}"></script><link rel="stylesheet" href="/assets/podmasterye.css?v={css}"><link rel="stylesheet" href="/assets/podmasterye-public.css?v={public_css}"></head>
+       <body data-mode="public" data-public-key="{key}" data-public-surface="{'info' if is_member else 'split'}">
+-      <header class="top"><a class="pm-brand" href="/" aria-label="{SERVICE_NAME}"><span class="brand-mark" aria-hidden="true">М</span><b>{SERVICE_NAME}</b></a><span class="spacer"></span>{link("calculator","Калькулятор")}<button type="button" class="icon-btn" data-pm-theme aria-label="Сменить тему">◐</button></header>
++      <header class="top"><a class="pm-brand" href="/" aria-label="{SERVICE_NAME}">{BRAND_MARK}<b>{SERVICE_NAME}</b></a><span class="spacer"></span>{link("calculator","Калькулятор")}<button type="button" class="icon-btn" data-pm-theme aria-label="Сменить тему">◐</button></header>
+       <div class="layout pm-public-layout"><nav id="public-menu" aria-label="Разделы Мастерской"><div class="pm-nav-header" id="public-menu-heading"><strong>Меню</strong><button type="button" class="secondary" id="public-menu-toggle" aria-label="Свернуть меню" title="Свернуть меню" aria-controls="public-menu" aria-expanded="true">Свернуть</button></div>{helper_nav}<div class="nav-group">О сервисе</div>{''.join(nav)}<div class="nav-group">Аккаунт</div>{account}<div class="nav-group">Инструменты</div>{link("calculator","Калькулятор себестоимости")}{link("profit")}</nav>{assistant}
+       <main id="public-info-pane" aria-label="Информация о сервисе"><div class="pm-work-header"><div class="pm-public-heading" id="public-info-heading"><strong id="public-panel-title">{escape(PAGES[key][1])}</strong></div><button id="public-open-chat" type="button" class="secondary">Помощник</button></div>
+       <div id="public-info-content" data-panel-key="{key}">{content}{footer()}</div></main></div>
+--- a/products/harness-platform/platform_core/web_ui.py
++++ b/products/harness-platform/platform_core/web_ui.py
+@@ -13,6 +13,7 @@
+ from .podmasterye_workshops import multiple_enabled
+ from . import podmasterye_public_pages as public_pages
+ from .site_identity import SERVICE_NAME
++from .podmasterye_brand import BRAND_HEAD, BRAND_MARK, routes as brand_routes
+ from functools import partial
+ from native.file_formats import format_groups, supported_extensions
+ 
+@@ -21,19 +22,19 @@
+ 
+ def document(title,body,*,member=False,admin=False,status=200):
+     return HTMLResponse(f'''<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+-      <title>{escape(title)} · {SERVICE_NAME}</title><script src="/assets/podmasterye-theme.js"></script><link rel="stylesheet" href="/assets/podmasterye.css"><link rel="stylesheet" href="/ui-assets/project/checkout.css"></head>
++      <title>{escape(title)} · {SERVICE_NAME}</title>{BRAND_HEAD}<script src="/assets/podmasterye-theme.js"></script><link rel="stylesheet" href="/assets/podmasterye.css"><link rel="stylesheet" href="/ui-assets/project/checkout.css"></head>
+       <body class="{'' if member else 'pm-simple'}" data-mode="{'member' if member else 'guest'}" data-admin="{int(admin)}">{body}
+       <div id="cookie-choice" class="cookie-choice" hidden><p>Мы используем необходимые cookie для входа и сохранения контекста. Необязательная аналитика отключена.</p><a href="/privacy">Подробнее</a><button type="button" id="cookie-accept">Понятно</button><button type="button" class="secondary" id="cookie-decline">Только необходимые</button></div><script defer src="/assets/podmasterye-extra.js"></script><script defer src="/assets/podmasterye-accounting.js"></script><script defer src="/assets/podmasterye.js"></script><script defer src="/assets/podmasterye-market.js"></script><script defer src="/assets/podmasterye-market-links.js"></script><script defer src="/assets/presence.js"></script><script defer src="/ui-assets/project/checkout.js"></script></body></html>''',status_code=status,headers={**HEADERS,"X-Robots-Tag":"noindex, nofollow"})
+ 
+ SIMPLE_HEADERS={**_PRIVATE_HEADERS,"Referrer-Policy":"same-origin",
+- "Content-Security-Policy":"default-src 'none'; script-src 'self'; style-src 'self'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'; object-src 'none'"}
++ "Content-Security-Policy":"default-src 'none'; script-src 'self'; manifest-src 'self'; style-src 'self'; img-src 'self'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'; object-src 'none'"}
+ 
+ def public_header(extra=""):
+-    return '<header class="top"><a class="pm-brand" href="/"><span class="brand-mark" aria-hidden="true">М</span>Мастерская</a><span class="spacer"></span>'+extra+'<button type="button" class="icon-btn" data-pm-theme aria-label="Сменить тему">◐</button></header>'
++    return '<header class="top"><a class="pm-brand" href="/">'+BRAND_MARK+'Мастерская</a><span class="spacer"></span>'+extra+'<button type="button" class="icon-btn" data-pm-theme aria-label="Сменить тему">◐</button></header>'
+ 
+ def simple_document(title,body,*,status=200,script=""):
+     return HTMLResponse(f"""<!doctype html><html lang="ru"><head><meta charset="utf-8">
+-      <meta name="viewport" content="width=device-width,initial-scale=1"><title>{escape(title)} · {SERVICE_NAME}</title>
++      <meta name="viewport" content="width=device-width,initial-scale=1"><title>{escape(title)} · {SERVICE_NAME}</title>{BRAND_HEAD}
+       <script src="/assets/podmasterye-theme.js?v={asset_version("podmasterye-theme.js")}"></script><link rel="stylesheet" href="/assets/podmasterye.css?v={asset_version("podmasterye.css")}"></head>
+       <body class="pm-simple" data-mode="standalone">{public_header()}{body}{script}</body></html>""",status_code=status,headers={**SIMPLE_HEADERS,"X-Robots-Tag":"noindex, nofollow"})
+ 
+@@ -75,7 +76,7 @@
+     workshop_demo='<button id="workshop-demo" type="button" class="secondary">Открыть демонстрационную мастерскую</button>' if multiple else ""
+     workshop_list='<div id="workshop-list"></div>' if multiple else ""
+ 
+-    return document("Мастерская",f'''<header class="top"><button class="icon-btn" type="button" id="toggle-nav" aria-label="Показать или скрыть меню" title="Меню"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16"/></svg></button><span class="brand-mark" aria-hidden="true">М</span><b>Мастерская</b><span class="spacer"></span><span class="account-name">{escape(login)}</span><div class="account-meta"><span id="balance-label">Баланс —</span><button data-buy-coins>Пополнить</button></div><button type="button" class="icon-btn" id="theme-quick" aria-label="Сменить тему" title="Тема">◐</button><button type="button" class="icon-btn" id="toggle-helper" aria-controls="assistant-pane" aria-expanded="true" aria-label="Свернуть помощника" title="Свернуть помощника"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M15 4v16"/></svg></button><form method="post" action="/logout"><button class="secondary">Выйти</button></form></header>
++    return document("Мастерская",f'''<header class="top"><button class="icon-btn" type="button" id="toggle-nav" aria-label="Показать или скрыть меню" title="Меню"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16"/></svg></button>{BRAND_MARK}<b>Мастерская</b><span class="spacer"></span><span class="account-name">{escape(login)}</span><div class="account-meta"><span id="balance-label">Баланс —</span><button data-buy-coins>Пополнить</button></div><button type="button" class="icon-btn" id="theme-quick" aria-label="Сменить тему" title="Тема">◐</button><button type="button" class="icon-btn" id="toggle-helper" aria-controls="assistant-pane" aria-expanded="true" aria-label="Свернуть помощника" title="Свернуть помощника"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M15 4v16"/></svg></button><form method="post" action="/logout"><button class="secondary">Выйти</button></form></header>
+     <div class="layout"><nav aria-label="Разделы мастерской"><div class="pm-nav-header"><strong>Меню</strong><button type="button" class="secondary" id="close-nav" aria-label="Свернуть меню">Свернуть</button></div>{workshop_select}<button data-page="summary">Сводка</button><div class="nav-group">Производство</div><button data-page="products">Изделия и рецептуры</button><button data-page="materials">Материалы</button><button data-page="stock">Склад</button><button data-page="purchases">Закупки</button><button data-page="manufacture">Производство</button><button data-page="planning">План закупок</button><div class="nav-group">Продажи и экономика</div><button data-page="sales">Продажи</button><button data-page="expenses">Расходы</button><button data-page="assets">Оборудование</button><button data-page="finance">Финансы и отчёты</button><button data-page="unit">Юнит-экономика</button><button data-page="journal">Журнал операций</button><div class="nav-group">Управление</div><button data-page="tasks">Задачи</button><button data-page="workers">Учёт труда</button><button data-page="integrations">Интеграции</button><button data-page="settings">Настройки</button><div class="nav-group">Аккаунт</div><button data-page="wallet">Баланс ИИ</button>{admin_nav}<div class="nav-foot"><a href="/kalkulyator">Калькулятор себестоимости</a></div></nav>
+     <aside id="assistant-pane" aria-label="Помощник"><div class="assistant-header"><h2>Помощник</h2><button type="button" class="secondary" id="close-helper" aria-label="Мастерская" title="Открыть мастерскую">Мастерская</button></div><div class="assistant-intro"><h1>С чего начнём?</h1><p>Напишите, что нужно сделать в мастерской: добавить закупку, рассчитать себестоимость или посмотреть прибыль.</p></div><div id="messages" class="messages" aria-live="polite"></div><form id="assistant-form" class="composer" data-composer-card><div id="attachment-drafts" class="pm-attachment-drafts" hidden></div><label><span class="sr-only">Задача</span><textarea name="text" data-composer-input rows="1" maxlength="4000" placeholder="Напишите задачу…"></textarea></label><div class="composer-footer"><button type="button" id="attach-file" class="pm-attach" disabled aria-label="Прикрепить файлы" title="Прикрепить файлы"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button><input type="file" id="attachment-picker" multiple hidden accept="{accept_files}" aria-label="Выбрать файлы"><span class="spacer"></span><button type="submit" disabled aria-label="Отправить" title="Отправить"><svg viewBox="0 0 24 24"><path d="M12 19V5m-6 6 6-6 6 6"/></svg></button></div></form><details class="pm-format-help"><summary>Форматы файлов ({len(extensions)})</summary><div class="pm-format-list">{file_help}<small>До 10 файлов в сообщении, до 8 МиБ на файл. Распознавание отдельных форматов может требовать платной обработки.</small></div></details><p id="assistant-status" class="assistant-status" role="status"></p></aside>
+     <main id="work-pane" aria-label="Мастерская"><div class="pm-work-header"><strong>Мастерская</strong><button type="button" id="expand-work" class="secondary" aria-label="Свернуть мастерскую">Свернуть</button></div><div class="toolstrip" id="accounting-filters"><label>Период<select id="period-preset"><option value="all">Весь период</option><option value="custom" disabled>Выбранный период</option><option value="month">Текущий месяц</option><option value="previous">Прошлый месяц</option><option value="quarter">Последние 3 месяца</option><option value="year">Текущий год</option></select></label><label>С даты<input id="period-from" type="date"></label><label>По дату<input id="period-to" type="date"></label><button id="period-apply" type="button">Показать</button><button id="period-clear" class="secondary" type="button">Весь период</button><label>Поиск в каталоге<input id="catalog-filter" type="search" placeholder="Название или категория"></label><label>Категория<select id="catalog-category"><option value="">Все категории</option></select></label><label class="check"><input type="checkbox" id="show-archived"> Архив</label></div><p id="accounting-status" class="book-status" role="status"></p><section data-panel="summary"><h1 id="workshop-caption">Моя мастерская</h1><p class="hint">Финансы за выбранный период; запасы и долги — текущие.</p><div id="calc-pending" class="panel" hidden><h3>Сохранить расчёт из калькулятора</h3><p>Расчёт будет перенесён в мастерскую.</p><div class="button-group"><button id="calc-accept" type="button">Сохранить изделие</button><button id="calc-discard" type="button" class="secondary">Не сохранять</button></div></div><div id="summary"></div><h3>Ближайшие задачи</h3><div id="summary-reminders"></div><h3>Пора докупить</h3><div id="summary-purchases"></div><h3 class="section-subtitle">Динамика выручки и прибыли</h3><div id="summary-chart"></div><h3>Распределение выручки</h3><div id="summary-distribution"></div><div class="toolstrip"><a href="/kalkulyator">Калькулятор нового изделия</a></div></section>
+@@ -128,7 +129,7 @@
+ async def payment_return(request):
+     return simple_document("Возврат к оплате",'<main class="pm-auth-main"><div class="pm-auth-wrap"><section class="pm-auth-card"><h1>Возвращаемся в кошелёк</h1><p class="auth-desc">Проверим состояние платежа. Если переход не произошёл, воспользуйтесь ссылкой.</p><a class="pm-auth-back" href="/?account=wallet&amp;resume=1">Вернуться в кошелёк</a></section></div></main>',script='<script defer src="/ui-assets/project/payment-return.js"></script>')
+ def web_routes():
+-    return [*checkout_routes(),Route("/",page),
++    return [*checkout_routes(),*brand_routes(),Route("/",page),
+       *(Route(public_pages.PAGES[k][0],partial(public_pages.page,key=k)) for k in public_pages.INDEXABLE),
+       Route("/about",partial(public_pages.page,key="about")),
+       Route("/robots.txt",public_pages.robots),Route("/sitemap.xml",public_pages.sitemap),
+--- /dev/null
++++ b/products/harness-platform/scripts/build_masterskaya_icons.py
+@@ -0,0 +1,27 @@
++"""Generate site icons from the owner's selected, unchanged square image."""
++import argparse
++from hashlib import sha256
++from pathlib import Path
++from PIL import Image
++
++SOURCE_SHA256 = "bb90a958c3147c33285665bfde5d0a1ff8ef624d9d4f461287130a7cdd2dd7bd"
++SIZES = (16,32,48,64,96,180,192,512)
++
++def build(source, target):
++    assert sha256(source.read_bytes()).hexdigest() == SOURCE_SHA256, "Wrong brand source"
++    target.mkdir(parents=True, exist_ok=True)
++    with Image.open(source) as original:
++        assert original.size == (1254,1254)
++        image = original.convert("RGB")
++    for size in SIZES:
++        image.resize((size,size), Image.Resampling.LANCZOS).save(
++            target / f"masterskaya-icon-{size}.png", optimize=True)
++    image.save(target / "masterskaya-favicon.ico",
++               sizes=[(16,16),(32,32),(48,48)], bitmap_format="png")
++
++if __name__ == "__main__":
++    parser=argparse.ArgumentParser()
++    parser.add_argument("source",type=Path)
++    parser.add_argument("target",type=Path)
++    args=parser.parse_args()
++    build(args.source,args.target)
+--- /dev/null
++++ b/products/harness-platform/tests/browser/test_podmasterye_brand_v46_ui.py
+@@ -0,0 +1,33 @@
++"""Actual browser loading of the selected icon on public and authenticated surfaces."""
++from playwright.sync_api import expect
++from test_podmasterye_independent_ui import IndependentUI
++
++class BrandUI(IndependentUI):
++    def check_brand(self):
++        p=self.page
++        mark=p.locator("img.brand-mark")
++        expect(mark).to_be_visible()
++        expect(mark).to_have_js_property("naturalWidth",64)
++        self.assertEqual(p.locator('link[rel="icon"]').count(),3)
++        self.assertEqual(p.locator('link[rel="manifest"]').count(),1)
++        self.assertLessEqual(p.evaluate("document.documentElement.scrollWidth * Number(getComputedStyle(document.documentElement).zoom)"),p.viewport_size["width"]+1)
++    def test_public_icons_and_mobile_layout(self):
++        p=self.page
++        for path in ("/","/about/","/kalkulyator","/kalkulyator-pribyli/","/payment","/login","/payment/return"):
++            self.assertEqual(p.goto(path).status,200,path)
++            self.check_brand()
++        p.goto("/about/")
++        p.screenshot(path=str(self.evidence/"public-new-brand.png"),animations="disabled")
++        for width in (390,320):
++            p.set_viewport_size({"width":width,"height":844})
++            p.reload()
++            self.assertLessEqual(p.evaluate("document.documentElement.scrollWidth * Number(getComputedStyle(document.documentElement).zoom)"),width+1)
++            self.assertEqual(p.locator('link[rel="apple-touch-icon"]').count(),1)
++    def test_member_icon_and_existing_layout(self):
++        self.sign_in()
++        self.check_brand()
++        self.nav("purchases")
++        self.check_brand()
++        expect(self.page.locator("#assistant-pane")).to_be_visible()
++        expect(self.page.locator("#work-pane")).to_be_visible()
++        self.page.screenshot(path=str(self.evidence/"member-new-brand.png"),animations="disabled")
+--- /dev/null
++++ b/products/harness-platform/tests/test_podmasterye_brand_v46.py
+@@ -0,0 +1,77 @@
++"""Exact selected artwork, real asset routes and protected surface regressions."""
++import io,os,tempfile,unittest
++from pathlib import Path
++from hashlib import sha256
++from unittest.mock import patch
++from PIL import Image
++from starlette.testclient import TestClient
++from platform_core.chat_api import create_app
++from platform_core.podmasterye_brand import SIZES,UI,BRAND_MARK,BRAND_HEAD
++from platform_core.podmasterye_public_pages import PAGES,INDEXABLE
++from platform_core.web_ui import auth_document
++from platform_core.podmasterye_admin_web import shell
++
++class BrandV46(unittest.TestCase):
++    def setUp(self):
++        self.tmp=self.enterContext(tempfile.TemporaryDirectory())
++        self.root=Path(self.tmp)
++        self.enterContext(patch.dict(os.environ,{"HARNESS_PROVIDER_KEYS_DIR":str(self.root/"keys"),"YOOKASSA_PAYMENTS_ENABLED":"0","PODMASTERYE_PUBLIC_ORIGIN":"https://master.example","PODMASTERYE_INDEX_PUBLIC":"1","HARNESS_OFFLINE_MODEL":"1","PODMASTERYE_MARKET_WORKER":"0"}))
++        self.client=self.enterContext(TestClient(create_app(self.root/"stage.sqlite3",self.root/"chats"),base_url="https://master.example"))
++    def test_all_icon_sizes_and_exact_served_bytes(self):
++        for s in SIZES:
++            with self.subTest(size=s):
++                name=f"masterskaya-icon-{s}.png"
++                r=self.client.get("/assets/"+name)
++                self.assertEqual(r.status_code,200)
++                self.assertEqual(r.headers["content-type"],"image/png")
++                self.assertEqual(r.content,(UI/name).read_bytes())
++                self.assertEqual(Image.open(io.BytesIO(r.content)).size,(s,s))
++        r=self.client.get("/favicon.ico")
++        self.assertEqual(r.status_code,200)
++        self.assertEqual(r.content,(UI/"masterskaya-favicon.ico").read_bytes())
++        self.assertEqual(Image.open(io.BytesIO(r.content)).ico.sizes(),{(16,16),(32,32),(48,48)})
++        self.assertEqual(self.client.get("/assets/masterskaya-icon-999.png").status_code,404)
++        self.assertEqual(self.client.get("/assets/masterskaya-favicon.ico").status_code,404)
++    def test_manifest(self):
++        r=self.client.get("/site.webmanifest")
++        self.assertEqual(r.status_code,200)
++        self.assertEqual(r.headers["content-type"],"application/manifest+json")
++        m=r.json()
++        self.assertEqual(m["name"],"Мастерская")
++        self.assertEqual(m["display"],"browser")
++        self.assertEqual({i["sizes"] for i in m["icons"]},{"192x192","512x512"})
++        for icon in m["icons"]:
++            r=self.client.get(icon["src"])
++            self.assertEqual(r.status_code,200)
++            s=int(icon["sizes"].split("x")[0])
++            self.assertEqual(Image.open(io.BytesIO(r.content)).size,(s,s))
++    def test_public_auth_and_member_pages(self):
++        for path in ["/",*(PAGES[k][0] for k in INDEXABLE),"/login","/register","/payment/return"]:
++            with self.subTest(path=path):
++                r=self.client.get(path)
++                self.assertEqual(r.status_code,200)
++                self.assertIn(BRAND_HEAD,r.text)
++                self.assertIn(BRAND_MARK,r.text)
++                self.assertNotIn('<span class="brand-mark" aria-hidden="true">М</span>',r.text)
++        self.assertEqual(self.client.get("/app/",follow_redirects=False).status_code,303)
++        self.assertEqual(self.client.get("/admin").status_code,401)
++        store=self.client.app.state.identity
++        store.create_account("brand-fixture","test-local-password")
++        token=store.login("brand-fixture","test-local-password")
++        self.client.cookies.set("__Host-podmaster_session",token)
++        r=self.client.get("/app/")
++        self.assertEqual(r.status_code,200)
++        self.assertIn(BRAND_MARK,r.text)
++        self.assertIn(BRAND_HEAD,r.text)
++        self.assertIn("noindex",r.headers["X-Robots-Tag"])
++        self.assertEqual(self.client.get("/admin").status_code,403)
++    def test_shared_admin_and_verification_templates(self):
++        r=auth_document("Проверка","<p>fixture</p>")
++        self.assertIn(BRAND_MARK,r.body.decode())
++        self.assertIn(BRAND_HEAD,r.body.decode())
++        self.assertIn("img-src 'self'",r.headers["Content-Security-Policy"])
++        self.assertIn("manifest-src 'self'",r.headers["Content-Security-Policy"])
++        r=shell("","Обзор","<p>fixture</p>")
++        self.assertIn(BRAND_MARK,r.body.decode())
++        self.assertIn(BRAND_HEAD,r.body.decode())
++        self.assertIn("manifest-src 'self'",r.headers["Content-Security-Policy"])

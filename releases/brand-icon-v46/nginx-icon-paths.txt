@@ -1,0 +1,10 @@
+    /favicon.ico 2;
+    /site.webmanifest 2;
+    /assets/masterskaya-icon-16.png 2;
+    /assets/masterskaya-icon-32.png 2;
+    /assets/masterskaya-icon-48.png 2;
+    /assets/masterskaya-icon-64.png 2;
+    /assets/masterskaya-icon-96.png 2;
+    /assets/masterskaya-icon-180.png 2;
+    /assets/masterskaya-icon-192.png 2;
+    /assets/masterskaya-icon-512.png 2;

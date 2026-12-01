@@ -1,0 +1,139 @@
+{
+  "base_release": "044495cdad9e931c93d62bee8c30d23db71c82e0",
+  "source_sha256": "bb90a958c3147c33285665bfde5d0a1ff8ef624d9d4f461287130a7cdd2dd7bd",
+  "changed_files": [
+    {
+      "path": "products/harness-platform/native/web/podmasterye-admin.css",
+      "old_sha256": "48dcebe2772271d6b27c438dd2a84210c420450df2de5df1c3f46fcea710bb06",
+      "new_sha256": "98ab2d9575ce5e2c74aac3633e86e5de9170f3aa560fb5b453940694e2b23447",
+      "kind": "text"
+    },
+    {
+      "path": "products/harness-platform/native/web/podmasterye.css",
+      "old_sha256": "b8d2594fb543da37342b3efe0e4a22ee0f8a3b61c2bb16bb0779b97928f8f0f0",
+      "new_sha256": "872b806f63c6f1098c0aabd0bc19a3644b6f7025fa65ba44c17965985e08cd47",
+      "kind": "text"
+    },
+    {
+      "path": "products/harness-platform/platform_core/podmasterye_admin_web.py",
+      "old_sha256": "672bdb55fa2c524e8db938126c35ae9f57067a7d0f7556cfd000f989c5b5bac0",
+      "new_sha256": "ba41a9681c7b02274788a36b4e09910095682bdb07577f66c86d6b8c96288517",
+      "kind": "text"
+    },
+    {
+      "path": "products/harness-platform/platform_core/podmasterye_brand.py",
+      "old_sha256": null,
+      "new_sha256": "1c6c2498a0a6685a51c1c54e4dbf7b841ec365c13686740636fb3134b903cfe0",
+      "kind": "text"
+    },
+    {
+      "path": "products/harness-platform/platform_core/podmasterye_public_pages.py",
+      "old_sha256": "22775830488079116a0f78c16b6f1917fe5c20e0ea8283d4c752127e2eb1051c",
+      "new_sha256": "ff60d6591de386ad4295ad136a3a029c34ea735417bf3a6b8d89550ad019302c",
+      "kind": "text"
+    },
+    {
+      "path": "products/harness-platform/platform_core/web_ui.py",
+      "old_sha256": "4274f61e490710c7736b9491125f2c785102c775561e62a4baa1f462fbea6b72",
+      "new_sha256": "ae346df7a6c81a8edd00d1a9ab1bbb70556d045a39d13d0f2d0ee76cd3315cc4",
+      "kind": "text"
+    },
+    {
+      "path": "products/harness-platform/scripts/build_masterskaya_icons.py",
+      "old_sha256": null,
+      "new_sha256": "86335634f2369e06c38e32e1bfcfed4e3a5424380a1f95bb178c316a00e9e336",
+      "kind": "text"
+    },
+    {
+      "path": "products/harness-platform/tests/browser/test_podmasterye_brand_v46_ui.py",
+      "old_sha256": null,
+      "new_sha256": "ff224d445a3f5ca9cc88a60f4a628f1387eec5be1cd5a1dbd21ae6eb4d597174",
+      "kind": "text"
+    },
+    {
+      "path": "products/harness-platform/tests/test_podmasterye_brand_v46.py",
+      "old_sha256": null,
+      "new_sha256": "4ddc0d1b8f106e6b6fe88c62ab80047cdeb931048a4a4b6ca4e2134fd5720442",
+      "kind": "text"
+    },
+    {
+      "path": "products/harness-platform/native/web/masterskaya-favicon.ico",
+      "old_sha256": null,
+      "new_sha256": "9835fe15cef0e4534e6270aaac02b2bdf5f2abc8366a56f1a1d71cc7721ee59a",
+      "kind": "image"
+    },
+    {
+      "path": "products/harness-platform/native/web/masterskaya-icon-16.png",
+      "old_sha256": null,
+      "new_sha256": "662705ebe1bb6af6d66a90eb1deadf099d16086caae8d19a38fd23c9790f26af",
+      "kind": "image"
+    },
+    {
+      "path": "products/harness-platform/native/web/masterskaya-icon-180.png",
+      "old_sha256": null,
+      "new_sha256": "050774804be6643f7feb6d42a8a1fe61e4c67c5acc14f24d748bc6533249e305",
+      "kind": "image"
+    },
+    {
+      "path": "products/harness-platform/native/web/masterskaya-icon-192.png",
+      "old_sha256": null,
+      "new_sha256": "18a6f8424daa5db92c61993ccc3eaf792a0529c26318b8086a2c501c0aa40b78",
+      "kind": "image"
+    },
+    {
+      "path": "products/harness-platform/native/web/masterskaya-icon-32.png",
+      "old_sha256": null,
+      "new_sha256": "9b8e1783a4ede571f78ecf2febc5150324202c91c75980284ef18f664c0605d2",
+      "kind": "image"
+    },
+    {
+      "path": "products/harness-platform/native/web/masterskaya-icon-48.png",
+      "old_sha256": null,
+      "new_sha256": "6c03706bb8084ccb99a8db6499643cc4060c9b7928314bd82b4139ee2a027eec",
+      "kind": "image"
+    },
+    {
+      "path": "products/harness-platform/native/web/masterskaya-icon-512.png",
+      "old_sha256": null,
+      "new_sha256": "50f7163305b0ab574dfb4d009885996e208b258f13cc294966485725df530bac",
+      "kind": "image"
+    },
+    {
+      "path": "products/harness-platform/native/web/masterskaya-icon-64.png",
+      "old_sha256": null,
+      "new_sha256": "e3fa7f9a68c1acfe3965318de5664f52be80190cad9908d41fb0018ead246456",
+      "kind": "image"
+    },
+    {
+      "path": "products/harness-platform/native/web/masterskaya-icon-96.png",
+      "old_sha256": null,
+      "new_sha256": "3ae9a25b1d05111b80fd40b1f522eec8efb5b746c4525097e7e016e8d09cb53f",
+      "kind": "image"
+    }
+  ],
+  "public_icon_paths": [
+    "/favicon.ico",
+    "/site.webmanifest",
+    "/assets/masterskaya-icon-16.png",
+    "/assets/masterskaya-icon-32.png",
+    "/assets/masterskaya-icon-48.png",
+    "/assets/masterskaya-icon-64.png",
+    "/assets/masterskaya-icon-96.png",
+    "/assets/masterskaya-icon-180.png",
+    "/assets/masterskaya-icon-192.png",
+    "/assets/masterskaya-icon-512.png"
+  ],
+  "tests": {
+    "server_passed": 42,
+    "chromium_passed": 2,
+    "opera": "not_run"
+  },
+  "artifacts": {
+    "chromium.log": "38e69a760b76800ebc2838b43bf91e55ab9e21da739c9dd0bc1f88ece127e8f7",
+    "v46.patch": "61b7325cc59de3bdf94ac007d47c718c584901bf19632d9e8a1e77ed8e499725",
+    "original.webp": "bb90a958c3147c33285665bfde5d0a1ff8ef624d9d4f461287130a7cdd2dd7bd",
+    "nginx-icon-paths.txt": "bd700b4b0d8fdd64bb5d468a1d083cb4f50ca3d341bf36ed2dc2ea38cdfb8a17",
+    "server.log": "db3031a3a03da91af922f26f089f2f89af78ebdad0a1ee6648d657328c9899cd",
+    "README.md": "35c8d2238eb1ccd728795c661de3ba18e954fa64aedbff990ec1861f4c4ba2db"
+  }
+}
