@@ -1,0 +1,115 @@
+--- a/products/harness-platform/platform_core/metrika_report.py
++++ b/products/harness-platform/platform_core/metrika_report.py
+@@ -34,8 +34,25 @@
+     ("pageviews", "ym:pv:pageviews", "Просмотры"),
+     ("visitors", "ym:pv:users", "Посетители"),
+ )
+-PAGE_DIMENSION = "ym:pv:URLPath"
++PAGE_DIMENSION = "ym:pv:URLPathFull"
+ PAGE_FILTER = f"ym:pv:URLDomain=.('{DOMAIN}') AND ym:pv:URLPath!~'^/admin(/|$)'"
++
++# Keep the same fixed paths as the browser counter. Preserve only the
++# enumerated member-section parameter; never render arbitrary query values.
++PUBLIC_PAGES = frozenset(("/", "/about", "/about/", "/kalkulyator",
++    "/kalkulyator-pribyli/", "/support", "/contacts", "/payment", "/faq",
++    "/privacy", "/login", "/register", "/guest-chat", "/auth/verify",
++    "/auth/resend", "/payment/return", "/app/"))
++MEMBER_SECTIONS = frozenset(("summary", "products", "materials", "stock",
++    "purchases", "manufacture", "planning", "sales", "expenses", "assets",
++    "finance", "unit", "journal", "tasks", "workers", "integrations",
++    "settings", "wallet"))
++def tracked_page(label):
++    if label in PUBLIC_PAGES:return label
++    prefix="/app/?section="
++    if isinstance(label,str) and label.startswith(prefix) and label[len(prefix):] in MEMBER_SECTIONS:
++        return label
++    return None
+ 
+ 
+ class ReportError(Exception):
+@@ -153,6 +170,7 @@
+         segment = fetch(opener, token, args.counter, actual_start, actual_end, dimension, limit)
+         metrics = section_metrics(name)
+         rows = []
++        excluded = 0
+         for row in segment["data"]:
+             dimensions = row.get("dimensions") if isinstance(row, dict) else None
+             if not isinstance(dimensions, list) or (dimensions and not isinstance(dimensions[0], dict)):
+@@ -160,10 +178,15 @@
+             label = dimensions[0].get("name") if dimensions else None
+             if label is not None and not isinstance(label, str):
+                 raise ReportError("В отчёте Метрики обнаружена некорректная категория.")
+-            if name == "pageviews" and (not label or label == "/admin" or label.startswith("/admin/")):
+-                continue
++            if name == "pageviews":
++                label = tracked_page(label)
++                if label is None:
++                    excluded += 1
++                    continue
+             rows.append({"name": label or "Не определено", **values(row.get("metrics"), metrics)})
+         result["sections"][name] = {"title": title, "rows": rows}
++        if excluded:
++            notes.append(f"{title} — скрыто {excluded} строк вне списка разрешённых адресов.")
+         if segment.get("sampled"):
+             notes.append(f"{title} — данные рассчитаны по выборке Метрики.")
+         if segment.get("contains_sensitive_data"):
+--- a/products/harness-platform/platform_core/podmasterye_visits.py
++++ b/products/harness-platform/platform_core/podmasterye_visits.py
+@@ -1,5 +1,5 @@
+ """Reference Metrika reports, with a dedicated counter and credential for this service."""
+-import json,re
++import json,re,os
+ from argparse import Namespace
+ from datetime import datetime
+ from functools import partial
+@@ -26,6 +26,9 @@
+ def counter_id(raw):
+     if not isinstance(raw,str) or not re.fullmatch(r"[1-9][0-9]{0,17}",raw):raise ValueError("Укажите номер собственного счётчика.")
+     if raw=="114504756":raise ValueError("Нельзя использовать счётчик Octoport.")
++    installed=os.getenv("PODMASTERYE_METRIKA_ID","")
++    if installed and raw!=installed:
++        raise ValueError("Номер должен совпадать со счётчиком, установленным на сайте.")
+     return raw
+ 
+ def get_report(counter,token,start,end,*,summary=False):
+@@ -35,8 +38,9 @@
+ def render(period,ranges,start,end,today,configured,*,report=None,message="",status=200):
+     options="".join(f'<option value="{key}" data-from="{a}" data-to="{b}"'+(" selected" if key==period else "")+f'>{label}</option>' for key,(label,a,b) in ranges.items())
+     options+='<option value="custom"'+(' selected' if period=='custom' else '')+'>Свой период</option>'
+-    saved=escape(configured[0]) if configured else ""
+-    connection="Собственный счётчик "+saved+" подключён." if configured else "Счётчик не подключён. Данных посещаемости пока нет."
++    installed=os.getenv("PODMASTERYE_METRIKA_ID","")
++    saved=escape(configured[0] if configured else installed)
++    connection="Собственный счётчик "+saved+" подключён." if configured else ("Счётчик "+saved+" установлен на сайте. Для отчётов нужен доступ к API." if installed else "Счётчик не подключён. Данных посещаемости пока нет.")
+     action=escape(PATH+"?"+reference.period_query(period,start,end),quote=True)
+     body=f'''<section><h2>Отчёт по {DOMAIN}</h2><p>Яндекс Метрика · {connection}</p>
+ <form id="visits-filters" class="stats-search" method="get" action="{PATH}"><label class="visits-period">Период<select name="period">{options}</select></label>
+--- /dev/null
++++ b/products/harness-platform/tests/test_podmasterye_visits_v49.py
+@@ -0,0 +1,26 @@
++from argparse import Namespace
++from unittest import TestCase
++from unittest.mock import patch
++from platform_core import metrika_report as m,podmasterye_visits as visits
++
++class VisitsV49(TestCase):
++    def test_counter_matches_site(self):
++        with patch.dict("os.environ",{"PODMASTERYE_METRIKA_ID":"114800817"}):
++            self.assertEqual(visits.counter_id("114800817"),"114800817")
++            for other in ("114504756","987654321"):
++                with self.assertRaises(ValueError):visits.counter_id(other)
++    def test_member_path_kept_and_unknown_queries_hidden(self):
++        args=Namespace(counter=114800817,date_from="2026-12-01",date_to="2026-12-01",report="all",top=10)
++        def fetch(opener,token,counter,start,end,dimension=None,limit=None):
++            self.assertEqual(counter,114800817)
++            if dimension is None:return {"data":[],"totals":[5,2,8,0,45]}
++            if dimension==m.PAGE_DIMENSION:
++                self.assertEqual(dimension,"ym:pv:URLPathFull")
++                return {"data":[{"dimensions":[{"name":path}],"metrics":[2,1]} for path in
++                 ("/","/app/?section=purchases","/app/?section=materials","/admin","/app/?section=invalid","/app/?section=purchases&private=secret")]}
++            return {"data":[]}
++        result=m.report(None,args,"fixture-token",fetch=fetch)
++        self.assertEqual([x["name"] for x in result["sections"]["pageviews"]["rows"]],
++                         ["/","/app/?section=purchases","/app/?section=materials"])
++        self.assertTrue(any("скрыто 3" in n for n in result["notes"]))
++        self.assertNotIn("secret",str(result))

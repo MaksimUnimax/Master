@@ -1,0 +1,35 @@
+{
+  "base_release": "b021953f527cd7990e0b3b9d24a6c0b1c7dbe8b7",
+  "changed_files": [
+    {
+      "path": "products/harness-platform/platform_core/metrika_report.py",
+      "old_sha256": "09b985a344f9edfae9d7ac06c355bb60ac371b5bc34a0ec9f87a49bd4d5f9655",
+      "new_sha256": "45ad99155256a7a88e86d5bf2442829e57bb318a1ae16330957430aa387c4fd2"
+    },
+    {
+      "path": "products/harness-platform/platform_core/podmasterye_visits.py",
+      "old_sha256": "327febb928f64e7b34469bb63eafdf6630d6d7c74515950acd08566647fe3ba6",
+      "new_sha256": "528fd4958ec703ab619e668749453712a7606b18333a6430ac40a3ba076e8bcf"
+    },
+    {
+      "path": "products/harness-platform/tests/test_podmasterye_visits_v49.py",
+      "old_sha256": null,
+      "new_sha256": "a7da4f2c8efa7c720174f11fb77c7df0f4e8592239254672138f0a75118f0127"
+    }
+  ],
+  "tests": {
+    "server_passed": 17
+  },
+  "metrika": {
+    "counter": 114800817,
+    "domain": "mastersckaya.ru",
+    "live_report": "passed",
+    "admin_tracking": false
+  },
+  "yookassa": {
+    "shop_id": 1548476,
+    "vat_code": 1,
+    "webhook_confirmed_by_owner": true,
+    "payments_enabled": false
+  }
+}
