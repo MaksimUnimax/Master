@@ -1,0 +1,14 @@
+{
+  "schema": "purchase-monitoring-public-operation-scope/1",
+  "registered_operations_count": 15,
+  "surfaces": [
+    "chat",
+    "cabinet"
+  ],
+  "shared_execution_and_state": true,
+  "individual_operation_ids_exported": false,
+  "unknown_same_paid_operation_repeated": false,
+  "unknown_complete_cost_confirmed": false,
+  "source_candidate_sha": "b82fb5ca33d1f2cd027d30b6a8261e4abfd17ee3",
+  "runtime_origin_sha": "92af2fc9b8a18dc264864b5fdf88f91ac97f2fb6"
+}
