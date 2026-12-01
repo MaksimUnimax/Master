@@ -1,0 +1,20 @@
+test_embedded_widget_confirmation_replay_and_verified_credit (tests.test_checkout.CheckoutTests.test_embedded_widget_confirmation_replay_and_verified_credit) ... ok
+test_embedded_widget_rejects_missing_provider_confirmation (tests.test_checkout.CheckoutTests.test_embedded_widget_rejects_missing_provider_confirmation) ... ok
+test_live_pilot_is_admin_only_and_one_coin (tests.test_checkout.CheckoutTests.test_live_pilot_is_admin_only_and_one_coin) ... ok
+test_no_merchant_and_session_boundaries (tests.test_checkout.CheckoutTests.test_no_merchant_and_session_boundaries) ... ok
+test_production_credential_is_fail_closed_and_receipts_validated (tests.test_checkout.CheckoutTests.test_production_credential_is_fail_closed_and_receipts_validated) ... ok
+test_provider_retry_replay_verified_credit_and_amount (tests.test_checkout.CheckoutTests.test_provider_retry_replay_verified_credit_and_amount) ... ok
+test_verified_full_refund_reverses_credits_and_replay_is_harmless (tests.test_checkout.CheckoutTests.test_verified_full_refund_reverses_credits_and_replay_is_harmless) ... ok
+test_wallet_checkout_plain_language_and_clean_amount_focus (tests.test_checkout.CheckoutTests.test_wallet_checkout_plain_language_and_clean_amount_focus) ... ok
+test_widget_assets_and_scoped_browser_security_policy (tests.test_checkout.CheckoutTests.test_widget_assets_and_scoped_browser_security_policy) ... ok
+test_yookassa_widget_has_required_return_url_and_bounded_loader (tests.test_checkout.CheckoutTests.test_yookassa_widget_has_required_return_url_and_bounded_loader) ... ok
+test_admin_and_invalid_configuration (tests.test_podmasterye_metrika_v48.MetrikaV48.test_admin_and_invalid_configuration) ... ok
+test_privacy_and_asset (tests.test_podmasterye_metrika_v48.MetrikaV48.test_privacy_and_asset) ... ok
+test_user_surfaces (tests.test_podmasterye_metrika_v48.MetrikaV48.test_user_surfaces) ... ok
+test_counter_matches_site (tests.test_podmasterye_visits_v49.VisitsV49.test_counter_matches_site) ... ok
+test_member_path_kept_and_unknown_queries_hidden (tests.test_podmasterye_visits_v49.VisitsV49.test_member_path_kept_and_unknown_queries_hidden) ... ok
+
+----------------------------------------------------------------------
+Ran 15 tests in 14.514s
+
+OK

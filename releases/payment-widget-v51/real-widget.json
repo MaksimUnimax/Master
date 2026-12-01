@@ -1,0 +1,255 @@
+{
+  "rendered": true,
+  "iframe_count": 1,
+  "script_loaded": true,
+  "frames": [
+    "mastersckaya.ru",
+    "yoomoney.ru",
+    null,
+    "ru.id.facct.ru"
+  ],
+  "csp_errors": [],
+  "failed": [],
+  "responses": [
+    {
+      "host": "yookassa.ru",
+      "status": 301,
+      "resource": "script"
+    },
+    {
+      "host": "static.yoomoney.ru",
+      "status": 200,
+      "resource": "script"
+    },
+    {
+      "host": "yoomoney.ru",
+      "status": 200,
+      "resource": "document"
+    },
+    {
+      "host": "static.yoomoney.ru",
+      "status": 200,
+      "resource": "stylesheet"
+    },
+    {
+      "host": "static.yoomoney.ru",
+      "status": 200,
+      "resource": "script"
+    },
+    {
+      "host": "static.yoomoney.ru",
+      "status": 200,
+      "resource": "script"
+    },
+    {
+      "host": "static.yoomoney.ru",
+      "status": 200,
+      "resource": "script"
+    },
+    {
+      "host": "static.yoomoney.ru",
+      "status": 200,
+      "resource": "other"
+    },
+    {
+      "host": "static.yoomoney.ru",
+      "status": 200,
+      "resource": "other"
+    },
+    {
+      "host": "static.yoomoney.ru",
+      "status": 200,
+      "resource": "other"
+    },
+    {
+      "host": "static.yoomoney.ru",
+      "status": 200,
+      "resource": "other"
+    },
+    {
+      "host": "static.yoomoney.ru",
+      "status": 200,
+      "resource": "other"
+    },
+    {
+      "host": "static.yoomoney.ru",
+      "status": 200,
+      "resource": "other"
+    },
+    {
+      "host": "static.yoomoney.ru",
+      "status": 200,
+      "resource": "other"
+    },
+    {
+      "host": "static.yoomoney.ru",
+      "status": 200,
+      "resource": "other"
+    },
+    {
+      "host": "static.yoomoney.ru",
+      "status": 200,
+      "resource": "other"
+    },
+    {
+      "host": "static.yoomoney.ru",
+      "status": 200,
+      "resource": "other"
+    },
+    {
+      "host": "static.yoomoney.ru",
+      "status": 200,
+      "resource": "other"
+    },
+    {
+      "host": "static.yoomoney.ru",
+      "status": 200,
+      "resource": "other"
+    },
+    {
+      "host": "static.yoomoney.ru",
+      "status": 200,
+      "resource": "other"
+    },
+    {
+      "host": "static.yoomoney.ru",
+      "status": 200,
+      "resource": "other"
+    },
+    {
+      "host": "static.yoomoney.ru",
+      "status": 200,
+      "resource": "other"
+    },
+    {
+      "host": "static.yoomoney.ru",
+      "status": 200,
+      "resource": "other"
+    },
+    {
+      "host": "static.yoomoney.ru",
+      "status": 200,
+      "resource": "other"
+    },
+    {
+      "host": "static.yoomoney.ru",
+      "status": 200,
+      "resource": "other"
+    },
+    {
+      "host": "static.yoomoney.ru",
+      "status": 200,
+      "resource": "other"
+    },
+    {
+      "host": "static.yoomoney.ru",
+      "status": 200,
+      "resource": "other"
+    },
+    {
+      "host": "static.yoomoney.ru",
+      "status": 200,
+      "resource": "other"
+    },
+    {
+      "host": "static.yoomoney.ru",
+      "status": 200,
+      "resource": "other"
+    },
+    {
+      "host": "static.yoomoney.ru",
+      "status": 200,
+      "resource": "other"
+    },
+    {
+      "host": "static.yoomoney.ru",
+      "status": 200,
+      "resource": "other"
+    },
+    {
+      "host": "static.yoomoney.ru",
+      "status": 200,
+      "resource": "other"
+    },
+    {
+      "host": "static.yoomoney.ru",
+      "status": 200,
+      "resource": "other"
+    },
+    {
+      "host": "static.yoomoney.ru",
+      "status": 200,
+      "resource": "stylesheet"
+    },
+    {
+      "host": "yoomoney.ru",
+      "status": 204,
+      "resource": "xhr"
+    },
+    {
+      "host": "yoomoney.ru",
+      "status": 201,
+      "resource": "ping"
+    },
+    {
+      "host": "static.yoomoney.ru",
+      "status": 200,
+      "resource": "font"
+    },
+    {
+      "host": "static.yoomoney.ru",
+      "status": 200,
+      "resource": "font"
+    },
+    {
+      "host": "static.yoomoney.ru",
+      "status": 200,
+      "resource": "script"
+    },
+    {
+      "host": "static.yoomoney.ru",
+      "status": 200,
+      "resource": "script"
+    },
+    {
+      "host": "yoomoney.ru",
+      "status": 201,
+      "resource": "xhr"
+    },
+    {
+      "host": "static.yoomoney.ru",
+      "status": 200,
+      "resource": "image"
+    },
+    {
+      "host": "static.yoomoney.ru",
+      "status": 200,
+      "resource": "image"
+    },
+    {
+      "host": "static.yoomoney.ru",
+      "status": 200,
+      "resource": "image"
+    },
+    {
+      "host": "static.yoomoney.ru",
+      "status": 200,
+      "resource": "image"
+    },
+    {
+      "host": "static.yoomoney.ru",
+      "status": 200,
+      "resource": "image"
+    },
+    {
+      "host": "static.yoomoney.ru",
+      "status": 200,
+      "resource": "font"
+    },
+    {
+      "host": "yoomoney.ru",
+      "status": 201,
+      "resource": "ping"
+    }
+  ]
+}

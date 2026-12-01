@@ -1,0 +1,170 @@
+--- a/products/harness-platform/platform_core/web_ui.py
++++ b/products/harness-platform/platform_core/web_ui.py
+@@ -19,7 +19,7 @@
+ from native.file_formats import format_groups, supported_extensions
+ 
+ UI=Path(__file__).resolve().parents[1]/"native/web"
+-HEADERS={**_PRIVATE_HEADERS,"Content-Security-Policy":"default-src 'self'; script-src 'self' https://yookassa.ru; style-src 'self' 'unsafe-inline'; frame-src https://yookassa.ru https://*.yookassa.ru https://yoomoney.ru https://*.yoomoney.ru; connect-src 'self' https://yookassa.ru https://*.yookassa.ru https://yoomoney.ru https://*.yoomoney.ru; img-src 'self' data: blob: https://*.yookassa.ru https://*.yoomoney.ru; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'"}
++HEADERS={**_PRIVATE_HEADERS,"Content-Security-Policy":"default-src 'self'; script-src 'self' https://yookassa.ru https://static.yoomoney.ru https://yoomoney.ru https://kassa.yandex.ru; style-src 'self' 'unsafe-inline' https://static.yoomoney.ru https://yoomoney.ru; font-src 'self' data: https://static.yoomoney.ru https://yoomoney.ru; frame-src https://yookassa.ru https://*.yookassa.ru https://yoomoney.ru https://*.yoomoney.ru https://kassa.yandex.ru; connect-src 'self' https://yookassa.ru https://*.yookassa.ru https://yoomoney.ru https://*.yoomoney.ru https://kassa.yandex.ru; img-src 'self' data: blob: https://*.yookassa.ru https://*.yoomoney.ru; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'"}
+ 
+ def document(title,body,*,member=False,admin=False,status=200):
+     return HTMLResponse(f'''<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+--- a/products/harness-platform/platform_core/podmasterye_metrika.py
++++ b/products/harness-platform/platform_core/podmasterye_metrika.py
+@@ -1,6 +1,6 @@
+-"""Opt-in page-view statistics for user pages, not administration.
++"""Page-view statistics for user pages, not administration.
+ 
+-No external code or tracking pixel is requested before explicit consent.
++Default page-view statistics respect previously stored visitor opt-outs.
+ The counter ID is public; financial credentials are never handled here.
+ """
+ import os,re
+@@ -18,32 +18,26 @@
+     config=settings()
+     if config is None:return ""
+     ident,origin=config
+-    return ('<div id="pm-metrika-consent" class="cookie-choice" hidden>'
+-            '<p>Разрешить Яндекс Метрике учитывать посещения и открытые разделы сайта? '
+-            'Вебвизор и запись форм не используются. Отказ не ограничивает работу.</p>'
+-            '<a href="/privacy#metrika">Подробнее</a> '
+-            '<button type="button" data-metrika-choice="allow">Разрешить Метрику</button>'
+-            '<button type="button" class="secondary" data-metrika-choice="deny">Только необходимые</button></div>'
+-            '<script defer src="/assets/podmasterye-metrika.js" id="pm-metrika-script" data-counter="'
++    return ('<script defer src="/assets/podmasterye-metrika.js" id="pm-metrika-script" data-counter="'
+             +escape(ident,quote=True)+'" data-origin="'+escape(origin,quote=True)+'"></script>')
+ 
+ def privacy_section():
+     if not settings():return ""
+     return ('<section id="metrika" class="pm-public-section"><h2>Яндекс Метрика</h2>'
+-            '<p>С вашего отдельного согласия счётчик посещений учитывает просмотры публичных страниц '
++            '<p>Счётчик посещений учитывает просмотры публичных страниц '
+             'и разделов личного кабинета. Метрика может обрабатывать технические сведения о браузере '
+             'и посещении, использовать cookie и идентификаторы посетителя. В администрировании счётчика нет. '
+             'Вебвизор, запись форм, карты кликов, внешние ссылки и электронная коммерция отключены в коде. '
+             'Мы передаём только заранее определённые адреса разделов без идентификаторов чатов, мастерских, '
+             'строк запросов или содержимого хозяйственных записей. '
+             'Настройка не изменяет согласие на отдельную аналитику гостевого чата.</p>'
+-            '<div class="pm-public-actions"><button type="button" data-metrika-choice="allow">Разрешить Метрику</button>'
++            '<div class="pm-public-actions"><button type="button" data-metrika-choice="allow">Включить Метрику</button>'
+             '<button type="button" class="secondary" data-metrika-choice="deny">Отключить Метрику</button></div>'
+             '<p class="hint" role="status" data-metrika-status></p>'
+             '<p><a href="https://yandex.ru/legal/confidential/" rel="noopener noreferrer" target="_blank">Политика конфиденциальности Яндекса</a></p></section>')
+ 
+ def public_consent_text():
+-    return (" Разрешение также включает Яндекс Метрику — статистику посещений без Вебвизора и записи форм."
++    return (" Яндекс Метрика учитывает посещения без Вебвизора и записи форм. Настройки — в разделе «Данные и cookie»."
+             if settings() else "")
+ 
+ def headers(original):
+--- a/products/harness-platform/native/web/podmasterye-metrika.js
++++ b/products/harness-platform/native/web/podmasterye-metrika.js
+@@ -1,4 +1,4 @@
+-/* Explicitly consented, allowlisted page views. Never read business records. */
++/* Default allowlisted page views; respect stored opt-outs. Never read business records. */
+ 'use strict';
+ (()=>{
+  const own=document.getElementById('pm-metrika-script');
+@@ -20,7 +20,7 @@
+    if(v&&['allow','deny'].includes(v.value)&&Number.isFinite(v.at)&&Date.now()-v.at>=0&&Date.now()-v.at<ttl)return v.value;
+    if(localStorage.getItem('pm-cookie-choice')==='necessary')return 'deny';
+   }catch{}
+-  return null;
++  return 'allow';
+  }
+  function persist(value){try{localStorage.setItem(key,JSON.stringify({value,at:Date.now()}));}catch{}}
+  function initial(){
+@@ -85,11 +85,8 @@
+   protection.disconnect();started=false;last=null;previous=null;
+  }
+  function showChoice(){
+-  const banner=document.getElementById('pm-metrika-consent');
+-  const old=document.getElementById('cookie-choice');
+-  if(banner)banner.hidden=choice!==null||Boolean(old&&!old.hidden);
+   for(const el of document.querySelectorAll('[data-metrika-status]'))
+-   el.textContent=allowed?'Метрика разрешена.':choice==='deny'?'Метрика отключена.':'Согласие на Метрику не дано.';
++   el.textContent=allowed?'Метрика включена.':'Метрика отключена.';
+  }
+  function apply(value,save){
+   choice=value;allowed=value==='allow';
+@@ -109,8 +106,6 @@
+  });
+  window[flag]=true;
+  current=initial();choice=getChoice();apply(choice,false);
+- const old=document.getElementById('cookie-choice');
+- if(old)new MutationObserver(showChoice).observe(old,{attributes:true,attributeFilter:['hidden']});
+  document.addEventListener('click',e=>{
+   const b=e.target.closest('[data-metrika-choice]');
+   if(b){e.preventDefault();apply(b.dataset.metrikaChoice==='allow'?'allow':'deny',true);}
+--- a/products/harness-platform/native/web/podmasterye-public.js
++++ b/products/harness-platform/native/web/podmasterye-public.js
+@@ -57,7 +57,7 @@
+    closeConsent(yes?'acknowledged':'necessary');if(funnelEnabled)reportPanel(body.dataset.publicKey);
+   }catch(e){funnelEnabled=false;funnelStatus(e.message);}
+  }
+- q('#cookie-accept').onclick=()=>{window.PMMetrika?.choose(true);return chat?void chooseAnalytics(true):closeConsent('acknowledged');};
++ q('#cookie-accept').onclick=()=>{return chat?void chooseAnalytics(true):closeConsent('acknowledged');};
+  q('#cookie-decline').onclick=()=>{
+   window.PMMetrika?.choose(false);
+   declining=true;funnelEnabled=false;closeConsent('necessary');
+--- a/products/harness-platform/tests/test_podmasterye_metrika_v48.py
++++ b/products/harness-platform/tests/test_podmasterye_metrika_v48.py
+@@ -16,6 +16,7 @@
+     def check(self,r):
+         self.assertEqual(r.status_code,200)
+         self.assertEqual(r.text.count('id="pm-metrika-script"'),1)
++        self.assertNotIn('pm-metrika-consent',r.text)
+         self.assertIn('data-counter="114800817"',r.text)
+         self.assertIn('data-origin="https://master.example"',r.text)
+         self.assertNotIn('mc.yandex.ru/watch/',r.text)
+--- a/products/harness-platform/tests/browser/test_podmasterye_metrika_v48_ui.py
++++ b/products/harness-platform/tests/browser/test_podmasterye_metrika_v48_ui.py
+@@ -22,10 +22,10 @@
+         p=self.page
+         p.goto("/?private=DO_NOT_SEND")
+         expect(p.locator("#guest-input")).to_be_enabled()
+-        self.assertEqual(self.tag_requests,[])
++        expect(p.locator("#pm-metrika-consent")).to_have_count(0)
++        p.wait_for_function("() => window.metrikaCalls && window.metrikaCalls.some(x=>x[1]==='hit')")
+         expect(p.locator("#cookie-accept")).to_be_visible()
+         p.locator("#cookie-accept").click()
+-        p.wait_for_function("() => window.metrikaCalls && window.metrikaCalls.some(x=>x[1]==='hit')")
+         expect(p.locator("#cookie-choice")).not_to_be_visible()
+         self.assertEqual(len(self.tag_requests),1)
+         self.assertEqual(self.hits(),[self.origin+"/"])
+@@ -51,10 +51,9 @@
+         self.assertEqual(len(self.tag_requests),1)
+     def test_member_sections_and_admin_excluded(self):
+         p=self.page;self.sign_in()
+-        self.assertEqual(self.tag_requests,[])
+-        expect(p.locator("#pm-metrika-consent")).to_be_visible()
+-        p.locator('#pm-metrika-consent [data-metrika-choice="allow"]').click()
++        expect(p.locator("#pm-metrika-consent")).to_have_count(0)
+         p.wait_for_function("() => window.metrikaCalls && window.metrikaCalls.some(x=>x[1]==='hit')")
++        requests_before_admin=len(self.tag_requests)
+         self.assertEqual(self.hits(),[self.origin+"/app/?section=summary"])
+         self.nav("purchases")
+         p.wait_for_function("() => window.metrikaCalls.filter(x=>x[1]==='hit').length===2")
+@@ -68,7 +67,7 @@
+         self.ctx.add_cookies([{"name":"podmaster_local_session","value":token,"url":self.origin}])
+         self.assertEqual(p.goto("/admin/guest-funnel").status,200)
+         self.assertEqual(p.locator("#pm-metrika-script").count(),0)
+-        self.assertEqual(len(self.tag_requests),1)
++        self.assertEqual(len(self.tag_requests),requests_before_admin)
+     def test_prior_decline_and_no_double_consent(self):
+         p=self.page
+         self.ctx.add_init_script("localStorage.setItem('pm-cookie-choice','necessary')")
+--- a/products/harness-platform/tests/test_checkout.py
++++ b/products/harness-platform/tests/test_checkout.py
+@@ -257,6 +257,11 @@
+         self.assertIn("https://yookassa.ru", policy)
+         self.assertIn("https://*.yoomoney.ru", policy)
+         self.assertIn("; frame-src https://yookassa.ru", policy)
++        directives={part.split()[0]:part.split()[1:] for part in policy.split(";") if part.strip()}
++        for name in ("script-src","style-src","font-src"):
++            self.assertIn("https://static.yoomoney.ru",directives[name])
++        for name in ("script-src","frame-src","connect-src"):
++            self.assertIn("https://kassa.yandex.ru",directives[name])
+         self.assertNotIn("form-action 'self' frame-src", policy)
+         self.assertIn("frame-ancestors 'none'", policy)
+         self.assertNotIn("unsafe-eval", policy)

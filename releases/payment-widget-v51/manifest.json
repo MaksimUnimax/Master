@@ -1,0 +1,57 @@
+{
+  "base_release": "375603c1e06418f5a9ebd230da02e912ab538c15",
+  "changed_files": [
+    {
+      "path": "products/harness-platform/platform_core/web_ui.py",
+      "old_sha256": "332a87e7ace6a4b859a1311c17f4af2212a73e5f66a57fbae38e2cc36c21c5d0",
+      "new_sha256": "dbf7379491d64295dae43091475f0746a4e7915970f31dff8403216ea55c492d"
+    },
+    {
+      "path": "products/harness-platform/platform_core/podmasterye_metrika.py",
+      "old_sha256": "9bb030c1141446b290754c0772111239948d5c0cc0a0658a056e6f04315e615f",
+      "new_sha256": "1fcce88194111b6dc25d5a3e641608b104d6ce53b134bdf92748768141486fac"
+    },
+    {
+      "path": "products/harness-platform/native/web/podmasterye-metrika.js",
+      "old_sha256": "146b5d91cf422bfde4e91fa66e568a5c7adc86b86271974635232f3c3623ae6c",
+      "new_sha256": "f9350af348d50a35d102339f8aca06765b33039cd316490f95b127e7d18efd96"
+    },
+    {
+      "path": "products/harness-platform/native/web/podmasterye-public.js",
+      "old_sha256": "10ed7fbade66dfdcaa58beeb0e0c582a5a38e530e8b6a4fba4e7c03df4e65e3b",
+      "new_sha256": "6bb1941334c495ef532b566e425acb75ae013cbe58bbee3129800b9c7c8bcc66"
+    },
+    {
+      "path": "products/harness-platform/tests/test_podmasterye_metrika_v48.py",
+      "old_sha256": "968f79b6b63eeb50930d85b73782f855d45cc3eda79f457e9d9a8b0e4aa6c171",
+      "new_sha256": "89b257eea0696f6e67e7e3a08942da2857e9f30ea06dffd86d090fd020ef842f"
+    },
+    {
+      "path": "products/harness-platform/tests/browser/test_podmasterye_metrika_v48_ui.py",
+      "old_sha256": "42950a1ccae932563bb34afc32f615a36bd459bdd8acb581590f397f17be0238",
+      "new_sha256": "a0b311a320f89d85f6156a54e928622abb7240efd58f6a793414b6069fe4ff91"
+    },
+    {
+      "path": "products/harness-platform/tests/test_checkout.py",
+      "old_sha256": "06c39d20e424f7ba686f9b1da648057adf24e4ae51682ab0272be00cf0b83d87",
+      "new_sha256": "91eadb19ff43e6d8b54476fad77a873662c668528b32ff05b72a55e57eec10b3"
+    }
+  ],
+  "tests": {
+    "server_passed": 15,
+    "chromium_passed": 5,
+    "existing_live_widget": "passed",
+    "opera": "not_run"
+  },
+  "metrika": {
+    "separate_banner": false,
+    "default_pageviews": true,
+    "respect_previous_optout": true,
+    "admin": false
+  },
+  "payments": {
+    "new_payment_created_by_test": false,
+    "existing_order_preserved": true,
+    "live_paid_acceptance": "not_run"
+  }
+}

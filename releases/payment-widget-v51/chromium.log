@@ -1,0 +1,10 @@
+test_guest_consent_and_spa_revocation (tests.browser.test_podmasterye_metrika_v48_ui.MetrikaUI.test_guest_consent_and_spa_revocation) ... ok
+test_member_sections_and_admin_excluded (tests.browser.test_podmasterye_metrika_v48_ui.MetrikaUI.test_member_sections_and_admin_excluded) ... ok
+test_prior_decline_and_no_double_consent (tests.browser.test_podmasterye_metrika_v48_ui.MetrikaUI.test_prior_decline_and_no_double_consent) ... ok
+test_guest_payment_form_without_authorization (tests.browser.test_podmasterye_public_payment_v24_ui.PublicPaymentV24UI.test_guest_payment_form_without_authorization) ... ok
+test_enabled_quote_handoff_preserves_quantity_without_charge (tests.browser.test_podmasterye_public_payment_v24_ui.PublicPaymentV24UI.test_enabled_quote_handoff_preserves_quantity_without_charge) ... ok
+
+----------------------------------------------------------------------
+Ran 5 tests in 12.000s
+
+OK
