@@ -1,0 +1,29 @@
+{
+  "base_release": "58e95a013022d8164447a1be37c09c0de39d3689",
+  "changed_files": [
+    {
+      "path": "products/harness-platform/platform_core/podmasterye_public_pages.py",
+      "old_sha256": "2b3beabf9f8c2e78504f1d4ad2bed5d573dfb35bf35d42c231b8a500b58c0354",
+      "new_sha256": "4f50f8fc5e6e20b72bf6af77f97c644b17a7976271412c7954f1dd5ec3ebd3c9"
+    },
+    {
+      "path": "products/harness-platform/platform_core/podmasterye_public_catalog.json",
+      "old_sha256": "9e07f8319ab714a09c5b7c74204fb1a6cd78628bd61e06b874b9185ac085a4f1",
+      "new_sha256": "8bafe674d4abba5af6dfe1ebb6c3d7be8b530b24e2e78e88598eefa99d2e7079"
+    },
+    {
+      "path": "products/harness-platform/tests/test_public_assistant_sales_v43.py",
+      "old_sha256": null,
+      "new_sha256": "f299f4a73538ce974c996758eb06ae6975f7e96e012dfe9066e8620b80e755f7"
+    }
+  ],
+  "tests": {
+    "server": 36,
+    "passed": 36
+  },
+  "artifacts": {
+    "v43.patch": "e6c113fc7d36974a4b4d3945065c60bbed49bc148e321575097171fba72b4704",
+    "server.log": "673bb2de611aee14e5d34f142e532daabf8333595505f4f0693733d99ae8477b",
+    "README.md": "7d596289fbce5af9ad1ffe044a6cc02799144c74a8cef8080766f1faa90f5c0a"
+  }
+}
