@@ -1,0 +1,92 @@
+--- a/products/harness-platform/native/web/podmasterye.js
++++ b/products/harness-platform/native/web/podmasterye.js
+@@ -140,7 +140,9 @@
+      else telegramState(await post('/api/integrations/telegram',{action}));
+    }catch(e){$('#pm-telegram-status').textContent=e.message;b.disabled=false;}
+   };
+-  for(const b of document.querySelectorAll('[data-page]'))b.onclick=()=>{navigate(b.dataset.page);window.PMExtras.showWork(true);window.PMAccounting.navigate();};
++  // Navigation reveals the selected workspace section without forcing a pane collapse.
++  // The layout controller already handles desktop split and compact-screen navigation.
++  for(const b of document.querySelectorAll('[data-page]'))b.onclick=()=>{navigate(b.dataset.page);window.PMAccounting.navigate();};
+   const query=new URLSearchParams(location.search);const initial=query.get('account')==='wallet'?'wallet':['summary','materials','products','stock','purchases','manufacture','sales','expenses','finance','planning','integrations','settings','journal','workers','assets','unit','tasks'].includes(query.get('section'))?query.get('section'):'summary';navigate(initial,initial!=='summary'||!!sessionStorage.getItem('pm-calc-pending'));
+   document.addEventListener('octo-wallet-refresh',()=>wallet().catch(()=>{}));
+   await Promise.all([refresh(),wallet()]);
+--- /dev/null
++++ b/products/harness-platform/tests/browser/test_podmasterye_member_navigation_v44.py
+@@ -0,0 +1,76 @@
++"""Menu selection must not collapse a desktop assistant; use isolated accounts."""
++from playwright.sync_api import expect
++import test_podmasterye_independent_ui as previous
++
++class MemberNavigationV44(previous.IndependentUI):
++    def assert_panes(self, nav=True, assistant=True, work=True):
++        p=self.page
++        for locator,visible in ((".layout>nav",nav),("#assistant-pane",assistant),("#work-pane",work)):
++            if visible:expect(p.locator(locator)).to_be_visible()
++            else:expect(p.locator(locator)).not_to_be_visible()
++        expect(p.locator("body")).to_have_attribute("data-pm-nav","open" if nav else "closed")
++        expect(p.locator("body")).to_have_attribute("data-pm-surface","split" if assistant and work else "assistant" if assistant else "work")
++    def test_desktop_menu_preserves_three_panes(self):
++        self.sign_in()
++        p=self.page
++        self.assert_panes()
++        self.ask("открой склад")
++        self.assert_panes()
++        history=p.locator("#messages").inner_text()
++        # Default split need not be written to localStorage. Navigation must
++        # preserve the saved preference, including the initially unset value.
++        saved_surface=p.evaluate("localStorage.getItem('pm-surface')")
++        draft=p.locator("#assistant-form textarea")
++        draft.fill("Несохранённый черновик")
++        sections=p.locator("nav button[data-page]").evaluate_all("els=>els.map(e=>e.dataset.page)")
++        self.assertEqual(len(sections),18)
++        for width in (1792,1440,1024,961):
++            p.set_viewport_size({"width":width,"height":900})
++            self.assert_panes()
++            before={s:p.locator(s).bounding_box()["width"] for s in (".layout>nav","#assistant-pane","#work-pane")}
++            for sec in sections:
++                with self.subTest(width=width,section=sec):
++                    self.nav(sec)
++                    self.assert_panes()
++                    expect(p.locator("nav button.active")).to_have_attribute("data-page",sec)
++                    expect(p.locator("#close-helper")).to_have_text("Свернуть")
++                    expect(p.locator("#expand-work")).to_have_text("Свернуть")
++                    expect(draft).to_have_value("Несохранённый черновик")
++                    self.assertEqual(p.locator("#messages").inner_text(),history)
++                    for s,w in before.items():
++                        self.assertAlmostEqual(p.locator(s).bounding_box()["width"],w,delta=1)
++        self.assertEqual(p.evaluate("localStorage.getItem('pm-surface')"),saved_surface)
++    def test_explicit_collapse_and_compact_navigation(self):
++        self.sign_in()
++        p=self.page
++        self.assert_panes()
++        p.locator("#close-helper").click()
++        self.assert_panes(assistant=False)
++        self.nav("purchases")
++        self.assert_panes(assistant=False)
++        p.locator("#expand-work").click()
++        self.assert_panes()
++        p.locator("#expand-work").click()
++        self.assert_panes(work=False)
++        self.nav("materials")
++        self.assert_panes()
++        p.locator("#close-nav").click()
++        self.assert_panes(nav=False)
++        self.ask("открой склад")
++        self.assert_panes(nav=False)
++        p.locator("#toggle-nav").click()
++        self.assert_panes()
++        p.reload()
++        self.ready()
++        self.assert_panes()
++        for width in (960,390):
++            p.set_viewport_size({"width":width,"height":844})
++            p.reload()
++            self.ready()
++            self.assert_panes(nav=False,work=False)
++            p.locator("#toggle-nav").click()
++            self.assert_panes(work=False)
++            self.nav("sales")
++            self.assert_panes(assistant=False)
++            p.locator("#expand-work").click()
++            self.assert_panes(work=False)
