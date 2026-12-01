@@ -1,0 +1,1669 @@
+--- a/products/harness-platform/native/web/podmasterye-admin.css
++++ b/products/harness-platform/native/web/podmasterye-admin.css
+@@ -48,3 +48,9 @@
+ #tg-config-error{color:#9f2931}
+ :root[data-appearance=dark] #tg-config-error{color:#ffa9ae}
+ @media(max-width:420px){.tg-config-details>div{grid-template-columns:1fr;gap:2px}}
++
++.pm-admin-main .pm-funnel-text{white-space:pre-wrap;overflow-wrap:anywhere;min-width:220px}
++.pm-admin-main .pm-funnel-reclass{display:flex;flex-wrap:wrap;align-items:center;gap:5px;margin-top:8px}
++.pm-admin-main .pm-funnel-reclass select{min-width:150px;max-width:220px}
++.pm-admin-main .pm-funnel-export{display:inline-flex;padding:7px 10px;border:1px solid var(--octo-line);border-radius:8px;text-decoration:none;color:var(--octo-ink)}
++.pm-admin-main .pm-funnel-offer-form{display:grid;gap:10px;margin:12px 0}
+--- a/products/harness-platform/native/web/podmasterye-public.css
++++ b/products/harness-platform/native/web/podmasterye-public.css
+@@ -236,3 +236,7 @@
+ .pm-scenario-kpis strong{display:block;font-size:16px;line-height:1.4;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+ .pm-calc-scenario[data-pending=true] .pm-scenario-kpis strong{opacity:.55}
+ .pm-calc-scenario .pm-slider-exact,.pm-calc-scenario input[type=range]{scroll-margin-top:80px}
++
++/* Guest funnel: optional, consent-based controls use existing product styling. */
++.pm-public-layout .pm-funnel-cta{display:flex;width:fit-content;max-width:100%;margin-top:10px;white-space:normal;font-size:13px}
++.cookie-choice [data-funnel-status]:empty{display:none}
+--- a/products/harness-platform/native/web/podmasterye-public.js
++++ b/products/harness-platform/native/web/podmasterye-public.js
+@@ -13,6 +13,7 @@
+   description:head('meta[name="description"]','content'),robots:head('meta[name="robots"]','content'),canonical:head('link[rel="canonical"]','href')
+  });
+  let seq=0,controller=null,guestSession=null,sessionPromise=null;
++ let funnelEnabled=false,declining=false;const reportedPanels=new Set();
+  let paymentCount='100',paymentController=null,paymentTimer=null;
+  const routes={about:'/about/',calculator:'/kalkulyator',profit:'/kalkulyator-pribyli/',support:'/support',contacts:'/contacts',payment:'/payment',faq:'/faq',privacy:'/privacy',login:'/login',register:'/register'};
+  function mode(name){
+@@ -43,13 +44,40 @@
+  q('#public-open-info')?.addEventListener('click',()=>mode(compact.matches||body.dataset.publicSurface==='split'?'info':'split'));
+  const consent=q('#cookie-choice');
+  try{consent.hidden=!!localStorage.getItem('pm-cookie-choice');}catch{consent.hidden=false;}
+- for(const [id,value] of [['cookie-accept','acknowledged'],['cookie-decline','necessary']])q('#'+id).onclick=()=>{try{localStorage.setItem('pm-cookie-choice',value);}catch{}consent.hidden=true;};
++ function closeConsent(value){try{localStorage.setItem('pm-cookie-choice',value);}catch{}consent.hidden=true;}
++ function funnelStatus(message){for(const n of document.querySelectorAll('[data-funnel-status]'))n.textContent=message;}
++ async function chooseAnalytics(yes){
++  if(yes&&!chat)return;
++  declining=!yes;if(!yes){funnelEnabled=false;reportedPanels.clear();}
++  try{
++   if(chat)await session();
++   const data=await api('/privacy/analytics/consent',{method:'POST',keepalive:true,body:new URLSearchParams({allow:yes?'yes':'no'})});
++   funnelEnabled=data.enabled===true;declining=!funnelEnabled;reportedPanels.clear();
++   funnelStatus(funnelEnabled?'Аналитика разрешена.':'Аналитика отключена.');
++   closeConsent(yes?'acknowledged':'necessary');if(funnelEnabled)reportPanel(body.dataset.publicKey);
++  }catch(e){funnelEnabled=false;funnelStatus(e.message);}
++ }
++ q('#cookie-accept').onclick=()=>chat?void chooseAnalytics(true):closeConsent('acknowledged');
++ q('#cookie-decline').onclick=()=>{
++  declining=true;funnelEnabled=false;closeConsent('necessary');
++  if(chat)session().then(g=>{if(g.analyticsPreviouslyAllowed||g.analyticsConsent)void chooseAnalytics(false);}).catch(()=>{});
++  else void chooseAnalytics(false);
++ };
++ document.addEventListener('click',e=>{const b=e.target.closest('[data-funnel-choice]');if(b){e.preventDefault();void chooseAnalytics(b.dataset.funnelChoice==='yes');}});
++ function reportEvent(kind,value){
++  if(!funnelEnabled||!guestSession||declining)return;
++  void api('/guest/funnel/event',{method:'POST',keepalive:true,body:new URLSearchParams({kind,value})}).catch(()=>{});
++ }
++ function reportPanel(key){
++  if(!funnelEnabled||declining||reportedPanels.has(key)||!allowed.has(key))return;
++  reportedPanels.add(key);reportEvent('panel',key);
++ }
+  async function api(path,options={}){
+   const r=await fetch(path,{credentials:'same-origin',cache:'no-store',...options});
+   const d=await r.json().catch(()=>({}));if(!r.ok){const e=Error(typeof d.detail==='string'?d.detail:typeof d.error==='string'?d.error:'Не удалось выполнить запрос.');e.status=r.status;throw e;}return d;
+  }
+  function session(){
+-  if(!sessionPromise)sessionPromise=api('/guest/session?state=1',{method:'POST'}).then(g=>{if(!g.chat)throw Error('Гостевая сессия недоступна.');guestSession=g;return g;}).catch(e=>{sessionPromise=null;throw e;});
++  if(!sessionPromise)sessionPromise=api('/guest/session?state=1',{method:'POST'}).then(g=>{if(!g.chat)throw Error('Гостевая сессия недоступна.');guestSession=g;funnelEnabled=g.analyticsConsent===true&&!declining;reportPanel(body.dataset.publicKey);return g;}).catch(e=>{sessionPromise=null;throw e;});
+   return sessionPromise;
+  }
+  function prepareRegistration(){
+@@ -135,7 +163,7 @@
+     const previous=document.head.querySelector(selector);if(previous&&typeof value==='string')previous.setAttribute(attr,value);
+    }
+    if(push&&location.pathname+location.search!==dest)history.pushState({panel:key},'',dest);
+-   prepareRegistration();preparePayment();window.PMPublicCalculator.mount({openPanel,api});return true;
++   prepareRegistration();preparePayment();window.PMPublicCalculator.mount({openPanel,api});reportPanel(key);return true;
+   }catch(err){if(!signal.aborted&&n===seq)location.assign(dest);}
+   finally{if(n===seq)info.removeAttribute('aria-busy');}
+  }
+@@ -145,6 +173,7 @@
+   const u=new URL(a.href,location.href);if(u.origin!==location.origin)return;
+   if(a.hasAttribute('data-public-chat')){if(chat){e.preventDefault();if(body.dataset.publicSurface==='info'){mode(compact.matches?'chat':'split');if(compact.matches)nav(false);}}return;}
+   const key=a.dataset.publicPanel;if(!allowed.has(key)||u.pathname!==routes[key])return;
++  if(a.dataset.funnelOffer)reportEvent('offer_click',a.dataset.funnelOffer);
+   e.preventDefault();openPanel(key);
+  });
+  history.replaceState({panel:body.dataset.publicKey},'',location.href);
+@@ -172,7 +201,15 @@
+   older.hidden=cursor==null;
+   const fragment=document.createDocumentFragment();
+   for(const t of loaded)for(const [value,role] of [[t.text,'user'],[t.answer,'assistant']]){
+-   const el=document.createElement('div');el.className='message '+role;el.textContent=value;fragment.append(el);
++   const el=document.createElement('div');el.className='message '+role;el.textContent=value;
++   if(role==='assistant'&&t.offer){
++    const cta=t.offer.cta,labels={register:'Зарегистрироваться',payment:'Стоимость и оплата',calculator:'Калькулятор себестоимости',profit:'Калькулятор прибыли',about:'Подробнее о Мастерской'};
++    if(Object.hasOwn(labels,cta)){
++     const a=document.createElement('a');a.className='pm-public-primary pm-funnel-cta';a.href=routes[cta];a.textContent=labels[cta];
++     a.dataset.publicPanel=cta;a.dataset.funnelOffer=t.requestId;el.append(a);
++    }
++   }
++   fragment.append(el);
+   }
+   box.replaceChildren(fragment);
+   intro.hidden=!!loaded.length;if(previous)box.scrollTop=offset+box.scrollHeight-height;else scroll();controls();
+--- a/products/harness-platform/platform_core/account_access.py
++++ b/products/harness-platform/platform_core/account_access.py
+@@ -165,7 +165,7 @@
+     def registration(self, guest, login, password, address, peer, remember=False, recovery=None):
+         name, address = _login_name(login), mailbox(address)
+         encoded = _password_bytes(password)
+-        self.store.guest_chat(guest)
++        chat=self.store.guest_chat(guest)
+         salt = secrets.token_bytes(16)
+         state = {"guest": _secret_digest(guest).hex(), "login": name, "salt": salt.hex(), "remember": remember,
+                  "hash": _derive(encoded, salt).hex()}
+@@ -181,7 +181,10 @@
+             if db.execute("SELECT 1 FROM identity_accounts WHERE login=?", (name,)).fetchone():
+                 raise AccessError("Этот логин уже занят. Выберите другой логин.", 409)
+             result = self.pending(db, "email", None, address, state)
+-        return self.send(result)
++        sent=self.send(result)
++        f=getattr(self.store,"funnel",None)
++        if f is not None:f.enqueue("signup_submit",chat)
++        return sent
+ 
+     def read(self, db, handle):
+         try:
+@@ -242,6 +245,9 @@
+                     db.execute("DELETE FROM access_pending WHERE id=?", (_secret_digest(handle),))
+         if not result:
+             raise AccessError("Код не подошёл. Проверьте цифры и попробуйте ещё раз.", 401)
++        if result.get("chat") and result.get("token"):
++            from .podmasterye_guest_funnel import capture_registration
++            capture_registration(self.store,result["chat"])
+         return self.send(result)
+ 
+     def after_email(self, db, handle, actor, address, state, guest, now):
+--- a/products/harness-platform/platform_core/chat_api.py
++++ b/products/harness-platform/platform_core/chat_api.py
+@@ -27,6 +27,7 @@
+ from .identity import AuthenticationError, ChatUnavailable
+ from .guest_registration import RegistrationStore
+ from .guest_web import guest_routes
++from . import podmasterye_guest_funnel_web
+ from .web_ui import web_routes
+ from . import podmasterye_domain, podmasterye_scoped, podmasterye_services, telegram_integration, podmasterye_market_links, podmasterye_telegram_config, podmasterye_matrix_admin, chat_attachments
+ 
+@@ -237,7 +238,7 @@
+ 
+     from . import model_router
+     return Starlette(lifespan=lifespan,middleware=[Middleware(PrivateResponses)],routes=[
+-        *browser_routes(),*guest_routes(),*web_routes(),*podmasterye_admin_web.routes(),*podmasterye_visits.routes(),*provider_balances.routes(_token,_body),
++        *browser_routes(),*guest_routes(),*web_routes(),*podmasterye_admin_web.routes(),*podmasterye_guest_funnel_web.routes(),*podmasterye_visits.routes(),*provider_balances.routes(_token,_body),
+         *[r for r in admin_statistics.routes() if r.path not in ("/admin/statistics/remove","/admin/statistics/remove-batch")],
+         *turn_progress.routes(_token),*provider_keys.routes(_token,_body),*chat_defaults.routes(_token,_body),*model_router.routes(_token,_body),
+         Route("/api/wallet",wallet),Route("/api/wallet/balance",wallet),
+--- a/products/harness-platform/platform_core/checkout.py
++++ b/products/harness-platform/platform_core/checkout.py
+@@ -151,6 +151,13 @@
+ 
+ 
+ def apply_payment(store, order, data, shop):
++    result=_apply_payment(store,order,data,shop)
++    if result[0]=="succeeded":
++        from .podmasterye_guest_funnel import capture_payment
++        capture_payment(store,order,"paid")
++    return result
++
++def _apply_payment(store, order, data, shop):
+     payment_id = data.get("id", "")
+     if not isinstance(payment_id, str) or not _ID.fullmatch(payment_id):
+         raise HTTPException(502, "Некорректный ответ платёжной системы.")
+@@ -293,6 +300,12 @@
+ 
+ 
+ def apply_full_refund(store, order, refund, payment, shop):
++    result=_apply_full_refund(store,order,refund,payment,shop)
++    from .podmasterye_guest_funnel import capture_payment
++    capture_payment(store,order,"refund")
++    return result
++
++def _apply_full_refund(store, order, refund, payment, shop):
+     """Reverse exactly one fully refunded purchase, even if notices repeat."""
+     refund_id = refund.get("id")
+     payment_id = refund.get("payment_id")
+--- a/products/harness-platform/platform_core/guest_registration.py
++++ b/products/harness-platform/platform_core/guest_registration.py
+@@ -20,6 +20,7 @@
+ from .public_faq import PublicFAQ
+ from .coins import PRICING_SCHEMA
+ from . import guest_activity, guest_selector, podmasterye_guest_calculator as guest_calculator
++from . import podmasterye_guest_funnel as funnel
+ 
+ GUEST_LIFETIME = 24 * 60 * 60
+ GUEST_PAGE_SIZE = 25
+@@ -37,6 +38,7 @@
+ class RegistrationStore(IdentityStore):
+     def __init__(self, path):
+         self.faq = None
++        self.funnel = None
+         super().__init__(path)
+         try:
+             self.faq = PublicFAQ(None if str(path) == ":memory:" else Path(str(path) + ".public-faq.sqlite3"))
+@@ -56,15 +58,18 @@
+                 db.execute("CREATE INDEX IF NOT EXISTS guest_expiry ON guest_chats(expires_at) WHERE claimed_actor IS NULL")
+                 db.execute("CREATE INDEX IF NOT EXISTS guest_turn_chat ON guest_turns(chat_id)")
+                 db.execute(guest_calculator.SCHEMA)
++                db.execute(funnel.OFFER_SCHEMA)
+                 for statement in guest_selector.SCHEMA:
+                     db.execute(statement)
+                 guest_activity.initialize(db, int(time()))
+                 self._prune(db)
++            if str(path) != ":memory:":self.funnel=funnel.Funnel(str(path)+".guest-funnel.sqlite3")
+         except BaseException:
+             self.close()
+             raise
+ 
+     def close(self):
++        if self.funnel is not None:self.funnel.close()
+         super().close()
+         if self.faq is not None:
+             self.faq.close()
+@@ -180,7 +185,7 @@
+             try:
+                 self._active(db, token, chat)
+                 rows,cursor,offset=self._guest_window(db,chat,before)
+-                return {"turns":guest_calculator.attach(db,chat,rows),"nextBefore":cursor,"offset":offset}
++                return {"turns":funnel.attach_offers(db,chat,guest_calculator.attach(db,chat,rows)),"nextBefore":cursor,"offset":offset}
+             finally:
+                 db.rollback()
+ 
+@@ -188,12 +193,13 @@
+         state=self.guest_state(token,chat,before)
+         return state["turns"],state["nextBefore"],state["offset"]
+ 
+-    def guest_turn(self, token, chat, request_id, text, *, select=None):
++    def guest_turn(self, token, chat, request_id, text, *, select=None, analytics=False):
+         if not isinstance(text, str) or not text.strip() or len(text.encode()) > 8192:
+             raise ValueError("Invalid message")
+         if not isinstance(request_id, str) or not re.fullmatch(r"[A-Za-z0-9_-]{1,128}", request_id):
+             raise ValueError("Invalid request id")
+-        guest_selector.send(self, token, chat, request_id, text, select)
++        meta=guest_selector.send(self, token, chat, request_id, text, select)
++        if analytics and self.funnel is not None and meta:self.funnel.enqueue("turn",chat,request_id,meta)
+ 
+     def register(self, guest_token, login, password, recovery=None):
+         name = _login_name(login)
+@@ -240,6 +246,7 @@
+                     raise AuthenticationError("Sign in again")
+                 return session, chat
+             self.claim_signup(db, name, salt, candidate, recovery_digest, chat, session, now)
++        funnel.capture_registration(self,chat)
+         return session, chat
+ 
+     def claim_signup(self, db, name, salt, candidate, recovery_digest, chat, session, now, *, remember=False):
+--- a/products/harness-platform/platform_core/guest_selector.py
++++ b/products/harness-platform/platform_core/guest_selector.py
+@@ -20,7 +20,7 @@
+ from .identity import AuthenticationError
+ from .guest_billing import fill_terms, purchase_reply
+ from .podmasterye_public_catalog import guest_cards
+-from . import podmasterye_guest_calculator as guest_calculator
++from . import podmasterye_guest_calculator as guest_calculator, podmasterye_guest_funnel as funnel
+ 
+ ZONE = ZoneInfo("Asia/Qyzylorda")
+ MEMORY_DAYS = 90
+@@ -71,10 +71,13 @@
+         with store._write() as db:
+             store._prune(db)
+     async def run():
++        if getattr(store,"funnel",None) is not None:
++            await run_in_threadpool(store.funnel.cleanup)
+         while True:
+             await asyncio.sleep(900)
+             try:
+                 await run_in_threadpool(clean)
++                if getattr(store,"funnel",None) is not None:await run_in_threadpool(store.funnel.cleanup)
+             except sqlite3.OperationalError:
+                 logging.getLogger(__name__).exception("Guest history cleanup failed")
+     task=asyncio.create_task(run())
+@@ -153,17 +156,27 @@
+         labels[c["id"]]=(c["title"]+" — "+(c.get("overview") or c["purpose"]))[:150]
+     return labels
+ 
+-def save(db, chat, rid, text, key, answer, detailed, cards):
++def save(db, chat, rid, text, key, answer, detailed, cards, *, analytics=None, topic=None, template=None, source="local", reason="", cost=0, allow_offer=True):
+     from . import guest_activity
+     now_ms = int(time()*1000)
+     previous = db.execute("SELECT at_ms FROM guest_turns WHERE chat_id=? ORDER BY rowid DESC LIMIT 1", (chat,)).fetchone()
+     guest_activity.record(db, day(now_ms/1000), day(previous[0]/1000) if previous else None)
+-    db.execute("INSERT INTO guest_turns VALUES(?,?,?,?,?)",(chat,rid,text,fill_terms(db,answer),now_ms))
++    topic=topic or key;cat=funnel.category(topic) if source!="fallback" else "unclassified"
++    if cat=="unclassified" and not reason:reason="unrecognized_or_ambiguous"
++    rendered=fill_terms(db,answer)
++    offer=analytics.offer(topic) if analytics is not None and allow_offer and cat!="unclassified" else None
++    if offer and not db.execute("SELECT 1 FROM pm_guest_offer_turns WHERE chat=? AND topic=?",(chat,topic)).fetchone():
++        # A public, administrator-authored, plain-text CTA, at most once per topic in the session.
++        rendered+="\n\n"+offer["text"]
++    else:offer=None
++    db.execute("INSERT INTO guest_turns VALUES(?,?,?,?,?)",(chat,rid,text,rendered,now_ms))
++    if offer:db.execute("INSERT INTO pm_guest_offer_turns VALUES(?,?,?,?,?)",(chat,rid,topic,offer["version"],offer["cta"]))
+     if detailed:
+         db.execute("INSERT INTO guest_detailed_answers VALUES(?,?)",(chat,rid))
+     shown=card_ids(cards) if key in ("features","clarify") else []
+     db.execute("""INSERT INTO guest_filter_memory VALUES(?,?,?) ON CONFLICT(chat) DO UPDATE SET
+                topic=excluded.topic,choices=excluded.choices""",(chat,key,json.dumps(shown)))
++    return {"topic":topic,"template":template or key,"category":cat,"source":source,"reason":reason,"cost":cost,"at":now_ms,"text":text,"answer":rendered,"offer":offer}
+ 
+ # Public responses form the entire history sent to the classifier. Mask contact details in the new question.
+ PRIVATE = re.compile(r"[\w.+%-]+@[\w.-]+\.[a-z]{2,}|(?:\+?\d[\s().-]*){10,15}|\b(?:sk-[\w-]{12,}|bearer\s+[\w./+=-]{6,})",re.I)
+@@ -174,6 +187,7 @@
+     now=int(time())
+     date=day(now).isoformat()
+     digest=hashlib.sha256(text.encode()).hexdigest()
++    analytics=getattr(store,"funnel",None);meta=None
+     with store._write() as db:
+         store._active(db,token,chat)
+         prior=db.execute("SELECT text FROM guest_turns WHERE chat_id=? AND request_id=?",(chat,rid)).fetchone()
+@@ -193,9 +207,12 @@
+         command=guest_calculator.match(text) if not old else None
+         if command is not None:
+             answer,action=command
+-            save(db,chat,rid,text,"calculator",answer,False,cards)
++            meta=save(db,chat,rid,text,"calculator",answer,False,cards,analytics=analytics,
++                topic="calculator:"+action["panel"] if action else "calculator",
++                template=action["template"] if action else "calculator_fallback",source="calculator",
++                reason="" if action else "calculator_unmatched",allow_offer=bool(action and action["action"] in ("open","help","calculate")))
+             guest_calculator.remember(db,chat,rid,action)
+-            return
++            return meta
+         topic,shown=memory(db,chat)
+         answer=purchase_reply(db,chat,text)
+         key,detail="quote",False
+@@ -212,8 +229,7 @@
+         if key=="scope" and short in ("подробнее","расскажи подробнее","а подробнее") and topic in card_ids(cards):
+             key=topic;answer,detail=render(store.faq,key,cards)
+         if key!="scope":
+-            save(db,chat,rid,text,key,answer,detail,cards)
+-            return
++            return save(db,chat,rid,text,key,answer,detail,cards,analytics=analytics)
+         history=[r[0] for r in db.execute("SELECT answer FROM guest_turns WHERE chat_id=? ORDER BY rowid DESC LIMIT 2",(chat,))][::-1]
+         fallback="scope"
+         if short in ("да","давай","рассказывай","расскажите","продолжай","подробнее","ну давай","конечно"):
+@@ -222,14 +238,12 @@
+         configured=select is not None
+         if not configured or old or len(text)>1200:
+             answer,detail=render(store.faq,fallback,cards)
+-            save(db,chat,rid,text,fallback,answer,detail,cards)
+-            return
++            return save(db,chat,rid,text,fallback,answer,detail,cards,source="fallback",reason="selector_replay" if old else "selector_unavailable" if not configured else "question_too_long",cost=None if old else 0)
+         try:
+             fx=coins.rub_rate()
+         except ValueError:
+             answer,detail=render(store.faq,fallback,cards)
+-            save(db,chat,rid,text,fallback,answer,detail,cards)
+-            return
++            return save(db,chat,rid,text,fallback,answer,detail,cards,source="fallback",reason="rate_unavailable")
+         prompt={"options":labels,"previous_answers":[a if len(a)<=460 else a[:300]+" … "+a[-150:] for a in history],
+                 "last_topic":topic,"shown_in_order":shown[:40],"question":PRIVATE.sub("[скрыто]",text)}
+         db.execute("INSERT INTO guest_filter_attempt VALUES(?,?,?,?,1)",(chat,rid,digest,now))
+@@ -237,14 +251,15 @@
+     # Never hold the identity DB writer while waiting on the provider.
+     receipt=select(prompt,fx) or {}
+     chosen=receipt.get("id")
+-    key=chosen if isinstance(chosen,str) and chosen in labels else fallback
++    selected=isinstance(chosen,str) and chosen in labels
++    key=chosen if selected else fallback
+     if key=="scope" and fallback!="scope": key=fallback
+     with store._write() as db:
+-        usage=receipt.get("usage")
++        usage=receipt.get("usage");cost=None
+         if isinstance(usage,dict) and all(type(usage.get(k)) is int and usage[k]>=0 for k in ("input","cache","output","usd","rub")):
+-            add(db,date,receipts=1,**{k:usage[k] for k in ("input","cache","output","usd","rub")})
++            add(db,date,receipts=1,**{k:usage[k] for k in ("input","cache","output","usd","rub")});cost=usage["rub"]
+         elif receipt.get("rejected") is True:
+-            add(db,date,rejected=1)
++            add(db,date,rejected=1);cost=0
+         reserved=db.execute("UPDATE guest_filter_attempt SET pending=0 WHERE chat=? AND request=? AND pending=1",
+                             (chat,rid)).rowcount
+         # Account registration or expiry during a call never loses its independent expense.
+@@ -254,8 +269,11 @@
+             if key.startswith("capability/") and not any(c["id"]==key for c in cards):
+                 key="withdrawn"
+             answer,detail=render(store.faq,key,cards)
+-            save(db,chat,rid,text,key,answer,detail,cards)
++            meta=save(db,chat,rid,text,key,answer,detail,cards,analytics=analytics,
++                source="selector" if selected and chosen!="scope" else "fallback",
++                reason="" if selected and chosen!="scope" else "selector_no_match" if selected else "selector_invalid_or_failed",cost=cost)
+     if not active:
+         raise AuthenticationError("Guest session unavailable")
+     if not reserved:
+         raise HTTPException(409,"Запрос устарел. Обновите историю диалога.")
++    return meta
+--- a/products/harness-platform/platform_core/guest_web.py
++++ b/products/harness-platform/platform_core/guest_web.py
+@@ -12,6 +12,7 @@
+ )
+ from .guest_registration import GUEST_LIFETIME, RegistrationConflict
+ from .identity import AuthenticationError
++from . import podmasterye_guest_funnel_web as analytics
+ 
+ 
+ async def _account_target(request):
+@@ -39,6 +40,14 @@
+         token, chat = await run_in_threadpool(identity.start_guest)
+     if public:
+         payload={"chat":chat}
++        if analytics.has_consent(request):
++            # Tell the browser about a prior opt-in even when the optional
++            # analytics database is temporarily unavailable, so it can revoke it.
++            payload["analyticsPreviouslyAllowed"]=True
++            if identity.funnel is not None:
++                try:
++                    if await run_in_threadpool(identity.funnel.open,chat):payload["analyticsConsent"]=True
++                except Exception:identity.funnel.drops+=1
+         if request.query_params.get("state") == "1":
+             payload.update(await run_in_threadpool(identity.guest_state,token,chat))
+         response = JSONResponse(payload, headers=_PRIVATE_HEADERS)
+@@ -72,7 +81,7 @@
+         from . import guest_selector, provider_keys
+         root = provider_keys.directory()
+         choose = guest_selector.classify if root and (root/"deepseek").is_file() else None
+-        await run_in_threadpool(request.app.state.identity.guest_turn, token, chat, select=choose, **fields)
++        await run_in_threadpool(request.app.state.identity.guest_turn, token, chat, select=choose, analytics=analytics.has_consent(request), **fields)
+     except RegistrationConflict:
+         raise HTTPException(409, "Message already submitted with different text") from None
+     if request.headers.get("accept") == "application/json":
+--- a/products/harness-platform/platform_core/podmasterye_admin_web.py
++++ b/products/harness-platform/platform_core/podmasterye_admin_web.py
+@@ -14,7 +14,7 @@
+ from .web_ui import version_asset_urls
+ 
+ UI=Path(__file__).resolve().parents[1]/"native/web"
+-PAGES=(("","Обзор"),("keys","API-ключи"),("models","Модели"),("telegram","Telegram"),("coins","Монеты"),("usage","Расходы ИИ"),("matrix","Матрица и фильтры"),("statistics","Пользователи"),("visits","Посещения"))
++PAGES=(("","Обзор"),("keys","API-ключи"),("models","Модели"),("telegram","Telegram"),("coins","Монеты"),("usage","Расходы ИИ"),("matrix","Матрица и фильтры"),("statistics","Пользователи"),("visits","Посещения"),("guest-funnel","Гостевой чат и воронка"))
+ HEADERS={**_PRIVATE_HEADERS,"Content-Security-Policy":"default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; img-src 'self' data:; form-action 'self'; frame-ancestors 'none'; base-uri 'none'","Referrer-Policy":"no-referrer"}
+ 
+ def nav(active):
+@@ -30,7 +30,7 @@
+     snapshot=json.dumps(initial_data or {},ensure_ascii=True,separators=(",",":"),allow_nan=False).replace("<","\\u003c")
+     boot='<script type="application/json" id="pm-admin-initial">'+snapshot+'</script>' 
+     tags=''.join(f'<script defer src="/assets/{name}"></script>' for name in scripts)
+-    wide=' pm-admin-visits' if active=='visits' else ' pm-admin-wide' if active in ('usage','matrix','statistics') else ''
++    wide=' pm-admin-visits' if active=='visits' else ' pm-admin-wide' if active in ('usage','matrix','statistics','guest-funnel') else ''
+     return HTMLResponse(version_asset_urls(f'''<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+ <title>{escape(title)} · {SERVICE_NAME}</title><script src="/assets/podmasterye-theme.js"></script><link rel="stylesheet" href="/assets/appearance.css"><link rel="stylesheet" href="/assets/admin.css"><link rel="stylesheet" href="/assets/podmasterye-admin.css">
+ <script defer src="/assets/presence.js"></script>{tags}</head>
+@@ -46,7 +46,7 @@
+     token=await check(request)
+     name=request.url.path.removeprefix("/admin").strip("/")
+     titles=dict(PAGES)
+-    if name not in titles or name in ("statistics","visits"):raise HTTPException(404)
++    if name not in titles or name in ("statistics","visits","guest-funnel"):raise HTTPException(404)
+     content=(UI/("pm-admin-"+(name or "overview")+".html")).read_text()
+     scripts=["podmasterye-admin.js"]
+     if name=="matrix":scripts.append("podmasterye-matrix-admin.js")
+@@ -62,4 +62,4 @@
+     return shell(name,titles[name],content,scripts=scripts,initial_data=initial_data)
+ 
+ def routes():
+-    return [Route("/admin"+("/"+name if name else ""),page) for name,_ in PAGES if name not in ("statistics","visits")]
++    return [Route("/admin"+("/"+name if name else ""),page) for name,_ in PAGES if name not in ("statistics","visits","guest-funnel")]
+--- /dev/null
++++ b/products/harness-platform/platform_core/podmasterye_guest_funnel.py
+@@ -0,0 +1,468 @@
++"""Consent-based guest sales analytics. Separate, bounded SQLite; no model calls."""
++from contextlib import contextmanager, suppress
++from datetime import datetime, timedelta, date
++from decimal import Decimal, InvalidOperation
++from pathlib import Path
++from threading import RLock, Thread, Event
++from queue import Queue, Empty, Full
++from time import monotonic, sleep
++from time import time
++from zoneinfo import ZoneInfo
++import hashlib, hmac, os, re, secrets, sqlite3
++
++ZONE = ZoneInfo("Asia/Qyzylorda")
++CATEGORIES = {
++    "unclassified":"Не удалось определить", "missing_feature":"Недостающий функционал",
++    "off_topic":"Вне темы сервиса", "overview":"Возможности сервиса",
++    "cost":"Себестоимость", "profit":"Прибыль и юнит-экономика", "materials":"Материалы и рецептуры",
++    "production":"Производство", "stock":"Склад", "purchases":"Закупки",
++    "planning":"Планирование закупок", "price_monitoring":"Мониторинг цен",
++    "marketplaces":"Маркетплейсы", "ozon":"Ozon", "wb":"Wildberries", "yandex_market":"Яндекс Маркет",
++    "sales":"Продажи", "expenses":"Расходы", "finance":"Финансы и отчёты",
++    "assets":"Оборудование", "work":"Учёт труда", "assistant":"Помощник",
++    "files":"Файлы и голос", "stores":"Свой магазин", "telegram":"Telegram",
++    "pricing":"Стоимость сервиса и оплата", "registration":"Регистрация и вход",
++    "support":"Поддержка и контакты"
++}
++TOPICS = {
++    **{f"capability/{k}":k for k in ("materials","stock","purchases","production","sales","expenses","assets","finance","planning","work","assistant","files","stores","ozon","wb","telegram","yandex_market","price_monitoring")},
++    "capability/unit":"profit", "calculator:calculator":"cost","calculator:profit":"profit",
++    "features":"overview","intro":"overview","connections":"marketplaces","platforms":"marketplaces","shop":"marketplaces",
++    **{k:"pricing" for k in ("price","quote","answer_cost","coin_rate","pay","trial","budget","balance","payment_status","combined")},
++    **{k:"registration" for k in ("signup","signin","history")},
++    "contacts":"support","support":"support"
++}
++STAGES = {
++    "open":"Гостевые сессии с согласием","question":"Задали вопрос","interest":"Предметный интерес",
++    "registration_open":"Открыли регистрацию","registration_submit":"Начали регистрацию",
++    "registered":"Подтвердили регистрацию","market":"Подтвердили доступ к маркетплейсу","paid":"Купили монеты"
++}
++EVENTS = {"turn":"Сообщение","panel":"Открытие раздела","offer_click":"Переход по предложению",
++          "registration_submit":"Начало регистрации","registered":"Регистрация",
++          "market":"Проверка подключения","paid":"Покупка","refund":"Возврат","open":"Начало сессии"}
++CTA = {"register":("/register","Зарегистрироваться"),"payment":("/payment","Стоимость и оплата"),
++       "calculator":("/kalkulyator","Калькулятор себестоимости"),"profit":("/kalkulyator-pribyli/","Калькулятор прибыли"),
++       "about":("/about/","Подробнее о Мастерской")}
++PANELS = frozenset(("about","calculator","profit","support","contacts","payment","faq","privacy","login","register"))
++DEFAULTS = (30,90,730,256)
++EXPORT_MAX = 5000
++# Conservative suppression, not a claim to recognize arbitrary personal data.
++SENSITIVE = re.compile(r"(?iu)(?:[\w.+%-]+@[\w.-]+\.[\w-]+|(?:\+?\d[\s().-]*){10,15}|https?://\S+|(?:парол[ьяю]|password|secret|секрет|токен|token|api[-_ ]?key|ключ|паспорт|снилс|инн|адрес|телефон|email|почта)\s*[:=]\s*\S+|\b(?:sk-[\w-]{8,}|eyJ[\w.-]{10,}|y0_[\w-]{8,}|bearer\s+\S+)|\b[a-z0-9_./+=-]{24,}\b)")
++PERSONAL = re.compile(r"(?iu)\b(?:меня зовут|мое имя|моё имя|мой адрес|моя почта|мой телефон|мой пароль|мой ключ|мой токен|номер карты|паспорт|снилс)\b")
++def clean_text(text, limit=1600):
++    if not isinstance(text,str):return ""
++    if PERSONAL.search(text) or SENSITIVE.search(text):
++        return "[Вопрос скрыт: возможные персональные данные или секрет]"
++    return " ".join(text.split())[:limit]
++
++def category(topic):
++    return TOPICS.get(topic,"unclassified")
++
++def stamp(ms=None):
++    return datetime.fromtimestamp((ms if ms is not None else int(time()*1000))/1000,ZONE).date().isoformat()
++
++def bound_start(day):
++    return int(datetime.combine(date.fromisoformat(day),datetime.min.time(),ZONE).timestamp()*1000)
++
++def is_interest(cat):
++    return cat not in ("unclassified","missing_feature","off_topic","overview","registration","support")
++
++SCHEMA = """
++CREATE TABLE IF NOT EXISTS settings(id INTEGER PRIMARY KEY CHECK(id=1), text_days INTEGER NOT NULL, event_days INTEGER NOT NULL, aggregate_days INTEGER NOT NULL, limit_mb INTEGER NOT NULL);
++INSERT OR IGNORE INTO settings VALUES(1,30,90,730,256);
++CREATE TABLE IF NOT EXISTS sessions(sid TEXT PRIMARY KEY, started INTEGER NOT NULL, cohort TEXT NOT NULL, last INTEGER NOT NULL,
++ workspace TEXT UNIQUE, stage_bits INTEGER NOT NULL DEFAULT 0);
++CREATE INDEX IF NOT EXISTS sessions_time ON sessions(started);
++CREATE TABLE IF NOT EXISTS blocked(sid TEXT PRIMARY KEY, until_ms INTEGER NOT NULL);
++CREATE TABLE IF NOT EXISTS answers(id TEXT PRIMARY KEY, text TEXT NOT NULL);
++CREATE TABLE IF NOT EXISTS events(id TEXT PRIMARY KEY,sid TEXT NOT NULL REFERENCES sessions(sid) ON DELETE CASCADE,
++ at INTEGER NOT NULL, day TEXT NOT NULL, kind TEXT NOT NULL, category TEXT NOT NULL, original_category TEXT NOT NULL,
++ topic TEXT NOT NULL DEFAULT '', template_id TEXT NOT NULL DEFAULT '', source TEXT NOT NULL DEFAULT '', reason TEXT NOT NULL DEFAULT '',
++ question TEXT, q_norm TEXT, answer_id TEXT REFERENCES answers(id), offer_topic TEXT NOT NULL DEFAULT '',
++ offer_version INTEGER NOT NULL DEFAULT 0, cost INTEGER, amount INTEGER, edited INTEGER);
++CREATE INDEX IF NOT EXISTS events_time ON events(at DESC,id);
++CREATE INDEX IF NOT EXISTS events_category ON events(category,at DESC);
++CREATE INDEX IF NOT EXISTS events_session ON events(sid,at);
++CREATE INDEX IF NOT EXISTS events_day ON events(day,kind,category);
++CREATE INDEX IF NOT EXISTS events_answer ON events(answer_id);
++CREATE TABLE IF NOT EXISTS activity(day TEXT NOT NULL,kind TEXT NOT NULL,category TEXT NOT NULL,count INTEGER NOT NULL,
++ cost INTEGER NOT NULL DEFAULT 0, unknown_cost INTEGER NOT NULL DEFAULT 0, amount INTEGER NOT NULL DEFAULT 0,PRIMARY KEY(day,kind,category));
++CREATE TABLE IF NOT EXISTS cohorts(day TEXT NOT NULL,stage TEXT NOT NULL,count INTEGER NOT NULL,PRIMARY KEY(day,stage));
++CREATE TABLE IF NOT EXISTS offers(topic TEXT PRIMARY KEY,version INTEGER NOT NULL,text TEXT NOT NULL,cta TEXT NOT NULL,enabled INTEGER NOT NULL);
++CREATE TABLE IF NOT EXISTS meta(key TEXT PRIMARY KEY,value INTEGER NOT NULL);
++INSERT OR IGNORE INTO meta VALUES('started_ms',unixepoch()*1000),('dropped',0),('early_pruned',0);
++"""
++# This operational table records only the CTA needed to replay a guest answer. Its
++# lifetime is governed by guest history, not the analytics retention.
++OFFER_SCHEMA = """CREATE TABLE IF NOT EXISTS pm_guest_offer_turns(
++ chat TEXT NOT NULL,request TEXT NOT NULL,topic TEXT NOT NULL,version INTEGER NOT NULL,cta TEXT NOT NULL,
++ PRIMARY KEY(chat,request), FOREIGN KEY(chat,request) REFERENCES guest_turns(chat_id,request_id) ON DELETE CASCADE)"""
++
++def attach_offers(db,chat,rows):
++    if not rows:return rows
++    # Limit the query to this page, not the entire history.
++    ids=[r["requestId"] for r in rows]
++    data={rid:{"topic":topic,"version":version,"cta":cta} for rid,topic,version,cta in db.execute(
++        "SELECT request,topic,version,cta FROM pm_guest_offer_turns WHERE chat=? AND request IN ("+",".join("?" for _ in ids)+")",(chat,*ids))}
++    for r in rows:
++        if r["requestId"] in data:r["offer"]=data[r["requestId"]]
++    return rows
++
++class Funnel:
++    def __init__(self,path):
++        self.path=Path(path);self.key_path=self.path.with_suffix(".key");self.lock=RLock()
++        self.available=False;self.drops=0;self._offers={};self.settings=DEFAULTS
++        self.queue=Queue(maxsize=256);self.stop=Event();self.worker=None
++        try:
++            # Never replace the key for an existing analytics database.
++            if not self.key_path.exists():
++                if self.path.exists():raise OSError("Missing analytics identity key")
++                try:
++                    fd=os.open(self.key_path,os.O_WRONLY|os.O_CREAT|os.O_EXCL,0o600)
++                    with os.fdopen(fd,"wb") as f:f.write(secrets.token_bytes(32));f.flush();os.fsync(f.fileno())
++                except FileExistsError:pass
++            self.key=self.key_path.read_bytes()
++            if len(self.key)!=32:raise ValueError("Invalid analytics key")
++            if not self.path.exists():
++                fd=os.open(self.path,os.O_WRONLY|os.O_CREAT|os.O_EXCL,0o600);os.close(fd)
++            os.chmod(self.path,0o600);os.chmod(self.key_path,0o600)
++            with self.connection() as db:
++                db.execute("PRAGMA auto_vacuum=INCREMENTAL")
++                db.executescript(SCHEMA)
++                self.settings=tuple(db.execute("SELECT text_days,event_days,aggregate_days,limit_mb FROM settings").fetchone())
++                self._load_offers(db)
++            self.available=True
++            self.worker=Thread(target=self._consume,name="pm-guest-funnel",daemon=True);self.worker.start()
++        except (OSError,sqlite3.Error,ValueError):self.available=False
++
++    def enqueue(self,method,*args,**kwargs):
++        if not self.available or self.stop.is_set():return False
++        if method not in ("turn","panel","offer_click","signup_submit","registered","conversion"):return False
++        if method=="turn":
++            chat,rid,meta=args
++            if not meta:return False
++            args=(chat,rid,{**meta,"text":clean_text(meta["text"])})
++        if method!="turn":kwargs.setdefault("at",int(time()*1000))
++        try:self.queue.put_nowait((method,args,kwargs));return True
++        except Full:self.drops+=1;return False
++
++    def _consume(self):
++        while not self.stop.is_set() or not self.queue.empty():
++            try:method,args,kwargs=self.queue.get(timeout=.1)
++            except Empty:continue
++            try:getattr(self,method)(*args,**kwargs)
++            except Exception:self.drops+=1
++            finally:self.queue.task_done()
++
++    def drain(self,timeout=5):
++        end=monotonic()+timeout
++        while self.queue.unfinished_tasks and monotonic()<end:sleep(.01)
++        return not self.queue.unfinished_tasks
++
++    def close(self):
++        self.stop.set()
++        if self.worker:self.worker.join(timeout=2)
++
++
++    def pseudonym(self,namespace,value):
++        return hmac.new(self.key,(namespace+"\0"+str(value)).encode(),"sha256").hexdigest()
++
++    @contextmanager
++    def connection(self):
++        db=sqlite3.connect(self.path,timeout=.08)
++        db.row_factory=sqlite3.Row
++        try:
++            db.execute("PRAGMA foreign_keys=ON")
++            db.execute("PRAGMA journal_mode=DELETE")
++            db.execute("PRAGMA synchronous=FULL")
++            db.execute("PRAGMA secure_delete=ON")
++            db.execute("PRAGMA temp_store=MEMORY")
++            # Reserve half of the total budget for the rollback journal, and 8 MiB
++            # for journal overhead. No WAL, no server-side export files.
++            page=db.execute("PRAGMA page_size").fetchone()[0]
++            pages=max(1024,(self.settings[3]-8)*1024*1024//(2*page))
++            db.execute("PRAGMA max_page_count="+str(pages))
++            yield db
++        finally:db.close()
++
++    def _load_offers(self,db):
++        self._offers={r["topic"]:dict(r) for r in db.execute("SELECT * FROM offers WHERE enabled=1")}
++
++    def offer(self,topic):
++        return self._offers.get(topic) if is_interest(category(topic)) else None
++
++    def write(self,fn,*,strict=False):
++        if not self.available:
++            if strict:raise ValueError("Хранилище аналитики недоступно.")
++            self.drops+=1;return False
++        if not self.lock.acquire(timeout=2 if strict else .03):
++            if strict:raise ValueError("Хранилище занято. Повторите операцию.")
++            self.drops+=1;return False
++        try:
++            with self.connection() as db:
++                db.execute("BEGIN IMMEDIATE")
++                result=fn(db)
++                db.commit()
++                return result
++        except (OSError,sqlite3.Error,ValueError):
++            if strict:raise
++            self.drops+=1;return False
++        finally:self.lock.release()
++
++    def read(self,fn):
++        if not self.available:raise ValueError("Хранилище аналитики недоступно.")
++        with self.connection() as db:return fn(db)
++
++    def _stage(self,db,sid,stage):
++        mask=1<<list(STAGES).index(stage)
++        row=db.execute("SELECT cohort,stage_bits FROM sessions WHERE sid=?",(sid,)).fetchone()
++        if row and not (row["stage_bits"]&mask):
++            db.execute("UPDATE sessions SET stage_bits=stage_bits|? WHERE sid=?",(mask,sid))
++            db.execute("INSERT INTO cohorts VALUES(?,?,1) ON CONFLICT(day,stage) DO UPDATE SET count=count+1",(row["cohort"],stage))
++
++    def _event(self,db,sid,kind,key,*,at=None,cat="",topic="",template_id="",source="",reason="",question=None,answer_id=None,offer_topic="",offer_version=0,cost=None,amount=None):
++        at=int(time()*1000) if at is None else int(at);day=stamp(at)
++        eid=self.pseudonym("event",sid+"\0"+kind+"\0"+key)
++        if not db.execute("SELECT 1 FROM sessions WHERE sid=? AND started<=?",(sid,at)).fetchone():return False
++        q_norm=question.casefold().replace("ё","е") if question else None
++        n=db.execute("""INSERT OR IGNORE INTO events(id,sid,at,day,kind,category,original_category,topic,template_id,source,reason,question,q_norm,answer_id,offer_topic,offer_version,cost,amount)
++            VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)""",
++            (eid,sid,at,day,kind,cat,cat,topic,template_id,source,reason,question,q_norm,answer_id,offer_topic,offer_version,cost,amount)).rowcount
++        if not n:return False
++        db.execute("UPDATE sessions SET last=max(last,?) WHERE sid=?",(at,sid))
++        db.execute("""INSERT INTO activity VALUES(?,?,?,1,?,?,?)
++            ON CONFLICT(day,kind,category) DO UPDATE SET count=count+1,cost=cost+excluded.cost,
++            unknown_cost=unknown_cost+excluded.unknown_cost,amount=amount+excluded.amount""",
++            (day,kind,cat,cost or 0,int(kind=="turn" and cost is None),amount or 0))
++        if kind=="turn":
++            self._stage(db,sid,"question")
++            if is_interest(cat):self._stage(db,sid,"interest")
++        elif kind=="panel" and topic=="register":self._stage(db,sid,"registration_open")
++        elif kind in STAGES:self._stage(db,sid,kind)
++        return True
++
++    def open(self,chat,*,explicit=False):
++        if not self.available:return False
++        sid=self.pseudonym("chat",chat);now=int(time()*1000)
++        def work(db):
++            if explicit:db.execute("DELETE FROM blocked WHERE sid=?",(sid,))
++            elif db.execute("SELECT 1 FROM blocked WHERE sid=? AND until_ms>?",(sid,now)).fetchone():return False
++            created=db.execute("INSERT OR IGNORE INTO sessions(sid,started,cohort,last) VALUES(?,?,?,?)",(sid,now,stamp(now),now)).rowcount
++            if created:self._event(db,sid,"open","first",at=now)
++            return True
++        return self.write(work)
++
++    def turn(self,chat,rid,meta):
++        if not self.available or not meta:return False
++        sid=self.pseudonym("chat",chat)
++        def work(db):
++            if not db.execute("SELECT 1 FROM sessions WHERE sid=? AND started<=?",(sid,meta["at"])).fetchone():return False
++            answer=meta["answer"][:16000]
++            aid=hashlib.sha256(answer.encode()).hexdigest()
++            db.execute("INSERT OR IGNORE INTO answers VALUES(?,?)",(aid,answer))
++            offer=meta.get("offer") or {}
++            return self._event(db,sid,"turn",rid,at=meta["at"],cat=meta.get("category",category(meta["topic"])),topic=meta["topic"],template_id=meta.get("template",meta["topic"]),
++                source=meta["source"],reason=meta.get("reason",""),question=clean_text(meta["text"]),answer_id=aid,
++                offer_topic=offer.get("topic",""),offer_version=offer.get("version",0),cost=meta.get("cost"))
++        return self.write(work)
++
++    def panel(self,chat,panel,*,at=None):
++        if not self.available or panel not in PANELS:return False
++        sid=self.pseudonym("chat",chat)
++        return self.write(lambda db:self._event(db,sid,"panel",panel,topic=panel,at=at))
++    def offer_click(self,chat,rid,offer,*,at=None):
++        if not self.available:return False
++        sid=self.pseudonym("chat",chat)
++        def work(db):
++            original=self.pseudonym("event",sid+"\0turn\0"+rid)
++            if not db.execute("SELECT 1 FROM events WHERE id=? AND sid=? AND offer_topic=? AND offer_version=?",(original,sid,offer["topic"],offer["version"])).fetchone():return False
++            return self._event(db,sid,"offer_click",rid,offer_topic=offer["topic"],offer_version=offer["version"],topic=offer["cta"],at=at)
++        return self.write(work)
++    def signup_submit(self,chat,*,at=None):
++        if not self.available:return False
++        return self.write(lambda db:self._event(db,self.pseudonym("chat",chat),"registration_submit","first",at=at))
++    def registered(self,chat,workspace,*,at=None):
++        if not self.available:return False
++        sid=self.pseudonym("chat",chat);ws=self.pseudonym("workspace",workspace)
++        def work(db):
++            if not db.execute("SELECT 1 FROM sessions WHERE sid=? AND started<=?",(sid,at if at is not None else int(time()*1000))).fetchone():return False
++            db.execute("UPDATE sessions SET workspace=? WHERE sid=? AND workspace IS NULL",(ws,sid))
++            return self._event(db,sid,"registered","first",at=at)
++        return self.write(work)
++    def conversion(self,workspace,kind,key,*,topic="",amount=None,at=None):
++        if not self.available or kind not in ("market","paid","refund"):return False
++        ws=self.pseudonym("workspace",workspace)
++        def work(db):
++            row=db.execute("SELECT sid FROM sessions WHERE workspace=?",(ws,)).fetchone()
++            return self._event(db,row[0],kind,key,topic=topic,amount=amount,at=at) if row else False
++        return self.write(work)
++
++    def _delete_sessions(self,db,ids):
++        if ids:
++            now=int(time()*1000)
++            for sid in ids:
++                active=db.execute("SELECT 1 FROM sessions WHERE sid=? AND workspace IS NULL AND started>=?",(sid,now-86400000)).fetchone()
++                if active:db.execute("INSERT INTO blocked VALUES(?,?) ON CONFLICT(sid) DO UPDATE SET until_ms=max(until_ms,excluded.until_ms)",(sid,now+86400000))
++            db.executemany("DELETE FROM sessions WHERE sid=?",[(sid,) for sid in ids])
++        return len(ids)
++
++    def withdraw(self,chat=None,workspace=None):
++        if not self.available:return False
++        sid=self.pseudonym("chat",chat) if chat else ""
++        ws=self.pseudonym("workspace",workspace) if workspace else ""
++        def work(db):
++            ids={r[0] for r in db.execute("SELECT sid FROM sessions WHERE sid=? OR workspace=?",(sid,ws))}
++            if sid:ids.add(sid)
++            self._delete_sessions(db,ids)
++            if sid:db.execute("INSERT INTO blocked VALUES(?,?) ON CONFLICT(sid) DO UPDATE SET until_ms=excluded.until_ms",(sid,int(time()*1000)+86400000))
++            db.execute("DELETE FROM answers WHERE NOT EXISTS(SELECT 1 FROM events WHERE answer_id=answers.id)")
++            return True
++        return self.write(work,strict=True)
++
++    def update_settings(self,values):
++        text_days,event_days,aggregate_days,limit=values
++        if not (1<=text_days<=90 and text_days<=event_days<=180 and event_days<=aggregate_days<=730 and 32<=limit<=256):
++            raise ValueError("Сроки: тексты 1–90, события до 180, сводки до 730 дней. Лимит 32–256 МБ.")
++        with self.lock:
++            with self.connection() as db:
++                db.execute("PRAGMA incremental_vacuum")
++                actual=db.execute("PRAGMA page_count").fetchone()[0]*db.execute("PRAGMA page_size").fetchone()[0]
++                if actual>(limit-8)*1024*1024//2:raise ValueError("Сначала освободите место; новый лимит меньше текущей БД.")
++            self.write(lambda db:db.execute("UPDATE settings SET text_days=?,event_days=?,aggregate_days=?,limit_mb=? WHERE id=1",values),strict=True)
++            self.settings=tuple(values)
++
++    def set_offer(self,topic,text,cta,enabled,expected,allowed):
++        if topic not in allowed or not is_interest(category(topic)) or cta not in CTA or not 1<=len(text)<=320 or clean_text(text,320)!= " ".join(text.split()):
++            raise ValueError("Выберите опубликованный шаблон, допустимую кнопку и текст до 320 символов без контактов и секретов.")
++        def work(db):
++            old=db.execute("SELECT version FROM offers WHERE topic=?",(topic,)).fetchone()
++            if (old[0] if old else 0)!=expected:raise ValueError("Предложение изменено. Обновите страницу.")
++            if not old and db.execute("SELECT COUNT(*) FROM offers").fetchone()[0]>=64:raise ValueError("Достигнут лимит предложений.")
++            db.execute("INSERT INTO offers VALUES(?,?,?,?,?) ON CONFLICT(topic) DO UPDATE SET version=excluded.version,text=excluded.text,cta=excluded.cta,enabled=excluded.enabled",
++                (topic,expected+1,text,cta,int(enabled)))
++        with self.lock:
++            self.write(work,strict=True)
++            with self.connection() as db:self._load_offers(db)
++
++    def reclassify(self,eid,new):
++        if new not in CATEGORIES:raise ValueError("Неизвестная категория.")
++        def work(db):
++            r=db.execute("SELECT * FROM events WHERE id=? AND kind='turn'",(eid,)).fetchone()
++            if not r:raise ValueError("Сообщение не найдено.")
++            old=r["category"]
++            if old==new:return
++            cost=r["cost"] or 0;unknown=int(r["cost"] is None)
++            db.execute("UPDATE events SET category=?,edited=? WHERE id=?",(new,int(time()*1000),eid))
++            db.execute("UPDATE activity SET count=count-1,cost=cost-?,unknown_cost=unknown_cost-? WHERE day=? AND kind='turn' AND category=?",(cost,unknown,r["day"],old))
++            db.execute("""INSERT INTO activity VALUES(?,'turn',?,1,?,?,0) ON CONFLICT(day,kind,category) DO UPDATE SET count=count+1,cost=cost+excluded.cost,unknown_cost=unknown_cost+excluded.unknown_cost""",(r["day"],new,cost,unknown))
++            if is_interest(new):self._stage(db,r["sid"],"interest")
++            else:
++                mask=1<<list(STAGES).index("interest")
++                session=db.execute("SELECT cohort,stage_bits FROM sessions WHERE sid=?",(r["sid"],)).fetchone()
++                if session and session["stage_bits"]&mask and not any(is_interest(x[0]) for x in db.execute("SELECT DISTINCT category FROM events WHERE sid=? AND kind='turn'",(r["sid"],))):
++                    db.execute("UPDATE sessions SET stage_bits=stage_bits&? WHERE sid=?",(~mask,r["sid"]))
++                    db.execute("UPDATE cohorts SET count=count-1 WHERE day=? AND stage='interest'",(session["cohort"],))
++        return self.write(work,strict=True)
++
++    def cleanup(self):
++        now=int(time()*1000);td,ed,ad,_=self.settings
++        def work(db):
++            db.execute("UPDATE events SET question=NULL,q_norm=NULL WHERE question IS NOT NULL AND at<?",(now-td*86400000,))
++            # Attribution horizon is from consent/session start, not the last payment.
++            db.execute("DELETE FROM sessions WHERE started<?",(now-ed*86400000,))
++            db.execute("DELETE FROM blocked WHERE until_ms<=?",(now,))
++            db.execute("DELETE FROM activity WHERE day<?",(stamp(now-ad*86400000),))
++            db.execute("DELETE FROM cohorts WHERE day<?",(stamp(now-ad*86400000),))
++            # Avoid filling the disk. Remove the oldest detailed sessions, keeping
++            # anonymous cohort/activity totals. Early truncation is visible.
++            count=db.execute("PRAGMA page_count").fetchone()[0]
++            free=db.execute("PRAGMA freelist_count").fetchone()[0]
++            cap=db.execute("PRAGMA max_page_count").fetchone()[0]
++            if count-free>cap*.80:
++                ids=[r[0] for r in db.execute("SELECT sid FROM sessions WHERE started<? ORDER BY started LIMIT 1000",(now-86400000,))]
++                n=self._delete_sessions(db,ids)
++                db.execute("UPDATE meta SET value=value+? WHERE key='early_pruned'",(n,))
++            db.execute("DELETE FROM answers WHERE NOT EXISTS(SELECT 1 FROM events WHERE answer_id=answers.id)")
++            if self.drops:
++                n=self.drops;db.execute("UPDATE meta SET value=value+? WHERE key='dropped'",(n,));return n
++            return 0
++        n=self.write(work)
++        if type(n) is int and n>0:self.drops=max(0,self.drops-n)
++        if self.available and self.lock.acquire(timeout=.03):
++            try:
++                with self.connection() as db:db.execute("PRAGMA incremental_vacuum(256)")
++            except (OSError,sqlite3.Error):pass
++            finally:self.lock.release()
++
++    def delete(self,kind,start,end,sid=""):
++        def work(db):
++            if kind=="texts":
++                n=db.execute("UPDATE events SET question=NULL,q_norm=NULL WHERE day BETWEEN ? AND ? AND question IS NOT NULL",(start,end)).rowcount
++            elif kind=="sessions":
++                ids=[r[0] for r in db.execute("SELECT sid FROM sessions WHERE cohort BETWEEN ? AND ?",(start,end))]
++                n=self._delete_sessions(db,ids)
++            elif kind=="session":
++                n=self._delete_sessions(db,[sid] if db.execute("SELECT 1 FROM sessions WHERE sid=?",(sid,)).fetchone() else [])
++            elif kind=="all":
++                ids=[r[0] for r in db.execute("SELECT sid FROM sessions")]
++                n=self._delete_sessions(db,ids)
++                db.execute("DELETE FROM activity");db.execute("DELETE FROM cohorts")
++                db.execute("UPDATE meta SET value=CASE WHEN key='started_ms' THEN unixepoch()*1000 ELSE 0 END")
++            else:raise ValueError("Неизвестное действие.")
++            db.execute("DELETE FROM answers WHERE NOT EXISTS(SELECT 1 FROM events WHERE answer_id=answers.id)")
++            return n
++        result=self.write(work,strict=True)
++        if kind=="all":self.drops=0
++        with self.lock:
++            with self.connection() as db:db.execute("PRAGMA incremental_vacuum")
++        return result
++
++    def health(self,db):
++        page=db.execute("PRAGMA page_size").fetchone()[0]
++        count=db.execute("PRAGMA page_count").fetchone()[0]
++        free=db.execute("PRAGMA freelist_count").fetchone()[0]
++        m=dict(db.execute("SELECT key,value FROM meta"));journal=0
++        with suppress(FileNotFoundError):journal=Path(str(self.path)+"-journal").stat().st_size
++        return {**m,"dropped":m.get("dropped",0)+self.drops,"file_bytes":page*count,"used_bytes":page*(count-free),
++                "journal_bytes":journal,"queue":self.queue.qsize(),
++                "sessions":db.execute("SELECT COUNT(*) FROM sessions").fetchone()[0],
++                "events":db.execute("SELECT COUNT(*) FROM events").fetchone()[0]}
++
++def capture_registration(store,chat):
++    f=getattr(store,"funnel",None)
++    if f is None or not f.available:return
++    try:
++        with store._lock:
++            r=store._db.execute("SELECT a.workspace_id,d.created FROM guest_chats g JOIN identity_accounts a ON a.actor_id=g.claimed_actor JOIN identity_registration_dates d ON d.actor_id=a.actor_id WHERE g.chat_id=?",(chat,)).fetchone()
++        if r:f.enqueue("registered",chat,r[0],at=int(r[1])*1000+999)
++    except (OSError,sqlite3.Error,ValueError):f.drops+=1
++
++def capture_payment(store,order,kind):
++    # A hook after the original payment/refund transaction has committed.
++    f=getattr(store,"funnel",None)
++    if f is None or not f.available:return
++    try:
++        with store._lock:
++            if kind=="paid":
++                r=store._db.execute("""SELECT c.workspace_id,c.total,g.created FROM coin_checkouts c
++                    JOIN coin_grants g ON g.issuer='yookassa' AND g.key=c.provider_id AND g.workspace_id=c.workspace_id
++                    WHERE c.id=? AND c.status='succeeded'""",(order,)).fetchone()
++            else:
++                r=store._db.execute("""SELECT c.workspace_id,r.amount,r.created FROM coin_checkouts c
++                    JOIN coin_refunds r ON r.checkout_id=c.id WHERE c.id=? AND c.status='refunded'""",(order,)).fetchone()
++        if r:
++            amount=int(Decimal(r[1])*100)
++            f.enqueue("conversion",r[0],kind,order,amount=amount if kind=="paid" else -amount,at=int(r[2])*1000+999)
++    except (OSError,sqlite3.Error,ValueError,InvalidOperation):f.drops+=1
++
++def capture_market(store,token,workshop,connection,provider):
++    f=getattr(store,"funnel",None)
++    if f is None or not f.available:return
++    try:
++        from .identity import _principal
++        with store._lock:
++            _,workspace=_principal(store._db,token)
++            row=store._db.execute("SELECT provider FROM pm_market_connections WHERE id=? AND workspace=?",(connection,workshop)).fetchone()
++        if row and row[0]==provider:f.enqueue("conversion",workspace,"market",connection,topic=provider)
++    except (OSError,sqlite3.Error,ValueError):f.drops+=1
++    except Exception:f.drops+=1
+--- /dev/null
++++ b/products/harness-platform/platform_core/podmasterye_guest_funnel_web.py
+@@ -0,0 +1,336 @@
++"""Public consent and role-protected guest funnel administration."""
++import csv, io, json, re, sqlite3, zipfile
++from datetime import datetime,date,timedelta
++from html import escape
++from urllib.parse import urlencode
++from starlette.concurrency import run_in_threadpool
++from starlette.exceptions import HTTPException
++from starlette.responses import JSONResponse,Response
++from starlette.routing import Route
++from .browser_session import (_secure,_cookie_name,_form_fields,_redirect,_PRIVATE_HEADERS,
++                              guest_cookie,require_browser_origin)
++from .identity import AuthenticationError,_principal
++from . import podmasterye_guest_funnel as core
++
++PATH="/admin/guest-funnel"
++def cookie(req):return "__Host-podmaster_funnel" if _secure(req) else "podmaster_local_funnel"
++def has_consent(req):return req.cookies.get(cookie(req))=="v1-allow"
++
++def active_guest(req):
++    identity=req.app.state.identity
++    try:return identity.guest_chat(req.cookies.get(guest_cookie(req)))
++    except AuthenticationError:return None
++
++def workspace(req):
++    identity=req.app.state.identity
++    try:
++        with identity._lock:return _principal(identity._db,req.cookies.get(_cookie_name(_secure(req))))[1]
++    except AuthenticationError:return None
++
++async def consent(req):
++    require_browser_origin(req)
++    data=await _form_fields(req,{"allow"},max_bytes=128)
++    if data["allow"] not in ("yes","no"):raise HTTPException(400,"Некорректный выбор.")
++    f=req.app.state.identity.funnel
++    ws=await run_in_threadpool(workspace,req)
++    chat=await run_in_threadpool(active_guest,req)
++    yes=data["allow"]=="yes"
++    if yes and (ws or not chat):raise HTTPException(409,"Откройте гостевой чат для подключения аналитики.")
++    status=200;message=""
++    if yes:
++        if f is None or not await run_in_threadpool(f.open,chat,explicit=True):
++            status=503;message="Аналитика временно недоступна. Чат можно использовать без неё."
++    elif f is not None and (chat or ws):
++        try:
++            if not await run_in_threadpool(f.withdraw,chat,ws):raise ValueError("Withdrawal not confirmed")
++        except (OSError,sqlite3.Error,ValueError):
++            status=503;message="Сбор новых вопросов отключён, но удаление прежней связи не подтверждено. Повторите отключение."
++    r=JSONResponse({"enabled":yes and status==200,"detail":message},status_code=status,headers=_PRIVATE_HEADERS)
++    r.set_cookie(cookie(req),"v1-allow" if yes and status==200 else "v1-deny",max_age=180*86400,path="/",
++                 secure=_secure(req),httponly=True,samesite="strict")
++    return r
++
++async def event(req):
++    require_browser_origin(req)
++    data=await _form_fields(req,{"kind","value"},max_bytes=512)
++    if not has_consent(req):return JSONResponse({"accepted":False},headers=_PRIVATE_HEADERS)
++    chat=await run_in_threadpool(active_guest,req)
++    if not chat:raise HTTPException(401,"Гостевая сессия истекла.")
++    f=req.app.state.identity.funnel
++    if f is None:return JSONResponse({"accepted":False},headers=_PRIVATE_HEADERS)
++    k,v=data["kind"],data["value"]
++    if k=="panel" and v in core.PANELS:
++        ok=f.enqueue("panel",chat,v)
++    elif k=="offer_click" and re.fullmatch(r"[A-Za-z0-9_-]{1,128}",v):
++        def lookup():
++            identity=req.app.state.identity
++            with identity._lock:
++                identity._active(identity._db,req.cookies.get(guest_cookie(req)),chat)
++                return identity._db.execute("SELECT topic,version,cta FROM pm_guest_offer_turns WHERE chat=? AND request=?",(chat,v)).fetchone()
++        row=await run_in_threadpool(lookup)
++        if not row:raise HTTPException(404,"Предложение не найдено.")
++        ok=f.enqueue("offer_click",chat,v,dict(zip(("topic","version","cta"),row)))
++    else:raise HTTPException(400,"Некорректное событие.")
++    return JSONResponse({"accepted":bool(ok)},headers=_PRIVATE_HEADERS)
++
++def filters(q):
++    today=datetime.now(core.ZONE).date()
++    start=q.get("from",(today-timedelta(days=29)).isoformat());end=q.get("to",today.isoformat())
++    try:
++        a,b=date.fromisoformat(start),date.fromisoformat(end)
++        if a.isoformat()!=start or b.isoformat()!=end or not today-timedelta(days=729)<=a<=b<=today:raise ValueError()
++        per=int(q.get("per","20"));page=int(q.get("page","1"))
++        if per not in (10,20,50,100) or not 1<=page<=100000:raise ValueError()
++    except (ValueError,TypeError):raise ValueError("Выберите корректный период за последние 730 дней и размер страницы.")
++    cat=q.get("category","");kind=q.get("kind","");sid=q.get("session","");search=q.get("q","").strip()
++    if cat and cat not in core.CATEGORIES or kind and kind not in core.EVENTS or sid and not re.fullmatch("[a-f0-9]{64}",sid) or len(search)>160:
++        raise ValueError("Некорректный фильтр.")
++    return {"from":start,"to":end,"category":cat,"kind":kind,"session":sid,"q":search,"per":per,"page":page}
++
++def where(f,alias="e"):
++    conditions=[f"{alias}.at>=?",f"{alias}.at<?"];p=[core.bound_start(f["from"]),core.bound_start((date.fromisoformat(f["to"])+timedelta(days=1)).isoformat())]
++    for field,key in (("category","category"),("kind","kind"),("sid","session")):
++        if f[key]:conditions.append(f"{alias}.{field}=?");p.append(f[key])
++    if f["q"]:conditions.append(f"instr(COALESCE({alias}.q_norm,''),?)>0");p.append(f["q"].casefold().replace("ё","е"))
++    return " AND ".join(conditions),p
++
++SELECT="""SELECT e.id,e.sid,e.at,e.day,e.kind,e.category,e.original_category,e.topic,e.template_id,e.source,e.reason,
++ e.question,e.answer_id,a.text AS answer,e.offer_topic,e.offer_version,e.cost,e.amount,e.edited
++ FROM events e LEFT JOIN answers a ON a.id=e.answer_id"""
++def summary(db,f):
++    period=(f["from"],f["to"])
++    stages=dict(db.execute("SELECT stage,COALESCE(SUM(count),0) FROM cohorts WHERE day BETWEEN ? AND ? GROUP BY stage",period))
++    cats=[dict(r) for r in db.execute("""SELECT category,SUM(count) AS messages,SUM(cost) AS cost,SUM(unknown_cost) AS unknown
++        FROM activity WHERE day BETWEEN ? AND ? AND kind='turn' GROUP BY category HAVING SUM(count)>0 ORDER BY messages DESC,category""",period)]
++    money=dict(db.execute("SELECT kind,COALESCE(SUM(amount),0) FROM activity WHERE day BETWEEN ? AND ? AND kind IN ('paid','refund') GROUP BY kind",period))
++    # Cohort conversion by topic uses only retained sessions. Every distinct
++    # guest is counted once for each topic they expressed; totals need not sum.
++    reg=1<<list(core.STAGES).index("registered");paid=1<<list(core.STAGES).index("paid")
++    conversions=[dict(r) for r in db.execute("""SELECT e.category,COUNT(DISTINCT s.sid) AS guests,
++        COUNT(DISTINCT CASE WHEN s.stage_bits&? THEN s.sid END) AS registered,
++        COUNT(DISTINCT CASE WHEN s.stage_bits&? THEN s.sid END) AS paid
++        FROM events e JOIN sessions s ON s.sid=e.sid
++        WHERE s.cohort BETWEEN ? AND ? AND e.kind='turn' GROUP BY e.category ORDER BY guests DESC,e.category""",(reg,paid,*period))]
++    offers=[dict(r) for r in db.execute("""SELECT e.offer_topic,e.offer_version,
++        COUNT(DISTINCT CASE WHEN e.kind='turn' THEN e.sid END) AS shown,
++        COUNT(DISTINCT CASE WHEN e.kind='offer_click' THEN e.sid END) AS clicks,
++        COUNT(DISTINCT CASE WHEN e.kind='turn' AND s.stage_bits&? THEN e.sid END) AS registered,
++        COUNT(DISTINCT CASE WHEN e.kind='turn' AND s.stage_bits&? THEN e.sid END) AS paid
++        FROM events e JOIN sessions s ON s.sid=e.sid
++        WHERE e.offer_topic!='' AND s.cohort BETWEEN ? AND ? GROUP BY e.offer_topic,e.offer_version
++        ORDER BY shown DESC,e.offer_topic,e.offer_version LIMIT 100""",(reg,paid,*period))]
++    return {"stages":{k:stages.get(k,0) for k in core.STAGES},"categories":cats,"money":money,"conversions":conversions,"offers":offers}
++
++def report(store,f):
++    w,p=where(f)
++    def work(db):
++        db.execute("BEGIN")
++        s=summary(db,f)
++        n=db.execute("SELECT COUNT(*) FROM events e WHERE "+w,p).fetchone()[0]
++        page=min(f["page"],max(1,(n+f["per"]-1)//f["per"]))
++        rows=[dict(r) for r in db.execute(SELECT+" WHERE "+w+" ORDER BY e.at DESC,e.id LIMIT ? OFFSET ?",(*p,f["per"],(page-1)*f["per"]))]
++        popular=[dict(r) for r in db.execute("""SELECT MIN(e.question) AS question,COUNT(*) AS count,COUNT(DISTINCT e.sid) AS guests FROM events e WHERE """+w+
++          """ AND e.kind='turn' AND e.q_norm IS NOT NULL AND e.question NOT LIKE '[Вопрос скрыт:%' GROUP BY e.q_norm ORDER BY count DESC,question LIMIT 30""",p)]
++        return {**s,"count":n,"page":page,"rows":rows,"popular":popular,"health":store.health(db),
++                "configured_offers":[dict(r) for r in db.execute("SELECT * FROM offers ORDER BY topic")],"settings":list(store.settings)}
++    return store.read(work)
++
++def export_data(store,f,fmt):
++    w,p=where(f)
++    def work(db):
++        db.execute("BEGIN")
++        rows=[];size=0
++        for r in db.execute(SELECT+" WHERE "+w+" ORDER BY e.at,e.id LIMIT ?",(*p,core.EXPORT_MAX+1)):
++            d=dict(r)
++            size+=sum(len(v.encode("utf-8")) if isinstance(v,str) else 16 for v in d.values())
++            if len(rows)>=core.EXPORT_MAX or size>12*1024*1024:raise ValueError("Выгрузка превышает 5 000 записей или 12 МБ. Сузьте период, категорию или выберите сессию.")
++            rows.append(d)
++        return rows,summary(db,f)
++    rows,s=store.read(work)
++    fields=("id","sid","at","day","kind","category","original_category","topic","template_id","source","reason","question","answer_id","answer","offer_topic","offer_version","cost","amount","edited")
++    def safe(v):
++        # Protect spreadsheets from CSV/XLSX formula injection. JSONL is not a spreadsheet.
++        if isinstance(v,str) and v.lstrip().startswith(("=","+","-","@")):return "'"+v
++        return v
++    def csv_bytes():
++        o=io.StringIO(newline="");wr=csv.writer(o,delimiter=";");wr.writerow(fields)
++        for r in rows:wr.writerow([safe(r[k]) for k in fields])
++        return o.getvalue().encode("utf-8-sig")
++    if fmt=="csv":return csv_bytes(),"text/csv; charset=utf-8"
++    if fmt=="jsonl":return "".join(json.dumps(r,ensure_ascii=False,separators=(",",":"))+"\n" for r in rows).encode(),"application/x-ndjson"
++    o=io.BytesIO()
++    if fmt=="zip":
++        with zipfile.ZipFile(o,"w",zipfile.ZIP_DEFLATED,compresslevel=6) as z:
++            z.writestr("events.csv",csv_bytes())
++            z.writestr("summary.json",json.dumps({"filters":f,**s,"units":{"cost":"nanorubles","amount":"kopecks"}},ensure_ascii=False,indent=2))
++        return o.getvalue(),"application/zip"
++    if fmt=="xlsx":
++        from openpyxl import Workbook
++        wb=Workbook();sheet=wb.active;sheet.title="События"
++        sheet.append(fields)
++        for r in rows:sheet.append([safe(r[k]) for k in fields])
++        sheet.freeze_panes="A2";sheet.auto_filter.ref=sheet.dimensions
++        for col,width in {"A":22,"B":22,"C":20,"D":13,"E":22,"F":24,"G":24,"H":28,"I":28,"J":16,"K":30,"L":70,"M":24,"N":80}.items():sheet.column_dimensions[col].width=width
++        funnel=wb.create_sheet("Воронка");funnel.append(("Этап","Сессии"))
++        for k,v in core.STAGES.items():funnel.append((v,s["stages"][k]))
++        interests=wb.create_sheet("Категории");interests.append(("Категория","Сообщения","Расход ИИ, нанорубли","Неизвестный расход"))
++        for r in s["categories"]:interests.append((core.CATEGORIES.get(r["category"],r["category"]),r["messages"],r["cost"],r["unknown"]))
++        wb.save(o);return o.getvalue(),"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
++    raise ValueError("Неизвестный формат.")
++
++def esc(v):return escape(str(v if v is not None else ""),quote=True)
++def options(items,selected=""):
++    return "".join(f'<option value="{esc(k)}"'+(" selected" if k==selected else "")+f'>{esc(v)}</option>' for k,v in items)
++def table(headers,rows,empty="Нет данных."):
++    return '<div class="table-scroll"><table><thead><tr>'+"".join("<th>"+esc(h)+"</th>" for h in headers)+'</tr></thead><tbody>'+("".join("<tr>"+"".join("<td>"+c+"</td>" for c in row)+"</tr>" for row in rows) if rows else f'<tr><td colspan="{len(headers)}">{esc(empty)}</td></tr>')+"</tbody></table></div>"
++def url(f,**kwargs):return PATH+"?"+urlencode({**f,**kwargs})
++def dt(ms):return datetime.fromtimestamp(ms/1000,core.ZONE).strftime("%d.%m.%Y %H:%M") if ms else "—"
++def money(kopecks):return f"{kopecks/100:,.2f}".replace(","," ").replace(".",",")+" ₽"
++def cost(nano):return "неизвестно" if nano is None else (f"{nano/1e9:.9f}".rstrip("0").rstrip(".").replace(".",",") or "0")+" ₽"
++def percent(n,d):return f"{100*n/d:.1f}%".replace(".",",") if d else "—"
++def templates(identity):
++    from .podmasterye_public_catalog import catalog
++    cards={r["id"]:r["title"] for r in catalog()}
++    keys={k:k for k,_ in identity.faq.topics()}
++    keys.update(cards)
++    keys.update({"calculator:calculator":"Калькулятор себестоимости","calculator:profit":"Калькулятор прибыли","quote":"Расчёт стоимости монет","connections":"Интеграции"})
++    return {k:f"{v} ({k})" for k,v in keys.items() if core.is_interest(core.category(k))}
++
++def render(f,r,allowed):
++    s=r["stages"];base=s["open"];h=r["health"]
++    cat_opts=options([("", "Все категории"),*core.CATEGORIES.items()],f["category"])
++    kinds=options([("", "Все события"),*core.EVENTS.items()],f["kind"])
++    form=f'''<section><h2>Период и фильтры</h2>
++      <form class="stats-search" method="get" action="{PATH}"><label>С<input name="from" type="date" value="{esc(f['from'])}" required></label>
++      <label>По<input name="to" type="date" value="{esc(f['to'])}" required></label><label>Категория<select name="category">{cat_opts}</select></label>
++      <label>Событие<select name="kind">{kinds}</select></label><label>Вопрос<input name="q" maxlength="160" value="{esc(f['q'])}"></label>
++      <label>Сессия<input name="session" maxlength="64" value="{esc(f['session'])}"></label><label>На странице<select name="per">{options([(str(i),str(i)) for i in (10,20,50,100)],str(f["per"]))}</select></label>
++      <button>Показать</button><a href="{PATH}">Сбросить</a></form>
++      <p class="hint">Период в часовом поясе сервиса. Воронка и сводки относятся ко всему выбранному периоду; фильтры категории, поиска и сессии ограничивают подробные события, популярные вопросы и выгрузку.</p></section>'''
++    funnel=table(("Этап","Сессии","От всех сессий"),[[esc(label),str(s[k]),percent(s[k],base)] for k,label in core.STAGES.items()])
++    info=f'''<section><h2>Воронка продаж</h2><p class="hint">Когорты по дате первого согласия на аналитику. Этапы не обязательны друг для друга: гость может зарегистрироваться без вопроса. Сессия — не уникальный человек. Последующие события учитываются в пределах срока хранения сессии.</p>{funnel}
++    <p>Покупки: {esc(money(r['money'].get('paid',0)))} · Возвраты: {esc(money(-r['money'].get('refund',0)))} · Нетто: {esc(money(sum(r['money'].values())))}</p>
++    <p class="hint">Суммы по дате подтверждения платежа, а не по когорте. Учитываются только подтверждённые реальные операции; приветственные монеты не считаются покупкой. Возврат не отменяет факт первой покупки.</p></section>'''
++    cats=table(("Категория","Сообщения","Расход ИИ","Без квитанции"),[[f'<a href="{esc(url(f,category=x["category"],page=1))}">{esc(core.CATEGORIES.get(x["category"],x["category"]))}</a>',str(x["messages"]),esc(cost(x["cost"])),str(x["unknown"])] for x in r["categories"]])
++    conv=table(("Категория","Сессии","Регистрация","Покупка"),[[esc(core.CATEGORIES.get(x["category"],x["category"])),str(x["guests"]),f'{x["registered"]} · {percent(x["registered"],x["guests"])}',f'{x["paid"]} · {percent(x["paid"],x["guests"])}'] for x in r["conversions"]])
++    popular=table(("Вопрос","Повторов","Сессий"),[[esc(x["question"]),str(x["count"]),str(x["guests"])] for x in r["popular"]])
++    analysis=f'''<section><h2>Интересы гостей</h2>{cats}<p><a class="secondary" href="{esc(url(f,category='unclassified',kind='turn',page=1))}">Не удалось определить — отдельная выборка</a> · <a href="{esc(url(f,category='missing_feature',kind='turn',page=1))}">Недостающий функционал</a></p>
++    <p class="hint">Неопределённые вопросы и неподдерживаемый функционал не смешиваются. Последний отмечается администратором после проверки. Неизвестный расход не равен нулю.</p>
++    <h3>Конверсия по интересам (сохранённые сессии)</h3>{conv}<h3>Популярные формулировки (до 30)</h3>{popular}</section>'''
++    rows=[]
++    for x in r["rows"]:
++        cat=core.CATEGORIES.get(x["category"],x["category"])
++        original=core.CATEGORIES.get(x["original_category"],x["original_category"])
++        question=esc(x["question"]) if x["question"] is not None else "—"
++        answer=('<details><summary>Ответ и версия</summary><p class="pm-funnel-text">'+esc(x["answer"])+'</p><small>SHA-256 '+esc(x["answer_id"])+'</small></details>') if x["answer_id"] else ""
++        change=""
++        if x["kind"]=="turn":
++            change=f'''<form method="post" action="{PATH}/reclassify" class="pm-funnel-reclass"><input type="hidden" name="id" value="{esc(x["id"])}">
++             <select aria-label="Категория вопроса" name="category">{options(core.CATEGORIES.items(),x["category"])}</select><button class="secondary">Изменить</button></form>'''
++        session=f'<a href="{esc(url(f,session=x["sid"],category="",kind="",q="",page=1))}">{esc(x["sid"][:12])}…</a>'
++        rows.append([esc(dt(x["at"])),session,esc(core.EVENTS.get(x["kind"],x["kind"])),esc(cat)+(f'<p class="hint">Исходная: {esc(original)}</p>' if original!=cat else "")+change,
++           question+answer,esc(x["template_id"] or x["topic"])+f'<p class="hint">{esc(x["source"])} {esc(x["reason"])}</p>',
++           esc(x["offer_topic"])+(f' · v{x["offer_version"]}' if x["offer_version"] else ""),esc(cost(x["cost"])) if x["kind"]=="turn" else esc(money(x["amount"])) if x["amount"] is not None else "—"])
++    logs=table(("Время","Сессия","Событие","Категория","Вопрос и ответ","Шаблон / способ","Предложение","Расход / сумма"),rows)
++    pages=max(1,(r["count"]+f["per"]-1)//f["per"]);p=r["page"]
++    controls=(f'<a href="{esc(url(f,page=p-1))}">← Назад</a>' if p>1 else "")+f' <span>Страница {p} из {pages} · {r["count"]} событий</span> '+(f'<a href="{esc(url(f,page=p+1))}">Далее →</a>' if p<pages else "")
++    exports=" ".join(f'<a class="pm-funnel-export" href="{esc(PATH+"/export?"+urlencode({**f,"format":fmt}))}">{fmt.upper()}</a>' for fmt in ("xlsx","csv","jsonl","zip"))
++    detail=f'<section><h2>Подробные события и переписки</h2><p class="hint">Отображаются обезличенные идентификаторы. Тексты с обнаруженными контактами и секретами скрываются; не вводите личные данные в гостевом чате. Старые тексты очищаются автоматически.</p><div class="button-group">{exports}</div>{logs}<div class="button-group">{controls}</div></section>'
++    offer_rows=table(("Шаблон","Версия","Сессий с предложением","Переходы","Регистрация","Покупка"),
++        [[esc(x["offer_topic"]),str(x["offer_version"]),str(x["shown"]),str(x["clicks"]),str(x["registered"]),str(x["paid"])] for x in r["offers"]])
++    def offer_form(x=None):
++        x=x or {};topic=x.get("topic","")
++        keys=([(topic,allowed.get(topic,topic))] if topic else list(allowed.items()))
++        return f'''<form method="post" action="{PATH}/offer" class="pm-funnel-offer-form">
++          <label>Шаблон<select name="topic" required>{options(keys,topic)}</select></label>
++          <input type="hidden" name="version" value="{x.get('version',0)}">
++          <label>Текст предложения<textarea name="text" maxlength="320" rows="3" required>{esc(x.get('text',''))}</textarea></label>
++          <label>Кнопка<select name="cta">{options([(k,v[1]) for k,v in core.CTA.items()],x.get('cta','register'))}</select></label>
++          <label>Статус<select name="enabled">{options([('0','Выключено'),('1','Включено')],str(x.get('enabled',0)))}</select></label><button>Сохранить предложение</button></form>'''
++    existing="".join(f'<details><summary>{esc(allowed.get(x["topic"],x["topic"]))} · v{x["version"]} · {"Включено" if x["enabled"] else "Выключено"}</summary>{offer_form(x)}</details>' for x in r["configured_offers"])
++    offers=f'<section><h2>Предложения в гостевом чате</h2><p class="hint">Предложение добавляется к существующему подходящему ответу не чаще одного раза за сессию на шаблон. Неизвестные вопросы не получают рекламной вставки. Показ — предложение включено в сохранённый ответ, а не измерение видимости экрана. Регистрация и покупка среди получивших предложение — связь, а не доказанная причинность.</p>{offer_rows}{existing}<details><summary>Добавить предложение</summary>{offer_form()}</details></section>'
++    td,ed,ad,limit=r["settings"]
++    selected=f["session"]
++    manage=f'''<section><h2>Хранилище и очистка</h2>
++    <p>База: {h["file_bytes"]/1048576:.2f} МБ · занято данными: {h["used_bytes"]/1048576:.2f} МБ · журнал: {h["journal_bytes"]/1048576:.2f} МБ · лимит: {limit} МБ</p>
++    <p>Сессий: {h["sessions"]} · событий: {h["events"]} · очередь: {h["queue"]}/256 · пропущено из-за нагрузки/ошибок: {h["dropped"]} · досрочно очищено сессий: {h["early_pruned"]}</p>
++    <p class="hint">Начало сбора: {esc(dt(h.get("started_ms")))}. Старые данные не импортируются. Подробные данные включают только согласившихся гостей. Сводки анонимны; сроки и лимиты действуют отдельно от рабочей истории аккаунта.</p>
++    <form method="post" action="{PATH}/settings" class="stats-search">
++    <label>Тексты, дней<input type="number" name="text_days" min="1" max="90" value="{td}" required></label>
++    <label>Сессии и события, дней<input type="number" name="event_days" min="1" max="180" value="{ed}" required></label>
++    <label>Сводки, дней<input type="number" name="aggregate_days" min="1" max="730" value="{ad}" required></label>
++    <label>Лимит, МБ<input type="number" name="limit_mb" min="32" max="256" value="{limit}" required></label><button>Сохранить сроки</button></form>
++    <form method="post" action="{PATH}/delete" class="stats-search">
++    <label>Удаление<select name="kind">{options([("texts","Тексты вопросов за период"),("sessions","Сессии, начатые за период, со всеми событиями"),("session","Одна указанная сессия"),("all","Вся аналитика, включая сводки")])}</select></label>
++    <label>С<input type="date" name="from" value="{esc(f['from'])}" required></label><label>По<input type="date" name="to" value="{esc(f['to'])}" required></label>
++    <label>Сессия<input name="session" maxlength="64" value="{esc(selected)}"></label><label>Для подтверждения введите УДАЛИТЬ<input name="confirm" required maxlength="12" autocomplete="off"></label><button class="secondary">Удалить</button></form>
++    <p class="hint">При удалении подробностей анонимные сводки сохраняются. При полной очистке сохраняются только настройки и предложения, а новые события продолжают собираться по согласию. Очистка не удаляет пользовательские чаты или финансовые операции. Выгрузки создаются в памяти, сервер не хранит их копии.</p></section>'''
++    return form+info+analysis+detail+offers+manage
++
++async def get_store(req):
++    from .podmasterye_admin_web import check
++    await check(req)
++    f=req.app.state.identity.funnel
++    if f is None or not f.available:raise HTTPException(503,"Хранилище аналитики недоступно.")
++    return f
++
++async def page(req):
++    from .podmasterye_admin_web import shell
++    f=await get_store(req)
++    try:
++        selection=filters(req.query_params)
++        r=await run_in_threadpool(report,f,selection)
++        allowed=await run_in_threadpool(templates,req.app.state.identity)
++        message=req.query_params.get("saved","")
++        notice='<p role="status">Изменения сохранены.</p>' if message=="1" else ""
++        return shell("guest-funnel","Гостевой чат и воронка продаж",notice+render(selection,r,allowed))
++    except ValueError as e:
++        return shell("guest-funnel","Гостевой чат и воронка продаж",f'<section><p role="alert">{esc(e)}</p><a href="{PATH}">Вернуться к отчёту</a></section>',status=400)
++    except (OSError,sqlite3.Error):
++        return shell("guest-funnel","Гостевой чат и воронка продаж",f'<section><p role="alert">Хранилище занято или недоступно.</p><a href="{PATH}">Повторить</a></section>',status=503)
++
++async def export(req):
++    f=await get_store(req);fmt=req.query_params.get("format","")
++    if fmt not in ("csv","xlsx","zip","jsonl"):raise HTTPException(400,"Неизвестный формат.")
++    try:
++        selection=filters(req.query_params)
++        payload,mime=await run_in_threadpool(export_data,f,selection,fmt)
++    except ValueError as e:raise HTTPException(400,str(e)) from None
++    except (OSError,sqlite3.Error):raise HTTPException(503,"Хранилище занято или недоступно.") from None
++    filename=f"guest-funnel-{selection['from']}-{selection['to']}.{fmt}"
++    return Response(payload,media_type=mime,headers={**_PRIVATE_HEADERS,"Content-Disposition":f'attachment; filename="{filename}"'})
++
++async def mutate(req):
++    from .podmasterye_admin_web import shell
++    f=await get_store(req);kind=req.path_params["action"]
++    require_browser_origin(req)
++    try:
++        if kind=="settings":
++            v=await _form_fields(req,{"text_days","event_days","aggregate_days","limit_mb"},max_bytes=256)
++            await run_in_threadpool(f.update_settings,tuple(int(v[k]) for k in ("text_days","event_days","aggregate_days","limit_mb")))
++            await run_in_threadpool(f.cleanup)
++        elif kind=="offer":
++            v=await _form_fields(req,{"topic","text","version","cta","enabled"},max_bytes=4096)
++            if v["enabled"] not in ("0","1"):raise ValueError("Некорректный статус.")
++            allowed=await run_in_threadpool(templates,req.app.state.identity)
++            await run_in_threadpool(f.set_offer,v["topic"]," ".join(v["text"].split()),v["cta"],v["enabled"]=="1",int(v["version"]),allowed)
++        elif kind=="reclassify":
++            v=await _form_fields(req,{"id","category"},max_bytes=512)
++            if not re.fullmatch("[a-f0-9]{64}",v["id"]):raise ValueError("Некорректное сообщение.")
++            await run_in_threadpool(f.reclassify,v["id"],v["category"])
++        elif kind=="delete":
++            v=await _form_fields(req,{"kind","from","to","session","confirm"},max_bytes=512)
++            if v["confirm"]!="УДАЛИТЬ":raise ValueError("Подтвердите удаление.")
++            selection=filters({k:v[k] for k in ("from","to","session")})
++            if v["kind"]=="session" and not selection["session"]:raise ValueError("Укажите идентификатор сессии.")
++            await run_in_threadpool(f.delete,v["kind"],selection["from"],selection["to"],selection["session"])
++        else:raise HTTPException(404)
++    except ValueError as e:
++        return shell("guest-funnel","Гостевой чат и воронка продаж",f'<section><p role="alert">{esc(e)}</p><a href="{PATH}">Вернуться</a></section>',status=400)
++    except (OSError,sqlite3.Error):
++        return shell("guest-funnel","Гостевой чат и воронка продаж",f'<section><p role="alert">Операция не подтверждена. Хранилище занято или недоступно.</p><a href="{PATH}">Вернуться</a></section>',status=503)
++    return _redirect(PATH+"?saved=1")
++
++def routes():
++    return [Route("/privacy/analytics/consent",consent,methods=["POST"]),Route("/guest/funnel/event",event,methods=["POST"]),
++            Route(PATH,page),Route(PATH+"/export",export),Route(PATH+"/{action}",mutate,methods=["POST"])]
+--- a/products/harness-platform/platform_core/podmasterye_market_links.py
++++ b/products/harness-platform/platform_core/podmasterye_market_links.py
+@@ -222,7 +222,11 @@
+             self.scope(db,token,w)
+             if not db.execute("UPDATE pm_market_connections SET checks=?,checked=unixepoch(),details=? WHERE workspace=? AND id=? AND version=?",(json.dumps(results,ensure_ascii=False),json.dumps(details,ensure_ascii=False),w,c,v)).rowcount:
+                 raise HTTPException(409,"Ключи изменились во время проверки.")
+-            return self.public(w,c,self.get(db,w,c))
++            result=self.public(w,c,self.get(db,w,c))
++        if result["status"] in ("verified","partial"):
++            from .podmasterye_guest_funnel import capture_market
++            capture_market(self.identity,token,w,c,p)
++        return result
+ 
+ def routes(token_for,body):
+     async def collection(req):
+--- a/products/harness-platform/platform_core/podmasterye_public_pages.py
++++ b/products/harness-platform/platform_core/podmasterye_public_pages.py
+@@ -138,11 +138,15 @@
+             entries.append('<details class="pm-public-feature"><summary>'+escape(label.capitalize())+'</summary><p>'+escape(answer)+'</p></details>')
+     return '<header class="pm-public-hero"><h1>Частые вопросы</h1></header>'+''.join(entries)
+ 
+-def privacy():
++def privacy(member=False):
+     return """<header class="pm-public-hero"><h1>Данные и cookie</h1><p class="pm-public-lead">Информация о текущем режиме работы сервиса.</p></header>
+       <section class="pm-public-section"><h2>Аккаунт и переписка</h2><p>Необходимые cookie поддерживают вход, подтверждение регистрации и гостевую сессию. История диалогов и данные мастерской хранятся на сервере, настройки оформления — в браузере.</p></section>
+       <section class="pm-public-section"><h2>Данные для помощника</h2><p>Для обработки задач модель может получать текст запроса, необходимые результаты учётных операций и выбранные вложения. Калькулятор и локальные расчёты выполняются без ИИ. Ключи интеграций вводите только в предназначенные для них поля личного кабинета, не в чат.</p></section>
+-      <section class="pm-public-section"><h2>Текущий статус</h2><p>Это информационное описание тестового режима, а не окончательная политика обработки персональных данных публичного сервиса. Необязательная аналитика посещений не подключена.</p><p>Вопросы об обработке данных: """+mail(CONTACT)+".</p></section>"
++      <section class="pm-public-section"><h2>Необязательная аналитика гостевого чата</h2>
++      <p>Только по вашему отдельному согласию мы сохраняем вопросы гостевого чата, категории интереса, выбранные ответы и переходы к разделам сервиса, чтобы улучшать ответы и предложения. После регистрации связываем эту сессию с подтверждённой регистрацией, проверкой подключения магазина и покупками монет. Для аналитики используются псевдонимы, а не логины, адреса почты или ключи API. Вопросы с обнаруженными контактами и секретами скрываются; автоматический фильтр не гарантирует распознавание всех личных данных. Не вводите их в гостевом чате.</p>
++      <p>По умолчанию тексты хранятся 30 дней, сессии и события — 90 дней, анонимные сводки — до 730 дней; администратор может менять сроки (тексты до 90, события до 180, сводки до 730 дней). При ограничении места старые подробности могут очищаться раньше. Отказ не ограничивает работу сервиса. При отключении удаляются подробности текущей гостевой сессии и связанные с вашим аккаунтом аналитические сессии. Прежние анонимные сводки остаются. Уже выгруженные администратором отчёты не удаляются автоматически.</p>
++      <div class="pm-public-actions">"""+('' if member else '<button type="button" data-funnel-choice="yes">Разрешить аналитику</button>')+"""<button class="secondary" type="button" data-funnel-choice="no">Отключить аналитику</button></div><p class="hint" data-funnel-status role="status"></p></section>
++      <section class="pm-public-section"><h2>Текущий статус</h2><p>Это информационное описание тестового режима, а не окончательная политика обработки персональных данных публичного сервиса. Внешняя необязательная аналитика посещений не подключена.</p><p>Вопросы об обработке данных: """+mail(CONTACT)+".</p></section>"
+ 
+ async def signed_in(request):
+     try:
+@@ -185,7 +189,7 @@
+         <div class="messages" id="guest-messages" aria-live="polite"></div>
+         <form id="guest-form" class="composer" aria-label="Гостевой чат">
+           <label class="sr-only" for="guest-input">Вопрос о сервисе</label><textarea id="guest-input" name="text" rows="1" maxlength="1200" placeholder="Спросите о Мастерской…" disabled required></textarea>
+-          <div class="composer-footer"><span class="pm-public-guest-label">Гостевой режим</span><span class="spacer"></span><button type="submit" disabled aria-label="Отправить" title="Отправить"><svg viewBox="0 0 24 24"><path d="M12 19V5m-6 6 6-6 6 6"/></svg></button></div>
++          <div class="composer-footer"><span class="pm-public-guest-label">Гостевой режим · <a href="/privacy" data-public-panel="privacy">Данные и аналитика</a></span><span class="spacer"></span><button type="submit" disabled aria-label="Отправить" title="Отправить"><svg viewBox="0 0 24 24"><path d="M12 19V5m-6 6 6-6 6 6"/></svg></button></div>
+         </form><p id="guest-status" role="status"></p></aside>"""
+     helper_nav = '' if is_member else '<a href="/about/" data-public-chat aria-controls="public-chat-pane">Помощник</a>'
+     css = asset_version("podmasterye.css")
+@@ -200,7 +204,7 @@
+       <div class="layout pm-public-layout"><nav id="public-menu" aria-label="Разделы Мастерской"><div class="pm-nav-header" id="public-menu-heading"><strong>Меню</strong><button type="button" class="secondary" id="public-menu-toggle" aria-label="Свернуть меню" title="Свернуть меню" aria-controls="public-menu" aria-expanded="true">Свернуть</button></div>{helper_nav}<div class="nav-group">О сервисе</div>{''.join(nav)}<div class="nav-group">Аккаунт</div>{account}<div class="nav-group">Инструменты</div>{link("calculator","Калькулятор себестоимости")}{link("profit")}</nav>{assistant}
+       <main id="public-info-pane" aria-label="Информация о сервисе"><div class="pm-work-header"><div class="pm-public-heading" id="public-info-heading"><strong id="public-panel-title">{escape(PAGES[key][1])}</strong></div><button id="public-open-chat" type="button" class="secondary">Помощник</button></div>
+       <div id="public-info-content" data-panel-key="{key}">{content}{footer()}</div></main></div>
+-      <div id="cookie-choice" class="cookie-choice" hidden><p>Мы используем необходимые cookie для входа и сохранения контекста. Необязательная аналитика отключена.</p>{link("privacy","Подробнее")}<button type="button" id="cookie-accept">Понятно</button><button type="button" class="secondary" id="cookie-decline">Только необходимые</button></div>
++      <div id="cookie-choice" class="cookie-choice" hidden><p>{'Мы используем необходимые cookie для входа и сохранения контекста.' if is_member else 'Можно отдельно разрешить аналитику вопросов гостевого чата и последующих регистраций, подключений и покупок. Отказ не ограничивает работу сервиса. Не вводите личные данные в чат.'}</p>{link("privacy","Подробнее")}<button type="button" id="cookie-accept">{'Понятно' if is_member else 'Разрешить аналитику'}</button><button type="button" class="secondary" id="cookie-decline">Только необходимые</button><p data-funnel-status role="status"></p></div>
+       <script defer src="/assets/podmasterye-public-calculator.js?v={calc_script}"></script><script defer src="/assets/podmasterye-public.js?v={script}"></script></body></html>""",status_code=status,headers={**HEADERS,"X-Robots-Tag":robots,"Vary":"X-PM-Panel"})
+ 
+ async def page(request, key):
+@@ -212,6 +216,8 @@
+         content=(cost_content if key=="calculator" else profit_content)(member)
+     elif key=="faq":
+         content=await run_in_threadpool(faq,request.app.state.identity)
++    elif key=="privacy":
++        content=privacy(member)
+     else:
+         content={"about":about,"support":support,"contacts":contacts,"privacy":privacy}[key]()
+     return panel_response(request,key,content,is_member=member)
+--- /dev/null
++++ b/products/harness-platform/tests/browser/test_podmasterye_guest_funnel_v42_ui.py
+@@ -0,0 +1,76 @@
++"""Real browser: consent, offers, logging and administration, isolated fixture."""
++from playwright.sync_api import expect
++from test_podmasterye_independent_ui import IndependentUI,P
++from platform_core import podmasterye_guest_funnel_web as web
++from pathlib import Path
++import csv,io
++class FunnelUI(IndependentUI):
++    def test_guest_offer_consent_and_admin(self):
++        p=self.page;f=self.app.state.identity.funnel
++        f.set_offer("calculator:calculator","Сохраняйте рецептуры после регистрации.","register",True,0,{"calculator:calculator"})
++        p.goto("/")
++        expect(p.locator("#guest-input")).to_be_enabled()
++        expect(p.locator("#cookie-accept")).to_have_text("Разрешить аналитику")
++        with p.expect_response(lambda r:"/privacy/analytics/consent" in r.url and r.request.method=="POST") as got:
++            p.locator("#cookie-accept").click()
++        self.assertEqual(got.value.status,200);expect(p.locator("#cookie-choice")).not_to_be_visible()
++        p.locator("#guest-input").fill("Открой калькулятор себестоимости")
++        p.locator("#guest-input").press("Enter")
++        cta=p.locator(".pm-funnel-cta")
++        expect(cta).to_have_text("Зарегистрироваться")
++        cta.click()
++        expect(p.locator("#public-info-pane h1")).to_have_text("Регистрация")
++        expect(p.locator("#guest-input")).to_be_enabled()
++        p.locator("#guest-input").fill("Непонятный синтетический вопрос")
++        p.locator("#guest-input").press("Enter")
++        expect(p.locator("#guest-messages .message.user")).to_have_count(2)
++        expect(p.locator("#guest-input")).to_be_enabled()
++        self.assertTrue(f.drain())
++        self.assertEqual(f.read(lambda db:db.execute("SELECT COUNT(*) FROM events WHERE kind='offer_click'").fetchone()[0]),1)
++        self.assertEqual(f.read(lambda db:db.execute("SELECT COUNT(*) FROM events WHERE category='unclassified'").fetchone()[0]),1)
++        self.app.state.identity.set_admin(self.login,True)
++        token=self.app.state.identity.login(self.login,P)
++        self.ctx.add_cookies([{"name":"podmaster_local_session","value":token,"url":self.origin}])
++        p.goto("/admin/guest-funnel")
++        expect(p.get_by_role("heading",name="Гостевой чат и воронка продаж")).to_be_visible()
++        expect(p.get_by_role("heading",name="Хранилище и очистка")).to_be_visible()
++        p.locator('select[name="category"]').first.select_option("unclassified")
++        p.get_by_role("button",name="Показать",exact=True).click()
++        expect(p.get_by_role("heading",name="Гостевой чат и воронка продаж")).to_be_visible()
++        self.assertIn("category=unclassified",p.url)
++        for width in (1440,820,390,320):
++            p.set_viewport_size({"width":width,"height":900})
++            for shade in ("light","dark"):
++                p.evaluate("(v)=>window.PMTheme.set(v)",shade)
++                expect(p.get_by_role("heading",name="Воронка продаж",exact=True)).to_be_visible()
++                self.assertLessEqual(p.evaluate("document.documentElement.scrollWidth * (Number(getComputedStyle(document.documentElement).zoom)||1)"),width+2)
++                if width in (1440,390):p.screenshot(path=str(self.evidence/f"funnel-{width}-{shade}.png"),animations="disabled")
++        with p.expect_download() as got:
++            p.get_by_role("link",name="CSV",exact=True).click()
++        data=Path(got.value.path()).read_text(encoding="utf-8-sig")
++        self.assertIn("unclassified",data);self.assertNotIn("Открой калькулятор себестоимости",data)
++        self.assertFalse(self.errors)
++    def test_withdrawal_does_not_remove_guest_history(self):
++        p=self.page;f=self.app.state.identity.funnel
++        p.goto("/")
++        expect(p.locator("#guest-input")).to_be_enabled()
++        p.locator("#cookie-accept").click()
++        expect(p.locator("#cookie-choice")).not_to_be_visible()
++        token=next(x["value"] for x in self.ctx.cookies() if x["name"]=="podmaster_local_guest")
++        chat=self.app.state.identity.guest_chat(token);sid=f.pseudonym("chat",chat)
++        p.locator("#guest-input").fill("Сколько стоит монета?");p.locator("#guest-input").press("Enter")
++        expect(p.locator("#guest-messages .message.user")).to_have_count(1)
++        expect(p.locator("#guest-input")).to_be_enabled()
++        self.assertTrue(f.drain())
++        self.assertEqual(f.read(lambda db:db.execute("SELECT COUNT(*) FROM events WHERE sid=? AND kind='turn'",(sid,)).fetchone()[0]),1)
++        p.locator('.pm-public-guest-label a').click()
++        expect(p.get_by_role("heading",name="Данные и cookie",exact=True)).to_be_visible()
++        with p.expect_response(lambda r:"/privacy/analytics/consent" in r.url and r.request.method=="POST") as got:
++            p.locator('[data-funnel-choice="no"]').click()
++        self.assertEqual(got.value.status,200)
++        expect(p.locator('#public-info-content [data-funnel-status]')).to_have_text("Аналитика отключена.")
++        p.locator("#guest-input").fill("Открой калькулятор прибыли");p.locator("#guest-input").press("Enter")
++        expect(p.locator("#guest-messages .message.user")).to_have_count(2)
++        expect(p.locator("#guest-input")).to_be_enabled()
++        self.assertTrue(f.drain())
++        self.assertEqual(f.read(lambda db:db.execute("SELECT COUNT(*) FROM events WHERE sid=?",(sid,)).fetchone()[0]),0)
+--- a/products/harness-platform/tests/browser/test_podmasterye_independent_ui.py
++++ b/products/harness-platform/tests/browser/test_podmasterye_independent_ui.py
+@@ -162,7 +162,12 @@
+         p.locator("details").first.locator("summary").click();expect(p.locator("details").first.locator("p")).to_be_visible()
+         p.goto("/privacy");expect(p.get_by_role("heading",name="Данные и cookie")).to_be_visible()
+         p.evaluate("localStorage.removeItem('pm-cookie-choice')");p.goto("/")
+-        p.locator("#cookie-accept").click();p.reload()
++        # Acknowledgement now means the server actually confirmed optional analytics.
++        with p.expect_response(lambda r:"/privacy/analytics/consent" in r.url and r.request.method=="POST") as got:
++            p.locator("#cookie-accept").click()
++        self.assertEqual(got.value.status,200)
++        expect(p.locator("#cookie-choice")).not_to_be_visible()
++        p.reload()
+         self.assertEqual(p.evaluate("localStorage.getItem('pm-cookie-choice')"),"acknowledged")
+         p.set_viewport_size({"width":390,"height":844})
+         self.assertLessEqual(p.evaluate("document.documentElement.scrollWidth * Number(getComputedStyle(document.documentElement).zoom)"),390)
+--- /dev/null
++++ b/products/harness-platform/tests/test_podmasterye_guest_funnel_v42.py
+@@ -0,0 +1,232 @@
++"""Isolated funnel acceptance; no production credentials, mail, payments or model calls."""
++import csv,io,json,os,tempfile,time,unittest,zipfile
++from pathlib import Path
++from datetime import timedelta
++from uuid import uuid4
++from unittest.mock import patch
++from cryptography.fernet import Fernet
++from starlette.testclient import TestClient
++from openpyxl import load_workbook
++import httpx
++from platform_core.chat_api import create_app
++from platform_core import checkout,guest_selector,podmasterye_guest_funnel as core,podmasterye_guest_funnel_web as web
++from platform_core.identity import _principal
++
++ORIGIN="https://funnel.example"
++H={"Origin":ORIGIN,"Accept":"application/json"}
++P="fixture-password-123"
++BASE="/admin/guest-funnel"
++
++class FunnelHTTP(unittest.TestCase):
++    def setUp(self):
++        self.root=Path(self.enterContext(tempfile.TemporaryDirectory()))
++        self.enterContext(patch.dict(os.environ,{"HARNESS_PROVIDER_KEYS_DIR":str(self.root/"keys"),"HARNESS_OFFLINE_MODEL":"1","YOOKASSA_PAYMENTS_ENABLED":"0","HARNESS_USAGE_JOURNAL":str(self.root/"usage.jsonl")}))
++        self.client=self.enterContext(TestClient(create_app(self.root/"identity.sqlite3",self.root/"chats"),base_url=ORIGIN,follow_redirects=False))
++        self.identity=self.client.app.state.identity
++        self.f=self.identity.funnel
++        self.assertTrue(self.f.available)
++        self.mail=[];a=self.client.app.state.account_access
++        a.mail=lambda addr,code:self.mail.append((addr,code))
++        a.keyfile=self.root/"auth.key";a.keyfile.write_bytes(Fernet.generate_key())
++        self.enterContext(patch.object(guest_selector,"classify",side_effect=AssertionError("Unexpected live model call")))
++    def post(self,path,**data):
++        return self.client.post(path,data=data,headers=H)
++    def start(self,allow=True):
++        self.chat=self.post("/guest/session",).json()["chat"]
++        self.token=self.client.cookies.get("__Host-podmaster_guest")
++        if allow:self.assertEqual(self.post("/privacy/analytics/consent",allow="yes").json()["enabled"],True)
++        return self.chat
++    def send(self,rid,text):
++        r=self.post(f"/guest/chats/{self.chat}/turns?state=1",request_id=rid,text=text)
++        self.assertEqual(r.status_code,200,r.text)
++        return r.json()
++    def read(self,sql,args=()):
++        self.assertTrue(self.f.drain())
++        return self.f.read(lambda db:[dict(r) for r in db.execute(sql,args)])
++    def admin(self):
++        self.identity.create_account("boss",P);self.identity.set_admin("boss",True)
++        self.client.cookies.set("__Host-podmaster_session",self.identity.login("boss",P))
++    def test_01_consent_exact_categories_dedup_and_redaction(self):
++        self.start(False);self.send("before","Сколько стоит монета?")
++        self.assertEqual(self.read("SELECT * FROM events"),[])
++        self.assertEqual(self.post("/privacy/analytics/consent",allow="yes").status_code,200)
++        self.send("one","Сколько стоит монета?")
++        self.send("one","Сколько стоит монета?")
++        self.send("unknown","Непонятный синтетический запрос о неизвестном")
++        self.send("private","мой email fixture-secret@example.test")
++        self.send("calc","Открой калькулятор себестоимости")
++        rows=self.read("SELECT * FROM events WHERE kind='turn' ORDER BY at")
++        self.assertEqual(len(rows),4)
++        self.assertEqual([r["category"] for r in rows],["pricing","unclassified","unclassified","cost"])
++        self.assertEqual(rows[-1]["source"],"calculator")
++        self.assertTrue(rows[-1]["template_id"])
++        self.assertNotIn("fixture-secret@example.test",json.dumps(rows,ensure_ascii=False))
++        self.assertIn("скрыт",rows[2]["question"])
++        self.assertNotIn(self.chat,json.dumps(rows));self.assertNotIn(self.token,json.dumps(rows))
++        self.assertEqual(self.f.path.stat().st_mode&0o777,0o600)
++        self.assertFalse((self.root/"usage.jsonl").exists())
++        self.assertEqual(self.client.get(BASE,headers={"Accept":"text/html"}).status_code,401)
++        self.admin()
++        r=self.client.get(BASE);self.assertEqual(r.status_code,200,r.text[:500])
++        self.assertIn("Не удалось определить",r.text)
++        self.assertIn("Воронка продаж",r.text)
++        u=self.client.get(BASE+"?category=unclassified&kind=turn")
++        self.assertEqual(u.status_code,200,u.text[:500])
++        self.assertEqual(self.post(BASE+"/reclassify",id=rows[1]["id"],category="missing_feature").status_code,303)
++        row=self.read("SELECT category,original_category FROM events WHERE id=?",(rows[1]["id"],))[0]
++        self.assertEqual(row,{"category":"missing_feature","original_category":"unclassified"})
++    def test_02_offers_actual_approved_template_and_click(self):
++        self.admin()
++        data=dict(topic="calculator:calculator",version="0",text="После регистрации сохраняйте рецептуры изделий.",cta="register",enabled="1")
++        self.assertEqual(self.post(BASE+"/offer",**data).status_code,303)
++        self.assertEqual(self.post(BASE+"/offer",**data).status_code,400)
++        self.client.cookies.clear();self.start()
++        r=self.send("one","Открой калькулятор себестоимости")
++        t=r["turns"][-1];self.assertEqual(t["offer"]["cta"],"register");self.assertIn(data["text"],t["answer"])
++        self.send("two","Открой калькулятор себестоимости")
++        self.assertNotIn("offer",self.client.get(f"/guest/chats/{self.chat}/events").json()["turns"][-1])
++        self.assertEqual(self.post("/guest/funnel/event",kind="offer_click",value="forged").status_code,404)
++        for _ in range(2):self.assertEqual(self.post("/guest/funnel/event",kind="offer_click",value="one").status_code,200)
++        for _ in range(2):self.post("/guest/funnel/event",kind="panel",value="register")
++        rows=self.read("SELECT kind,COUNT(*) AS n FROM events GROUP BY kind")
++        self.assertEqual(dict((r["kind"],r["n"]) for r in rows),{"offer_click":1,"open":1,"panel":1,"turn":2})
++    def test_03_verified_registration_market_payment_refund(self):
++        self.start();self.send("question","Сколько стоит монета?")
++        self.post("/guest/funnel/event",kind="panel",value="register")
++        r=self.post("/register",login="buyer",password=P,email="buyer@example.test")
++        self.assertIn(r.status_code,(202,303));self.assertEqual(len(self.mail),1)
++        self.assertEqual(self.read("SELECT * FROM events WHERE kind='registered'"),[])
++        r=self.post("/auth/verify",value=self.mail[-1][1]);self.assertIn(r.status_code,(200,303))
++        token=self.client.cookies.get("__Host-podmaster_session");self.assertTrue(token)
++        with self.identity._lock:_,ws=_principal(self.identity._db,token)
++        reg=self.read("SELECT kind FROM events WHERE kind IN ('registration_submit','registered')")
++        self.assertEqual({r["kind"] for r in reg},{"registration_submit","registered"})
++        url="/api/integrations/marketplaces"
++        headers={"Authorization":"Bearer "+token}
++        r=self.client.post(url,headers=headers,json={"provider":"wb","name":"Fixture","fields":{"token":"fixture-wb-token"}})
++        self.assertEqual(r.status_code,200,r.text)
++        cid=r.json()["id"]
++        self.assertEqual(self.read("SELECT * FROM events WHERE kind='market'"),[])
++        async def respond(req):return httpx.Response(200,json={"Status":"OK"})
++        client=httpx.AsyncClient(transport=httpx.MockTransport(respond))
++        with patch.object(self.client.app.state,"http",client):
++            for _ in range(2):
++                r=self.client.post(url+"/"+cid+"/check",headers=headers,json={});self.assertEqual(r.status_code,200,r.text)
++        self.assertEqual(len(self.read("SELECT * FROM events WHERE kind='market'")),1)
++        order,pid,rid=uuid4().hex,str(uuid4()),str(uuid4())
++        with self.identity._write() as db:
++            db.execute("INSERT INTO coin_checkouts(id,workspace_id,request_key,quantity,total) VALUES(?,?,?,?,?)",(order,ws,uuid4().hex,3,"3.60"))
++        data={"id":pid,"amount":{"value":"3.60","currency":"RUB"},"metadata":{"order":order},"recipient":{"account_id":"fixture-shop"},"test":False,"status":"pending","paid":False,"confirmation":{"confirmation_url":"https://yoomoney.ru/checkout/fixture"}}
++        checkout.apply_payment(self.identity,order,data,"fixture-shop")
++        self.assertEqual(self.read("SELECT * FROM events WHERE kind='paid'"),[])
++        data.update(status="succeeded",paid=True)
++        for _ in range(2):checkout.apply_payment(self.identity,order,data,"fixture-shop")
++        self.assertEqual(self.read("SELECT amount FROM events WHERE kind='paid'"),[{"amount":360}])
++        refund={"id":rid,"payment_id":pid,"status":"succeeded","amount":{"value":"3.60","currency":"RUB"}}
++        data["refunded_amount"]={"value":"3.60","currency":"RUB"}
++        for _ in range(2):checkout.apply_full_refund(self.identity,order,refund,data,"fixture-shop")
++        self.assertEqual(self.read("SELECT amount FROM events WHERE kind='refund'"),[{"amount":-360}])
++        self.assertEqual(self.read("SELECT count FROM cohorts WHERE stage='paid'"),[{"count":1}])
++        self.assertEqual(self.post("/privacy/analytics/consent",allow="no").status_code,200)
++        self.assertEqual(self.read("SELECT * FROM events"),[])
++        self.assertEqual(self.read("SELECT count FROM cohorts WHERE stage='registered'"),[{"count":1}])
++        with self.identity._lock:self.assertEqual(self.identity._db.execute("SELECT COUNT(*) FROM guest_turns WHERE chat_id=?",(self.chat,)).fetchone()[0],1)
++    def test_04_admin_exports_and_confirmed_cleanup(self):
++        self.start();self.send("one","=1+1")
++        self.admin()
++        for fmt in ("csv","jsonl","xlsx","zip"):
++            r=self.client.get(BASE+"/export?format="+fmt+"&kind=turn")
++            self.assertEqual(r.status_code,200,r.text[:150] if r.status_code!=200 else "")
++            self.assertIn("attachment",r.headers["content-disposition"])
++            if fmt=="csv":
++                rows=list(csv.DictReader(io.StringIO(r.content.decode("utf-8-sig")),delimiter=";"));self.assertEqual(rows[0]["question"],"'=1+1")
++            if fmt=="jsonl":self.assertEqual(json.loads(r.text.splitlines()[0])["question"],"=1+1")
++            if fmt=="xlsx":
++                wb=load_workbook(io.BytesIO(r.content));self.assertEqual(wb["События"]["L2"].value,"'=1+1")
++            if fmt=="zip":
++                with zipfile.ZipFile(io.BytesIO(r.content)) as z:self.assertEqual(set(z.namelist()),{"events.csv","summary.json"})
++        f=web.filters({})
++        form={"kind":"all","from":f["from"],"to":f["to"],"session":"","confirm":"нет"}
++        self.assertEqual(self.post(BASE+"/delete",**form).status_code,400)
++        self.assertTrue(self.read("SELECT * FROM events"))
++        form["confirm"]="УДАЛИТЬ";form["kind"]="texts"
++        self.assertEqual(self.post(BASE+"/delete",**form).status_code,303)
++        self.assertEqual(self.read("SELECT question FROM events WHERE kind='turn'"),[{"question":None}])
++        form["kind"]="all";self.assertEqual(self.post(BASE+"/delete",**form).status_code,303)
++        self.assertEqual(self.read("SELECT * FROM cohorts"),[])
++        self.assertEqual(self.read("SELECT * FROM events"),[])
++        self.assertFalse(self.f.open(self.chat))
++        with self.identity._lock:self.assertEqual(self.identity._db.execute("SELECT COUNT(*) FROM guest_turns").fetchone()[0],1)
++    def test_05_scope_and_failure_independence(self):
++        self.start()
++        self.assertEqual(self.client.post("/privacy/analytics/consent",data={"allow":"yes"},headers={"Origin":"https://evil.test"}).status_code,403)
++        self.identity.create_account("member",P);self.client.cookies.set("__Host-podmaster_session",self.identity.login("member",P))
++        self.assertEqual(self.client.get(BASE).status_code,403)
++        self.assertEqual(self.client.get(BASE+"/export?format=csv").status_code,403)
++        self.client.cookies.delete("__Host-podmaster_session")
++        self.f.available=False
++        self.send("unavailable","Сколько стоит монета?")
++        self.f.available=True
++        self.assertEqual(self.read("SELECT * FROM events WHERE kind='turn'"),[])
++        self.assertFalse((self.root/"usage.jsonl").exists())
++
++    def test_06_selector_receipt_unknown_and_old_offer_not_counted(self):
++        self.start()
++        receipt={"id":"capability/materials","usage":{"input":12,"cache":3,"output":2,"usd":700,"rub":18000}}
++        with patch("platform_core.coins.rub_rate",return_value="90"):
++            self.identity.guest_turn(self.token,self.chat,"model","синтетическая формулировка номер один",select=lambda p,fx:receipt,analytics=True)
++            self.identity.guest_turn(self.token,self.chat,"miss","синтетическая формулировка номер два",select=lambda p,fx:{"id":"not-an-allowed-template"},analytics=True)
++        rows=self.read("SELECT category,source,cost FROM events WHERE kind='turn' ORDER BY at")
++        self.assertEqual(rows,[{"category":"materials","source":"selector","cost":18000},{"category":"unclassified","source":"fallback","cost":None}])
++        self.assertFalse(self.f.offer_click(self.chat,"miss",{"topic":"calculator:calculator","version":1,"cta":"register"}))
++        self.assertEqual(self.read("SELECT * FROM events WHERE kind='offer_click'"),[])
++        self.f.available=False
++        self.assertEqual(self.post("/guest/session").json()["analyticsPreviouslyAllowed"],True)
++        self.assertNotIn("analyticsConsent",self.post("/guest/session").json())
++        r=self.post("/privacy/analytics/consent",allow="no")
++        self.assertEqual(r.status_code,503)
++        self.assertEqual(self.client.cookies.get("__Host-podmaster_funnel"),"v1-deny")
++        self.f.available=True
++        self.send("after","Сколько стоит монета?")
++        self.assertEqual(len(self.read("SELECT * FROM events WHERE kind='turn'")),2)
++
++class FunnelStorage(unittest.TestCase):
++    def setUp(self):
++        self.root=Path(self.enterContext(tempfile.TemporaryDirectory()))
++        self.f=core.Funnel(self.root/"funnel.sqlite3");self.addCleanup(self.f.close)
++    def test_06_retention_physical_bound_and_restart(self):
++        self.f.update_settings((1,2,30,32))
++        now=time.time();meta={"topic":"price","template":"price","source":"local","text":"Цена?","answer":"Публичный ответ","cost":0}
++        for key,days in (("old",3),("mid",1.5),("new",0)):
++            with patch.object(core,"time",return_value=now-days*86400):
++                self.assertTrue(self.f.open(key));self.f.turn(key,"one",{**meta,"at":int((now-days*86400)*1000)})
++        self.f.cleanup()
++        rows=self.f.read(lambda db:[dict(r) for r in db.execute("SELECT question FROM events WHERE kind='turn' ORDER BY at")])
++        self.assertEqual(rows,[{"question":None},{"question":"Цена?"}])
++        self.assertEqual(self.f.read(lambda db:db.execute("SELECT SUM(count) FROM cohorts WHERE stage='question'").fetchone()[0]),3)
++        self.assertLessEqual(self.f.read(lambda db:db.execute("PRAGMA max_page_count").fetchone()[0]*db.execute("PRAGMA page_size").fetchone()[0]),12*1024*1024)
++        self.f.close();g=core.Funnel(self.f.path)
++        try:self.assertEqual(g.settings,(1,2,30,32));self.assertTrue(g.available)
++        finally:g.close()
++    def test_07_bounded_queue_and_duplicate_offer_answers(self):
++        self.f.open("guest")
++        t=int(time.time()*1000)
++        meta={"topic":"price","source":"local","text":"Цена?","answer":"Публичный ответ","at":t,"cost":0}
++        with self.f.lock:
++            for i in range(500):self.f.enqueue("turn","guest",str(i),meta)
++            self.assertLessEqual(self.f.queue.qsize(),256)
++            self.assertGreater(self.f.drops,0)
++        self.assertTrue(self.f.drain(20))
++        self.assertLessEqual(self.f.read(lambda db:db.execute("SELECT COUNT(*) FROM answers").fetchone()[0]),1)
++        self.f.cleanup()
++        self.assertGreater(self.f.read(lambda db:db.execute("SELECT value FROM meta WHERE key='dropped'").fetchone()[0]),0)
++    def test_08_category_reclassification_keeps_totals(self):
++        self.f.open("guest")
++        meta={"topic":"unknown","source":"fallback","text":"Вопрос","answer":"Ответ","at":int(time.time()*1000),"cost":None}
++        self.f.turn("guest","one",meta)
++        eid=self.f.read(lambda db:db.execute("SELECT id FROM events WHERE kind='turn'").fetchone()[0])
++        self.f.reclassify(eid,"materials")
++        self.assertEqual(self.f.read(lambda db:db.execute("SELECT count FROM cohorts WHERE stage='interest'").fetchone()[0]),1)
++        self.f.reclassify(eid,"unclassified")
++        self.assertEqual(self.f.read(lambda db:db.execute("SELECT count FROM cohorts WHERE stage='interest'").fetchone()[0]),0)
++        self.assertEqual(self.f.read(lambda db:db.execute("SELECT SUM(count),SUM(unknown_cost) FROM activity WHERE kind='turn'").fetchone()[:]),(1,1))

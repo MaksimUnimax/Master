@@ -1,0 +1,13 @@
+test_guest_offer_consent_and_admin (tests.browser.test_podmasterye_guest_funnel_v42_ui.FunnelUI.test_guest_offer_consent_and_admin) ... ok
+test_withdrawal_does_not_remove_guest_history (tests.browser.test_podmasterye_guest_funnel_v42_ui.FunnelUI.test_withdrawal_does_not_remove_guest_history) ... ok
+test_menu_positions_and_draft (tests.browser.test_podmasterye_public_nav_v40_ui.PublicNavV40UI.test_menu_positions_and_draft) ... ok
+test_single_menu_and_fast_public_transport (tests.browser.test_podmasterye_public_v23_ui.PublicV23UI.test_single_menu_and_fast_public_transport) ... ok
+test_helper_restore_menu_visibility (tests.browser.test_podmasterye_public_v24_ui.PublicV24UI.test_helper_restore_menu_visibility) ... ok
+test_01_public_navigation_cookie_choices (tests.browser.test_podmasterye_independent_ui.IndependentUI.test_01_public_navigation_cookie_choices) ... ok
+test_cost_sliders_materials_commands_and_save_draft (tests.browser.test_podmasterye_sliders_v27_ui.SlidersV27UI.test_cost_sliders_materials_commands_and_save_draft) ... ok
+test_two_way_import_uses_current_server_scenario_and_preserves_profit_inputs (tests.browser.test_podmasterye_sliders_v27_ui.SlidersV27UI.test_two_way_import_uses_current_server_scenario_and_preserves_profit_inputs) ... ok
+
+----------------------------------------------------------------------
+Ran 8 tests in 35.699s
+
+OK

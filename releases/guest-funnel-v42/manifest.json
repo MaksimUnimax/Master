@@ -1,0 +1,105 @@
+{
+  "base_release": "2c24e458eb0529318493caef23cef96c7d37e032",
+  "candidate": "guest-funnel-v42",
+  "changed_files": [
+    {
+      "path": "products/harness-platform/native/web/podmasterye-admin.css",
+      "old_sha256": "12a19b1afe39b4411585e7b2834a7b383b1207b8a7754d3ded7a1c50338f65d4",
+      "new_sha256": "48dcebe2772271d6b27c438dd2a84210c420450df2de5df1c3f46fcea710bb06"
+    },
+    {
+      "path": "products/harness-platform/native/web/podmasterye-public.css",
+      "old_sha256": "20a224c7f344c5b494d451ee6452b47fe53580fc2a516eb643daf5f40fd6d90c",
+      "new_sha256": "94fd1af60d0ac93e98fc6a85ef0b30448c435e5ef1dbf13295efdceeeacc5c45"
+    },
+    {
+      "path": "products/harness-platform/native/web/podmasterye-public.js",
+      "old_sha256": "910350b8fc64df174b731880280ad4adc672db9aaed73d18b6fc5d2b99d60b90",
+      "new_sha256": "30e0daf536be8b71fd24692124fba0f55baa88a512762df064f272c9c2fbbeeb"
+    },
+    {
+      "path": "products/harness-platform/platform_core/account_access.py",
+      "old_sha256": "c110efea63ccae14815b659e0379400d0be7faf1e5ccb9d9d8a131328e5ebedb",
+      "new_sha256": "e64c0f8f0cf11a3066df66df1bbbd6926402caf9736817343464d9f97ec02c5c"
+    },
+    {
+      "path": "products/harness-platform/platform_core/chat_api.py",
+      "old_sha256": "737918130f6358357df127116a96d59ae1cc749e336a9c57abbf1ce06c6b571b",
+      "new_sha256": "f58821e12b3b43cafa110d27b270d9a7131943325cd16927e03bbaf947d76b12"
+    },
+    {
+      "path": "products/harness-platform/platform_core/checkout.py",
+      "old_sha256": "9f12df63c1c5f701b46456f878210d91504537e2ea8eb3796b322f0ba43d21a5",
+      "new_sha256": "88a04a897a1ec62ea55e789dfbd59530ceb8661dc887009be32ca0001f247987"
+    },
+    {
+      "path": "products/harness-platform/platform_core/guest_registration.py",
+      "old_sha256": "6755b1265619617250245613f42a4bb88bfa886172fed77d7305cdd5fde9ef48",
+      "new_sha256": "bf2e00945886d20af50e9de7d2aec6bae2088ec3df4dba8d2b126233824cabb1"
+    },
+    {
+      "path": "products/harness-platform/platform_core/guest_selector.py",
+      "old_sha256": "27269a0a4bc9ef09f1b71d59b4508edb857ac5c4826b5de01fdb6780d6f0be32",
+      "new_sha256": "1d5089a010439294c9c7e45325f0c802ca785f4dc71e96af4298d40216cf3655"
+    },
+    {
+      "path": "products/harness-platform/platform_core/guest_web.py",
+      "old_sha256": "cd9a3ad1b2152303d55aa8a06737bce9e5af4a355378d95003121ecb5a0d6194",
+      "new_sha256": "3d6f600b9a22fa62ebbb863db15516c7b2e9088e739361106b327477ad409026"
+    },
+    {
+      "path": "products/harness-platform/platform_core/podmasterye_admin_web.py",
+      "old_sha256": "4bcc0e86ddb468e322df1acc74335bf31c2ef8cf5421a7d50fc4591e4801b68c",
+      "new_sha256": "672bdb55fa2c524e8db938126c35ae9f57067a7d0f7556cfd000f989c5b5bac0"
+    },
+    {
+      "path": "products/harness-platform/platform_core/podmasterye_guest_funnel.py",
+      "old_sha256": null,
+      "new_sha256": "bd6e2c13de1426814714f65249c39cc4b106525096c729d6e52ea8f9815a3521"
+    },
+    {
+      "path": "products/harness-platform/platform_core/podmasterye_guest_funnel_web.py",
+      "old_sha256": null,
+      "new_sha256": "0713a1b8e50687e4b09a52da649071f08dee2e912570445be7aa34c65d8cf8dc"
+    },
+    {
+      "path": "products/harness-platform/platform_core/podmasterye_market_links.py",
+      "old_sha256": "7e389c464ac5938de5577af89443432247d018e197fc900d4e0b494178dec894",
+      "new_sha256": "cc3259211c1f3d250fe3257b34c0ea89413409a449738772a11d09171aed7cd1"
+    },
+    {
+      "path": "products/harness-platform/platform_core/podmasterye_public_pages.py",
+      "old_sha256": "2817a7707560a073b8e0ee6b9f86f1e449528884781cfea3d6d442adc2fed134",
+      "new_sha256": "2b3beabf9f8c2e78504f1d4ad2bed5d573dfb35bf35d42c231b8a500b58c0354"
+    },
+    {
+      "path": "products/harness-platform/tests/browser/test_podmasterye_guest_funnel_v42_ui.py",
+      "old_sha256": null,
+      "new_sha256": "deffeff764dddb57fe7e59335ca018afb148aed3baec8895e8b8e893d756de32"
+    },
+    {
+      "path": "products/harness-platform/tests/browser/test_podmasterye_independent_ui.py",
+      "old_sha256": "9c5608c4040fdcfe5f47f26471028165c097ac86526c9e9b551857695eefde20",
+      "new_sha256": "d6adffd62990aaa9422a7d8e8692b1e565987ffb8b16d84f6858cc54cb141002"
+    },
+    {
+      "path": "products/harness-platform/tests/test_podmasterye_guest_funnel_v42.py",
+      "old_sha256": null,
+      "new_sha256": "94b3eabdb7b7ccb4b44c6e1149e40c2771e927890062ffcdf97580d7bd2c1650"
+    }
+  ],
+  "acceptance": {
+    "server": {
+      "passed": 78,
+      "total": 78,
+      "sha256": "db2cb990687da3a58549070916086e6f9c8ede3f79241cc6875cb1ba6992a0bf"
+    },
+    "chromium": {
+      "passed": 8,
+      "total": 8,
+      "sha256": "cd20d752e7d8e612f60eb00c37db119dbe9b0f72e11c163bb43f685572d7d4d5"
+    },
+    "opera": "not_run",
+    "external": "fixtures_only"
+  }
+}
