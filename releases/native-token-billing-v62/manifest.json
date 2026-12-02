@@ -1,0 +1,41 @@
+{
+  "release": "v62",
+  "production": "https://mastersckaya.ru/",
+  "source_commit": "f01bdefdd7cd27512064a70848c3e0b4656d8bfd",
+  "parent": "3425db8040870b977d2d83a47eea622d39ea208a",
+  "deployment": "PASS",
+  "tests": {
+    "gateway": 15,
+    "native": 12,
+    "gateway_regression": 39,
+    "total": 66
+  },
+  "tokenizer": "deepseek-recipe 0.2.0; pinned public V4/V4.1 prompt encodings",
+  "changes": [
+    "Native text request tokenization replaces serialized-byte estimation",
+    "Verified pre-generation provider rejection settles at zero",
+    "Historical complete HTTP 402 receipt replay releases original reserve",
+    "Preserve requested model parameters and conversation history"
+  ],
+  "verification": {
+    "historical_reservation_recovered": true,
+    "outstanding_attempts": 0,
+    "database_integrity": "ok",
+    "history_preserved": true,
+    "journal_preserved": true,
+    "production_tokenizer_running": true,
+    "octoport1": "unchanged",
+    "octoport2": "unchanged"
+  },
+  "deployment_note": "First switch recovered the reserve, then source rollback triggered on routine balance-alert cleanup. Second switch of the identical commit succeeded.",
+  "limitations": [
+    "No paid live generation; current upstream balance not reverified.",
+    "Native token count matches the pinned public prompt encoding, not undisclosed provider-side changes.",
+    "Maximum output and cache-miss reservation retained. Media and monitoring contracts unchanged."
+  ],
+  "archive": {
+    "name": "masterskaya_native_token_billing_v62_2026-12-02.zip",
+    "bytes": 69291426,
+    "sha256": "364014997d371c948c154a2d0ec427668fac62fb30f06089eded15c749858308"
+  }
+}
