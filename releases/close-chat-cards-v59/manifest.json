@@ -1,0 +1,26 @@
+{
+  "release": "v59",
+  "production": "mastersckaya.ru",
+  "source_commit": "d2dc4e576a36c591af92e6c00ecb4dbb934885ce",
+  "parent": "51b8e9b8dd5dbf34d2f67aa2f968d931b6ac6c2f",
+  "deployment": "PASS",
+  "tests": {
+    "chromium": "4/4",
+    "opera": "4/4"
+  },
+  "database": {
+    "unchanged_tables": 162
+  },
+  "octoport": "unchanged",
+  "archive": {
+    "path": "/opt/podmasterye/candidates/close-chat-cards-v59-20261202/masterskaya_close_chat_cards_v59_2026-12-02.zip",
+    "bytes": 6507218,
+    "sha256": "ea198d382dc139d217b3a122f8799ccfb3735892c664a599f3c4b611d248e96b"
+  },
+  "backup": "/opt/podmasterye/backups/close-chat-cards-v59-20261202-112705",
+  "limitations": [
+    "Visibility is stored in the current browser.",
+    "Unsubmitted inputs survive closing and reopening on the same page, not a reload.",
+    "Marketplace-specific editing card not separately tested."
+  ]
+}
