@@ -1,0 +1,27 @@
+{
+  "release": "v56",
+  "production": "mastersckaya.ru",
+  "candidate_commit": "739cdf34a5d8f5b529e29ed6928d547e16dfc831",
+  "source_parent": "9fafc7faa05c5d206769d812060095d751618ba1",
+  "status": "DEPLOYED",
+  "tests": {
+    "compatibility": 27,
+    "targeted": 5,
+    "chromium": 1,
+    "migration": "PASS",
+    "deployment": "PASS"
+  },
+  "batch": {
+    "local_max_positions": 100,
+    "group": "same account, workshop, chat, marketplace, region, originating request; due scheduled checks only",
+    "provider_limit": "not confirmed; no live paid test"
+  },
+  "archive": {
+    "server": "Alisa",
+    "path": "/opt/podmasterye/candidates/parser-batch-v56-20261202/masterskaya_parser_batch_v56_2026-12-02.zip",
+    "bytes": 6521747,
+    "sha256": "879c7e792ecfc7e8b3d52b1b74d4421287100a78fce464e0869bf5967e4c900a"
+  },
+  "backup": "/opt/podmasterye/backups/parser-batch-v56-20261202-080505",
+  "octoport": "unchanged"
+}
