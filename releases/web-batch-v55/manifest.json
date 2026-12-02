@@ -1,0 +1,34 @@
+{
+  "release": "v55",
+  "production": "https://mastersckaya.ru/",
+  "source_commit": "9fafc7faa05c5d206769d812060095d751618ba1",
+  "parent": "423d68bd9d6fb7aeb6f981def3b119bcdeb1c92c",
+  "deployment": "PASS",
+  "tests": {
+    "passed": 30,
+    "targeted": 6,
+    "followup": 3,
+    "chromium": 2,
+    "compatibility": 19,
+    "note": "Corrected one test expectation from 300 to canonical 300.00; followup PASS."
+  },
+  "migration": {
+    "tables_before": 161,
+    "tables_after": 163,
+    "protected_tables_unchanged": 17
+  },
+  "batch_limit": 200,
+  "octoport": "unchanged",
+  "backup": "/opt/podmasterye/backups/web-batch-v55-20261202-074546",
+  "archive": {
+    "path": "/opt/podmasterye/candidates/web-batch-v55-20261202/masterskaya_web_batch_v55_2026-12-02.zip",
+    "bytes": 6511997,
+    "sha256": "847e7577e16d785bc89fb47eabb7e909de6c9c69b38cc3a3092dc8c62f9419e6"
+  },
+  "first_deployment": "Rolled back source because obsolete Octoport quote URL returned 404; verified existing Octoport baseline and successfully redeployed.",
+  "limitations": [
+    "Provider and model tests used controlled fixtures, not live paid calls.",
+    "No new writes to actual owner material records.",
+    "Full previous release matrix not rerun."
+  ]
+}
