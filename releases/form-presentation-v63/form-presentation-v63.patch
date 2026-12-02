@@ -1,0 +1,400 @@
+From 00daf0acbe631a94dca19f2fb23a4b249230948e Mon Sep 17 00:00:00 2001
+From: Workshop Release <release@mastersckaya.ru>
+Date: Wed, 2 Dec 2026 14:35:03 +0000
+Subject: [PATCH] Render chat Markdown and structured reports in shared local
+ UI forms without model-context changes
+
+---
+ .../native/web/podmasterye-accounting.js      |   5 +-
+ .../native/web/podmasterye-forms.js           | 131 ++++++++++++++++++
+ .../native/web/podmasterye-market.js          |   8 +-
+ .../native/web/podmasterye-public.js          |   4 +-
+ .../native/web/podmasterye.css                |  33 +++++
+ .../native/web/podmasterye.js                 |   2 +-
+ .../platform_core/podmasterye_public_pages.py |   3 +-
+ .../harness-platform/platform_core/web_ui.py  |   4 +-
+ .../browser/test_form_presentation_v63.py     |  80 +++++++++++
+ 9 files changed, 256 insertions(+), 14 deletions(-)
+ create mode 100644 products/harness-platform/native/web/podmasterye-forms.js
+ create mode 100644 products/harness-platform/tests/browser/test_form_presentation_v63.py
+
+diff --git a/products/harness-platform/native/web/podmasterye-accounting.js b/products/harness-platform/native/web/podmasterye-accounting.js
+index 1c575da..4b2f67b 100644
+--- a/products/harness-platform/native/web/podmasterye-accounting.js
++++ b/products/harness-platform/native/web/podmasterye-accounting.js
+@@ -12,10 +12,7 @@ function safeTable(host,cols,rows){
+  if(!host)return;
+  host.replaceChildren();
+  if(!rows.length){const p=document.createElement('p');p.className='hint';p.textContent='Нет записей';host.append(p);return;}
+- const wrap=document.createElement('div');wrap.className='table-scroll';const t=document.createElement('table'),h=t.createTHead().insertRow();
+- for(const label of cols){const th=document.createElement('th');th.textContent=label;h.append(th);}
+- for(const values of rows){const row=t.createTBody().insertRow();for(const v of values){const cell=row.insertCell();if(v instanceof Node)cell.append(v);else cell.textContent=v??'Не указано';}}
+- wrap.append(t);host.append(wrap);
++ window.PMForms.table(host,cols,rows);
+ }
+ function action(label,op,args){const b=document.createElement('button');b.type='button';b.className='secondary compact';b.textContent=label;b.addEventListener('click',()=>open(op,args));return b;}
+ function button(label,fn){const b=document.createElement('button');b.type='button';b.className='secondary compact';b.textContent=label;b.onclick=fn;return b;}
+diff --git a/products/harness-platform/native/web/podmasterye-forms.js b/products/harness-platform/native/web/podmasterye-forms.js
+new file mode 100644
+index 0000000..e1f58cb
+--- /dev/null
++++ b/products/harness-platform/native/web/podmasterye-forms.js
+@@ -0,0 +1,131 @@
++'use strict';
++// Presentation only. This module is never imported by the model worker,
++// tool registry, chat history, or prompt builder. No network or model calls.
++(()=>{
++const el=(tag,text,cls)=>{const n=document.createElement(tag);if(text!=null)n.textContent=String(text);if(cls)n.className=cls;return n;};
++function linkTarget(value){
++  try{const u=new URL(value);return ['http:','https:'].includes(u.protocol)&&!u.username&&!u.password?u.href:null;}catch{return null;}
++}
++function inline(host,value){
++  const s=String(value??'');
++  // Deliberately small, safe Markdown subset. Unknown syntax remains text.
++  // Never insert model-generated HTML, images, scripts, or attributes.
++  const tokens=/\\([\\\x60*_[\]|])|(\x60+)([^\n]*?)\2|\*\*([^*\n]+)\*\*|__([^_\n]+)__|\*([^*\n]+)\*|_([^_\n]+)_|\[([^\]\n]+)\]\(([^)\s\n]+)\)/g;
++  let pos=0;
++  for(const m of s.matchAll(tokens)){
++    host.append(s.slice(pos,m.index));pos=m.index+m[0].length;
++    if(m[1]!==undefined)host.append(m[1]);
++    else if(m[2])host.append(el('code',m[3]));
++    else if(m[4]!==undefined||m[5]!==undefined)host.append(el('strong',m[4]??m[5]));
++    else if(m[6]!==undefined||m[7]!==undefined)host.append(el('em',m[6]??m[7]));
++    else{
++      const target=linkTarget(m[9]);
++      if(!target){host.append(m[0]);continue;}
++      const a=el('a',m[8]);a.href=target;a.target='_blank';a.rel='noopener noreferrer';host.append(a);
++    }
++  }
++  host.append(s.slice(pos));
++}
++function tableCells(line){
++  // Split only unescaped pipes outside inline code. Optional outer pipes.
++  let cells=[],part='',code=0,delimiters=0;
++  const s=line.trim();
++  for(let i=0;i<s.length;i++){
++    const c=s[i];
++    if(c==='\\'&&i+1<s.length){part+=c+s[++i];continue;}
++    if(c==='\x60'){
++      let j=i+1;while(s[j]==='\x60')j++;
++      const n=j-i;if(code===0)code=n;else if(code===n)code=0;
++      part+=s.slice(i,j);i=j-1;continue;
++    }
++    if(c==='|'&&code===0){cells.push(part.trim());part='';delimiters++;}
++    else part+=c;
++  }
++  if(!delimiters||code)return null;
++  cells.push(part.trim());
++  if(s.startsWith('|'))cells.shift();
++  if(s.endsWith('|')&&cells.at(-1)==='')cells.pop();
++  return cells.length>=2?cells:null;
++}
++function tableAt(lines,i){
++  const columns=tableCells(lines[i]||''),rule=tableCells(lines[i+1]||'');
++  if(!columns||!rule||columns.length!==rule.length||!rule.every(x=>/^:?-{3,}:?$/.test(x)))return null;
++  const rows=[];let j=i+2;
++  for(;j<lines.length;j++){
++    const row=tableCells(lines[j]);if(!row||row.length!==columns.length)break;
++    rows.push(row);
++  }
++  if(!rows.length)return null;
++  const align=rule.map(x=>x.endsWith(':')?(x.startsWith(':')?'center':'right'):x.startsWith(':')?'left':null);
++  return {columns,rows,align,next:j};
++}
++const numeric=value=>typeof value==='number'||(typeof value==='string'&&/^[+−-]?\d[\d \u00a0\u202f]*(?:[.,]\d+)?(?:\s*(?:₽|руб\.?|%|шт\.?|кг|г|м²|м³|мл|л|USD|EUR|¥))?$/u.test(value.trim()));
++// Shared read-only table form for data adapters and ordinary chat answers.
++// A trusted form adapter may supply an existing DOM node (e.g. an edit button).
++// All other values are text; chat Markdown is parsed locally.
++function table(host,columns,rows,{markdown=false,align=[],collapse=false,label='Табличные данные'}={}){
++  const wrap=el('div',null,'table-scroll pm-table-form');wrap.tabIndex=0;
++  wrap.setAttribute('role','region');wrap.setAttribute('aria-label',label);
++  const t=el('table',null,'pm-form-table'),head=t.createTHead().insertRow(),body=t.createTBody();
++  const modes=columns.map((_,i)=>align[i]||(rows.length&&rows.every(r=>numeric(r[i]))?'right':null));
++  const paint=(cell,value,i)=>{
++    if(modes[i])cell.dataset.pmAlign=modes[i];
++    if(value instanceof Node)cell.append(value);
++    else if(markdown)inline(cell,value);
++    else cell.textContent=String(value??'Не указано');
++  };
++  columns.forEach((title,i)=>{const th=el('th');th.scope='col';paint(th,title,i);head.append(th);});
++  const limit=collapse?10:rows.length;
++  const add=(parent,items)=>{for(const row of items){const tr=parent.insertRow();columns.forEach((_,i)=>paint(tr.insertCell(),row[i],i));}};
++  add(body,rows.slice(0,limit));
++  wrap.append(t);host.append(wrap);
++  if(rows.length>limit){
++    const more=t.createTBody();more.className='pm-table-extra';more.hidden=true;
++    const toggle=el('button','Показать все '+rows.length+' строк','secondary pm-table-expand');
++    toggle.type='button';toggle.setAttribute('aria-expanded','false');let mounted=false;
++    toggle.onclick=()=>{const open=more.hidden;if(open&&!mounted){add(more,rows.slice(limit));mounted=true;}more.hidden=!open;toggle.setAttribute('aria-expanded',String(open));toggle.textContent=open?'Свернуть до '+limit+' строк':'Показать все '+rows.length+' строк';};
++    host.append(toggle);
++  }
++  return wrap;
++}
++const fence=/^\s{0,3}(\x60{3,}|~{3,})(?:[ \t]*[A-Za-z0-9_+.-]+)?[ \t]*$/;
++const listLine=/^\s{0,3}([-+*]|\d+[.)])\s+(.+)$/;
++const heading=/^\s{0,3}(#{1,6})\s+(.+)$/;
++function renderAnswer(host,text){
++  const root=el('div',null,'pm-answer-content');
++  const lines=String(text??'').replace(/\r\n?/g,'\n').split('\n');
++  let i=0;
++  function block(node){if(root.childNodes.length)root.append('\n');root.append(node);}
++  while(i<lines.length){
++    if(!lines[i].trim()){i++;continue;}
++    const f=lines[i].match(fence);
++    if(f){
++      const mark=f[1],close=new RegExp('^\\s{0,3}'+mark[0]+'{'+mark.length+',}\\s*$');
++      let j=i+1;while(j<lines.length&&!close.test(lines[j]))j++;
++      if(j<lines.length){const pre=el('pre');pre.append(el('code',lines.slice(i+1,j).join('\n')));block(pre);i=j+1;continue;}
++    }
++    const data=tableAt(lines,i);
++    if(data){const form=el('div',null,'pm-answer-table');table(form,data.columns,data.rows,{markdown:true,align:data.align,collapse:true});block(form);i=data.next;continue;}
++    const h=lines[i].match(heading);
++    if(h){const node=el('h'+Math.min(6,h[1].length+2));inline(node,h[2]);block(node);i++;continue;}
++    const l=lines[i].match(listLine);
++    if(l){
++      const ordered=/^\d/.test(l[1]),node=el(ordered?'ol':'ul');
++      if(ordered){node.start=parseInt(l[1],10);node.className='pm-explicit-number-list';}
++      while(i<lines.length){
++        const item=lines[i].match(listLine);
++        if(!item||/^\d/.test(item[1])!==ordered)break;
++        const li=el('li');if(ordered){li.value=parseInt(item[1],10);li.append(item[1]+' ');}inline(li,item[2]);node.append(li);i++;
++      }
++      block(node);continue;
++    }
++    // Ordinary prose retains line breaks. Malformed tables are not silently
++    // repaired or reinterpreted as financial data.
++    const p=el('p'),parts=[lines[i++]];
++    while(i<lines.length&&lines[i].trim()&&!tableAt(lines,i)&&!heading.test(lines[i])&&!listLine.test(lines[i])&&!fence.test(lines[i]))parts.push(lines[i++]);
++    inline(p,parts.join('\n'));block(p);
++  }
++  host.append(root);return root;
++}
++window.PMForms=Object.freeze({table,renderAnswer});
++})();
+diff --git a/products/harness-platform/native/web/podmasterye-market.js b/products/harness-platform/native/web/podmasterye-market.js
+index 5eaa255..b6912ea 100644
+--- a/products/harness-platform/native/web/podmasterye-market.js
++++ b/products/harness-platform/native/web/podmasterye-market.js
+@@ -30,10 +30,10 @@ async function download(operation,args,w){
+  const url=URL.createObjectURL(await r.blob()),a=el('a');a.href=url;a.download='marketplace-report.zip';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+ }
+ function table(host,columns,rows){
+- const wrap=el('div',null,'table-scroll'),t=el('table'),head=t.createTHead().insertRow();
+- for(const [label] of columns)head.append(el('th',label));const body=t.createTBody();
+- for(const row of rows){const tr=body.insertRow();for(const [,getter] of columns){const cell=tr.insertCell(),v=typeof getter==='function'?getter(row):row[getter];if(v instanceof Node)cell.append(v);else cell.textContent=v==null?'Не подтверждено':String(v);}}
+- if(!rows.length)host.append(el('p','Нет строк для отображения. Полнота указана отдельно.','hint'));else{wrap.append(t);host.append(wrap);}
++ if(!rows.length){host.append(el('p','Нет строк для отображения. Полнота указана отдельно.','hint'));return;}
++ window.PMForms.table(host,columns.map(([label])=>label),rows.map(row=>columns.map(([,getter])=>{
++  const v=typeof getter==='function'?getter(row):row[getter];return v??'Не подтверждено';
++ })));
+ }
+ function stateBox(host,d){
+  const state=d.state||d.status||'not_collected';host.append(el('p',states[state]||state,'hint'));
+diff --git a/products/harness-platform/native/web/podmasterye-public.js b/products/harness-platform/native/web/podmasterye-public.js
+index 82f5703..423810a 100644
+--- a/products/harness-platform/native/web/podmasterye-public.js
++++ b/products/harness-platform/native/web/podmasterye-public.js
+@@ -185,7 +185,7 @@
+  let busy=false,ready=false,pending=null,temporary=null,cursor=null,loaded=[];
+  function resize(){input.style.height='0px';input.style.height=Math.max(26,Math.min(input.scrollHeight,124))+'px';}
+  function controls(){input.disabled=!ready||busy;send.disabled=!ready||busy;}
+- function row(text,role){const el=document.createElement('div');el.className='message '+role;el.textContent=text;box.append(el);return el;}
++ function row(text,role){const el=document.createElement('div');el.className='message '+role;if(role==='assistant')window.PMForms.renderAnswer(el,text);else el.textContent=text;box.append(el);return el;}
+  function scroll(){box.scrollTop=box.scrollHeight;}
+  function render(data,previous=false){
+   const offset=box.scrollTop,height=box.scrollHeight;
+@@ -202,7 +202,7 @@
+   older.hidden=cursor==null;
+   const fragment=document.createDocumentFragment();
+   for(const t of loaded)for(const [value,role] of [[t.text,'user'],[t.answer,'assistant']]){
+-   const el=document.createElement('div');el.className='message '+role;el.textContent=value;
++   const el=document.createElement('div');el.className='message '+role;if(role==='assistant')window.PMForms.renderAnswer(el,value);else el.textContent=value;
+    if(role==='assistant'&&t.offer){
+     const cta=t.offer.cta,labels={register:'Зарегистрироваться',payment:'Стоимость и оплата',calculator:'Калькулятор себестоимости',profit:'Калькулятор прибыли',about:'Подробнее о Мастерской'};
+     if(Object.hasOwn(labels,cta)){
+diff --git a/products/harness-platform/native/web/podmasterye.css b/products/harness-platform/native/web/podmasterye.css
+index 1bc0c66..c1ff1d3 100644
+--- a/products/harness-platform/native/web/podmasterye.css
++++ b/products/harness-platform/native/web/podmasterye.css
+@@ -226,3 +226,36 @@ body[data-mode="member"] .layout>main .pm-work-header strong{margin-right:auto}
+ .pm-chat-card-closed .pm-chat-card-toolbar .pm-chat-card-toggle{width:auto;min-height:26px;padding:3px 8px;border-color:var(--line);font-size:12px;line-height:1.4}
+ .pm-chat-card-body[hidden]{display:none!important}
+ .pm-chat-card-body>.pm-agent-confirmation{margin-top:0}
++
++/* Shared presentation-only data forms, also used for Markdown tables in chat. */
++.pm-answer-content{min-width:0;white-space:normal;overflow-wrap:anywhere}
++.pm-answer-content>p{margin:0 0 10px;white-space:pre-wrap}
++.pm-answer-content>p:last-child{margin-bottom:0}
++.pm-answer-content>:is(h3,h4,h5,h6){font-size:1em;line-height:1.4;font-weight:650;letter-spacing:normal;margin:14px 0 7px}
++.pm-answer-content>:first-child{margin-top:0}
++.pm-answer-content>:is(ul,ol){padding-inline-start:22px;margin:7px 0 12px}
++.pm-answer-content li{margin:3px 0;white-space:pre-wrap}
++.pm-answer-content a{color:var(--accent);text-decoration:underline;text-underline-offset:2px;overflow-wrap:anywhere}
++.pm-answer-content code{font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:.9em;background:var(--wash);border-radius:4px;padding:1px 4px}
++.pm-answer-content pre{margin:10px 0;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--wash);overflow:auto;white-space:pre;max-width:100%}
++.pm-answer-content pre code{padding:0;background:none}
++.pm-table-form{min-width:0;max-width:100%;overflow:auto;white-space:normal}
++.pm-form-table{font-size:13px;line-height:1.45}
++.pm-form-table th,.pm-form-table td{padding:9px 12px;white-space:normal;vertical-align:top;overflow-wrap:anywhere;text-align:left}
++.pm-form-table th{font-weight:650;color:var(--muted);background:var(--wash);border-bottom:1px solid var(--line)}
++.pm-form-table td[data-pm-align=right],.pm-form-table th[data-pm-align=right]{text-align:right;font-variant-numeric:tabular-nums}
++.pm-form-table [data-pm-align=center]{text-align:center}
++.pm-form-table tbody tr:not(:last-child) td{border-bottom:1px solid var(--line)}
++.pm-form-table tbody tr:nth-child(even){background:var(--wash)}
++.pm-form-table tbody tr:hover{background:var(--hover)}
++.pm-form-table tbody[hidden]{display:none!important}
++.pm-answer-table{margin:10px 0 12px;min-width:0}
++.pm-answer-table .pm-table-form{margin:0;border-radius:10px}
++.pm-answer-table .pm-form-table{width:100%;min-width:0;font-size:inherit}
++.pm-answer-table .pm-form-table th{font-size:.84em}
++.pm-answer-table .pm-form-table td[data-pm-align=right]{white-space:nowrap}
++.pm-answer-table .pm-table-expand{font-size:12px;margin-top:6px;padding:5px 9px}
++@media(max-width:600px){.pm-form-table th,.pm-form-table td{padding:7px 8px}.pm-answer-table .pm-form-table{font-size:13px}}
++
++
++.pm-answer-content .pm-explicit-number-list{list-style:none;padding-inline-start:0}
+diff --git a/products/harness-platform/native/web/podmasterye.js b/products/harness-platform/native/web/podmasterye.js
+index 7224d46..66656fc 100644
+--- a/products/harness-platform/native/web/podmasterye.js
++++ b/products/harness-platform/native/web/podmasterye.js
+@@ -73,7 +73,7 @@ function chatCard(host,receipt,kind,label,render){
+   update(false);return shell;
+ }
+ function row(parent,text,role='assistant',receipt){
+-  const node=document.createElement('div');node.className='message '+role;node.textContent=text;
++  const node=document.createElement('div');node.className='message '+role;if(role==='assistant')window.PMForms.renderAnswer(node,text);else node.textContent=text;
+   parent.append(node);
+   if(receipt?.requestId)node.dataset.requestId=receipt.requestId;
+   if(role==='assistant'&&(receipt?.confirmation||hasAgentDraft(receipt))){
+diff --git a/products/harness-platform/platform_core/podmasterye_public_pages.py b/products/harness-platform/platform_core/podmasterye_public_pages.py
+index e2892cc..83559ee 100644
+--- a/products/harness-platform/platform_core/podmasterye_public_pages.py
++++ b/products/harness-platform/platform_core/podmasterye_public_pages.py
+@@ -210,6 +210,7 @@ def shell(key, content, *, status=200, is_member=False):
+     css = asset_version("podmasterye.css")
+     public_css = asset_version("podmasterye-public.css")
+     script = asset_version("podmasterye-public.js")
++    forms_script = asset_version("podmasterye-forms.js")
+     theme = asset_version("podmasterye-theme.js")
+     calc_script=asset_version("podmasterye-public-calculator.js")
+     return HTMLResponse(f"""<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>{escape(title)} · {SERVICE_NAME}</title>{meta}{BRAND_HEAD}
+@@ -220,7 +221,7 @@ def shell(key, content, *, status=200, is_member=False):
+       <main id="public-info-pane" aria-label="Информация о сервисе"><div class="pm-work-header"><div class="pm-public-heading" id="public-info-heading"><strong id="public-panel-title">{escape(PAGES[key][1])}</strong></div><button id="public-open-chat" type="button" class="secondary">Помощник</button></div>
+       <div id="public-info-content" data-panel-key="{key}">{content}{footer()}</div></main></div>
+       <div id="cookie-choice" class="cookie-choice" hidden><p>{'Мы используем необходимые cookie для входа и сохранения контекста.' if is_member else 'Можно отдельно разрешить аналитику вопросов гостевого чата и последующих регистраций, подключений и покупок. Отказ не ограничивает работу сервиса. Не вводите личные данные в чат.'}{metrika.public_consent_text()}</p>{link("privacy","Подробнее")}<button type="button" id="cookie-accept">{'Понятно' if is_member and not metrika.settings() else 'Разрешить аналитику'}</button><button type="button" class="secondary" id="cookie-decline">Только необходимые</button><p data-funnel-status role="status"></p></div>
+-      <script defer src="/assets/podmasterye-public-calculator.js?v={calc_script}"></script><script defer src="/assets/podmasterye-public.js?v={script}"></script>{metrika.markup()}</body></html>""",status_code=status,headers={**metrika.headers(HEADERS),"X-Robots-Tag":robots,"Vary":"X-PM-Panel"})
++      <script defer src="/assets/podmasterye-forms.js?v={forms_script}"></script><script defer src="/assets/podmasterye-public-calculator.js?v={calc_script}"></script><script defer src="/assets/podmasterye-public.js?v={script}"></script>{metrika.markup()}</body></html>""",status_code=status,headers={**metrika.headers(HEADERS),"X-Robots-Tag":robots,"Vary":"X-PM-Panel"})
+ 
+ async def page(request, key):
+     member = await signed_in(request)
+diff --git a/products/harness-platform/platform_core/web_ui.py b/products/harness-platform/platform_core/web_ui.py
+index cce766a..b68f515 100644
+--- a/products/harness-platform/platform_core/web_ui.py
++++ b/products/harness-platform/platform_core/web_ui.py
+@@ -25,7 +25,7 @@ def document(title,body,*,member=False,admin=False,status=200):
+     return HTMLResponse(f'''<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+       <title>{escape(title)} · {SERVICE_NAME}</title>{BRAND_HEAD}<script src="/assets/podmasterye-theme.js"></script><link rel="stylesheet" href="/assets/podmasterye.css"><link rel="stylesheet" href="/ui-assets/project/checkout.css"><link rel="stylesheet" href="/assets/account-finance.css"><link rel="stylesheet" href="/assets/podmasterye-ai.css"><link rel="stylesheet" href="/assets/podmasterye-timer.css"><link rel="stylesheet" href="/assets/podmasterye-monitoring.css"></head>
+       <body class="{'' if member else 'pm-simple'}" data-mode="{'member' if member else 'guest'}" data-admin="{int(admin)}">{body}
+-      <div id="cookie-choice" class="cookie-choice" hidden><p>Мы используем необходимые cookie для входа и сохранения контекста. Необязательная аналитика отключена.</p><a href="/privacy">Подробнее</a><button type="button" id="cookie-accept">Понятно</button><button type="button" class="secondary" id="cookie-decline">Только необходимые</button></div><script defer src="/assets/podmasterye-extra.js"></script><script defer src="/assets/podmasterye-accounting.js"></script><script defer src="/assets/coin-format.js"></script><script defer src="/assets/account-finance.js"></script><script defer src="/assets/podmasterye-ai.js"></script><script defer src="/assets/podmasterye-timer.js"></script><script defer src="/assets/podmasterye.js"></script><script defer src="/assets/podmasterye-market.js"></script><script defer src="/assets/podmasterye-monitoring.js"></script><script defer src="/assets/podmasterye-purchase-links.js"></script><script defer src="/assets/podmasterye-bulk-product.js"></script><script defer src="/assets/podmasterye-market-links.js"></script><script defer src="/assets/presence.js"></script><script defer src="/ui-assets/project/checkout.js"></script>{metrika.markup()}</body></html>''',status_code=status,headers={**metrika.headers(HEADERS),"X-Robots-Tag":"noindex, nofollow"})
++      <div id="cookie-choice" class="cookie-choice" hidden><p>Мы используем необходимые cookie для входа и сохранения контекста. Необязательная аналитика отключена.</p><a href="/privacy">Подробнее</a><button type="button" id="cookie-accept">Понятно</button><button type="button" class="secondary" id="cookie-decline">Только необходимые</button></div><script defer src="/assets/podmasterye-forms.js"></script><script defer src="/assets/podmasterye-extra.js"></script><script defer src="/assets/podmasterye-accounting.js"></script><script defer src="/assets/coin-format.js"></script><script defer src="/assets/account-finance.js"></script><script defer src="/assets/podmasterye-ai.js"></script><script defer src="/assets/podmasterye-timer.js"></script><script defer src="/assets/podmasterye.js"></script><script defer src="/assets/podmasterye-market.js"></script><script defer src="/assets/podmasterye-monitoring.js"></script><script defer src="/assets/podmasterye-purchase-links.js"></script><script defer src="/assets/podmasterye-bulk-product.js"></script><script defer src="/assets/podmasterye-market-links.js"></script><script defer src="/assets/presence.js"></script><script defer src="/ui-assets/project/checkout.js"></script>{metrika.markup()}</body></html>''',status_code=status,headers={**metrika.headers(HEADERS),"X-Robots-Tag":"noindex, nofollow"})
+ 
+ SIMPLE_HEADERS={**_PRIVATE_HEADERS,"Referrer-Policy":"same-origin",
+  "Content-Security-Policy":"default-src 'none'; script-src 'self'; manifest-src 'self'; style-src 'self'; img-src 'self'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'; object-src 'none'"}
+@@ -121,7 +121,7 @@ def version_asset_urls(html):
+ 
+ async def asset(request):
+     name=request.path_params["name"]
+-    if name not in ("podmasterye-metrika.js","podmasterye-public-calculator.js","podmasterye-public.js","podmasterye-public.css","podmasterye.js","podmasterye-composer.js","live-turn.js","file-cost.js","file-drafts.js","voice.js","podmasterye-market.js","podmasterye-monitoring.js","podmasterye-monitoring.css","podmasterye-purchase-links.js","podmasterye-bulk-product.js","podmasterye-market-links.js","podmasterye-matrix-admin.js","podmasterye-admin.js","podmasterye-admin.css","admin-visits.js","podmasterye-accounting.js","podmasterye-extra.js","podmasterye-theme.js","podmasterye.css","checkout.js","checkout.css","payment-return.js","theme.js","appearance.css","admin.css","presence.js","admin-statistics.js","coin-format.js","account-finance.js","account-finance.css","account-finance-admin.js","admin-service-billing.js","podmasterye-ai.js","podmasterye-ai.css","podmasterye-timer.js","podmasterye-timer.css","admin-timer.js","admin-accounts.js","analytics.js","admin-analytics.js"): raise HTTPException(404)
++    if name not in ("podmasterye-forms.js","podmasterye-metrika.js","podmasterye-public-calculator.js","podmasterye-public.js","podmasterye-public.css","podmasterye.js","podmasterye-composer.js","live-turn.js","file-cost.js","file-drafts.js","voice.js","podmasterye-market.js","podmasterye-monitoring.js","podmasterye-monitoring.css","podmasterye-purchase-links.js","podmasterye-bulk-product.js","podmasterye-market-links.js","podmasterye-matrix-admin.js","podmasterye-admin.js","podmasterye-admin.css","admin-visits.js","podmasterye-accounting.js","podmasterye-extra.js","podmasterye-theme.js","podmasterye.css","checkout.js","checkout.css","payment-return.js","theme.js","appearance.css","admin.css","presence.js","admin-statistics.js","coin-format.js","account-finance.js","account-finance.css","account-finance-admin.js","admin-service-billing.js","podmasterye-ai.js","podmasterye-ai.css","podmasterye-timer.js","podmasterye-timer.css","admin-timer.js","admin-accounts.js","analytics.js","admin-analytics.js"): raise HTTPException(404)
+     headers=dict(_PRIVATE_HEADERS)
+     if request.query_params.get("v")==asset_version(name):
+         headers["Cache-Control"]="private, max-age=31536000, immutable"
+diff --git a/products/harness-platform/tests/browser/test_form_presentation_v63.py b/products/harness-platform/tests/browser/test_form_presentation_v63.py
+new file mode 100644
+index 0000000..0255e8e
+--- /dev/null
++++ b/products/harness-platform/tests/browser/test_form_presentation_v63.py
+@@ -0,0 +1,80 @@
++"""UI-only formatting, isolated fixtures, no paid or live provider calls."""
++from playwright.sync_api import expect
++from test_podmasterye_independent_ui import IndependentUI
++
++SAMPLE = ("**Расчёт ХДФ**\n\n"
++          "| Вариант | На изделие |\n|---|---:|\n"
++          "| 300 ₽ (в базе) | 18,75 ₽ |\n"
++          "| 260 ₽ (введено пользователем) | 16,25 ₽ |\n\n"
++          "Источник: [Карточка](https://example.com/item).")
++
++class FormPresentation(IndependentUI):
++    def test_history_and_new_reply(self):
++        self.sign_in()
++        p=self.page
++        p.route("**/api/chats/*/messages", lambda route:route.fulfill(json=[
++            {"role":"user","text":SAMPLE,"requestId":"fixture-user"},
++            {"role":"assistant","text":SAMPLE,"requestId":"fixture-assistant"}
++        ]))
++        p.reload()
++        self.ready()
++        a=p.locator("#messages .message.assistant")
++        expect(a.locator("strong")).to_have_text("Расчёт ХДФ")
++        expect(a.locator("table tbody tr")).to_have_count(2)
++        expect(a.locator("td").last).to_have_text("16,25 ₽")
++        expect(a.locator("a")).to_have_attribute("href","https://example.com/item")
++        expect(p.locator("#messages .message.user")).to_have_text(SAMPLE)
++        expect(p.locator("#messages .message.user table")).to_have_count(0)
++        def reply(route):
++            payload=route.request.post_data_json
++            route.fulfill(json={"role":"assistant","text":SAMPLE,"requestId":payload["requestId"]})
++        p.route("**/api/chats/*/turns",reply)
++        self.ask("Тест отображения")
++        expect(a).to_have_count(2)
++        expect(a.last.locator("table tbody tr")).to_have_count(2)
++    def test_safety_and_long_table(self):
++        self.sign_in()
++        p=self.page
++        code="~~~\n| A | B |\n|---|---|\n| x | y |\n~~~"
++        rows="\n".join("| Строка %s | %s ₽ |"%(n,n) for n in range(1,16))
++        text=("| Название | Стоимость |\n|---|---:|\n"+rows+
++              "\n\n"+code+"\n\n"
++              "<img src=x onerror=alert(1)> [опасно](javascript:alert(1))\n\n"
++              "| A | B |\n|---|---|\n| a\\|b | "+chr(96)+"x|y"+chr(96)+" |\n\n"
++              "| Нет | правила |\n| 1 | 2 |")
++        p.evaluate("""s=>{const n=document.createElement('div');n.id='presentation-test';document.querySelector('#messages').append(n);window.PMForms.renderAnswer(n,s);}""",text)
++        host=p.locator("#presentation-test")
++        expect(host.locator("table")).to_have_count(2)
++        expect(host.locator("table").first.locator("tbody tr")).to_have_count(10)
++        host.get_by_role("button",name="Показать все 15 строк").click()
++        expect(host.locator("table").first.locator("tbody tr")).to_have_count(15)
++        host.get_by_role("button",name="Свернуть до 10 строк").click()
++        expect(host.locator("tbody.pm-table-extra")).not_to_be_visible()
++        expect(host.locator("pre")).to_contain_text("| x | y |")
++        expect(host.locator("img,script,a")).to_have_count(0)
++        expect(host).to_contain_text("<img src=x onerror=alert(1)>")
++        expect(host.locator("table").last.locator("td").first).to_have_text("a|b")
++        expect(host.locator("table").last.locator("code")).to_have_text("x|y")
++        expect(host).to_contain_text("| Нет | правила |")
++        p.set_viewport_size({"width":390,"height":844})
++        expect(host.locator(".pm-answer-table").first).to_be_visible()
++        self.assertTrue(p.evaluate("""()=>document.documentElement.scrollWidth<=innerWidth+2"""))
++        self.assertTrue(p.evaluate("""()=>{const w=document.querySelector('#presentation-test .pm-table-form');return w.getBoundingClientRect().width<=document.querySelector('#presentation-test').getBoundingClientRect().width+1;}"""))
++    def test_structured_accounting_form(self):
++        self.sign_in()
++        self.seed()
++        self.nav("stock")
++        table=self.page.locator("#stock-raw table.pm-form-table")
++        expect(table).to_be_visible()
++        expect(table.locator("tbody tr")).to_have_count(2)
++        expect(table).to_contain_text("Бусины")
++        expect(table).to_contain_text("Воск")
++        expect(table.get_by_role("button").first).to_be_visible()
++    def test_guest_renderer(self):
++        p=self.page
++        p.goto("/")
++        p.locator("#guest-form textarea").wait_for()
++        if p.locator("#cookie-choice").is_visible():p.locator("#cookie-decline").click()
++        expect(p.locator("#guest-form textarea")).to_be_enabled()
++        p.evaluate("""s=>{const n=document.createElement('div');n.id='guest-format-test';n.className='message assistant';document.querySelector('#guest-messages').append(n);window.PMForms.renderAnswer(n,s);}""",SAMPLE)
++        expect(p.locator("#guest-format-test table tbody tr")).to_have_count(2)
+-- 
+2.43.0
+
