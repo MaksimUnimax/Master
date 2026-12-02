@@ -1,0 +1,47 @@
+{
+  "release": "v57",
+  "production": "mastersckaya.ru",
+  "source_commit": "7ec962d77485d7d12b9b46ad9af6129ffdbeacd0",
+  "acceptance_commit": "3a8a74aa5dd86640fd06e4e3a4b8f716e898fde4",
+  "runtime_files_verified": 369,
+  "runtime_mismatches": 0,
+  "original_matrix": {
+    "total": 811,
+    "initial_pass": 758,
+    "unique_failures": 53,
+    "previously_closed": 37,
+    "last_closed": 16,
+    "effective_pass": 811,
+    "single_final_rerun": false
+  },
+  "additional": {
+    "scheduled_batch_permanent_failures": "PASS (send rejection and poll TLS)",
+    "chromium": "5/5",
+    "opera": "5/5",
+    "node": "50/50",
+    "candidate_tail": "198/198 effective"
+  },
+  "live": {
+    "parser_available": 715,
+    "pending": 0,
+    "unit_rub": "0.2",
+    "single_paid_wb_receipt": "verified",
+    "multi_market_paid_batch": "BLOCKED before execution by remote-tool safety rejection; no test account created or additional paid orders",
+    "live_deepseek": "not independently verified"
+  },
+  "database": {
+    "integrity": "ok",
+    "foreign_key_errors": 0,
+    "unsettled_attempts": 0,
+    "checkout_pending": 0,
+    "fiscal_blocked": 0
+  },
+  "archive": {
+    "path": "/opt/podmasterye/candidates/parser-tariff-v57-20261202/masterskaya_v57_closure_2026-12-02.zip",
+    "bytes": 7427837,
+    "sha256": "97e3aef5dbc330cd65bd77520eb24f902c239e3f06285f87b31b28fff03968e0"
+  },
+  "status": "LOCAL_REGRESSION_CLOSED_LIVE_BATCH_BLOCKED",
+  "deployment": "not needed; test-only changes",
+  "octoport": "unchanged"
+}
