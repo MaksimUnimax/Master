@@ -1,0 +1,28 @@
+{
+  "release": "v53",
+  "status": "CANDIDATE_ONLY",
+  "source_commit": "4ec63efe6838ca9cada5b0b2a59e885a5cfe5d6f",
+  "monitoring_base": "b82fb5ca33d1f2cd027d30b6a8261e4abfd17ee3",
+  "production_unchanged": "c71c86847b107227046e604cfd9af2340c60b435",
+  "tests": {
+    "server": "37/37 PASS",
+    "new_feature": "9/9 PASS included",
+    "browser": "1/1 PASS"
+  },
+  "archive": {
+    "server": "Alisa",
+    "path": "/opt/podmasterye/candidates/material-purchase-links-v53-20261202/masterskaya_material_purchase_links_v53_2026-12-02.zip",
+    "bytes": 1792217,
+    "sha256": "d13d6cc3aafd8cf4d057c5cc19a2e8a034ad8449d91ab20a143bae55ea6f3804"
+  },
+  "decisions": {
+    "max_price_age_hours": 24,
+    "max_links_per_material": 50,
+    "confirm_inferred_or_multi_source_purchase": true
+  },
+  "limitations": [
+    "Полная приёмка объединённой версии не выполнялась",
+    "Живые платные проверки поставщиков и DeepSeek не выполнялись",
+    "Исходный commit b82fb5c отсутствует как доступный объект в GitHub; исходный bundle и бинарный patch сохранены на Alisa."
+  ]
+}
