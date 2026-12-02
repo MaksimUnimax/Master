@@ -1,0 +1,21 @@
+{
+  "release": "v63",
+  "base": "f01bdefdd7cd27512064a70848c3e0b4656d8bfd",
+  "candidate": "00daf0acbe631a94dca19f2fb23a4b249230948e",
+  "deployment": "NOT_DEPLOYED",
+  "scope": "browser presentation only; shared table forms; no prompt/tool/history changes",
+  "tests": {
+    "new_browser_tests": 4,
+    "existing_guest_test": 1,
+    "targeted_regression_retests": 3,
+    "effective_pass": 8,
+    "first_run_setup_failure": "Playwright driver libatomic missing; used installed Node",
+    "first_regression_run": "2 missing worker modules; 1 marketplace queue fixture race; rerun with explicit runtime and background market worker disabled: 3 PASS"
+  },
+  "limits": [
+    "Chromium only; Opera not available on Alisa",
+    "No production deployment or live model calls",
+    "Completed responses rendered; streaming remains text",
+    "Supported Markdown subset; unknown markup remains literal"
+  ]
+}
