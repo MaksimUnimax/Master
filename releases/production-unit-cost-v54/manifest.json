@@ -1,0 +1,32 @@
+{
+  "release": "v54",
+  "production_commit": "423d68bd9d6fb7aeb6f981def3b119bcdeb1c92c",
+  "previous_production": "c71c86847b107227046e604cfd9af2340c60b435",
+  "deployment": "PASS",
+  "database": {
+    "old_tables": 108,
+    "new_tables": 53,
+    "protected_tables_unchanged": 14
+  },
+  "tests": {
+    "initial_regression": "104/106; two obsolete full-cost expectations updated",
+    "updated_cost_contract": "2/2 PASS",
+    "monthly_snapshot": "PASS",
+    "cost_bounds_and_monitored_price": "PASS",
+    "browser_composition": "PASS",
+    "live_assets_and_checkout": "PASS"
+  },
+  "octoport": "unchanged",
+  "archive": {
+    "server": "Alisa",
+    "path": "/opt/podmasterye/candidates/production-unit-cost-v54-20261202/masterskaya_v54_2026-12-02.zip",
+    "bytes": 8322182,
+    "sha256": "8b8fc1f0e50036f490f47589ce2411a532fa16afcc9541a0267dac990134a72c"
+  },
+  "backup": "/opt/podmasterye/backups/production-unit-cost-v54-20261202-034422",
+  "limitations": [
+    "Полная повторная приёмка всех адаптеров не проводилась",
+    "Реальные платные запросы Parser.market, живые ответы DeepSeek и Opera отдельно не проверялись",
+    "Исходный комплект и Git bundle сохранены на Alisa; эта ветка содержит отчёт, не полный исходный код"
+  ]
+}
