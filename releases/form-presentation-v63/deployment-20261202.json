@@ -1,0 +1,55 @@
+{
+  "release": "v63",
+  "date": "2026-12-02",
+  "target": "https://mastersckaya.ru/",
+  "server": "Alisa",
+  "previous_source": "f01bdefdd7cd27512064a70848c3e0b4656d8bfd",
+  "deployed_source": "00daf0acbe631a94dca19f2fb23a4b249230948e",
+  "status": "DEPLOYED_AND_SMOKE_VERIFIED",
+  "scope": "Browser-only shared presentation forms; no prompt, model context, financial gateway, or history changes.",
+  "backup": "/opt/podmasterye/backups/form-presentation-v63-20261202-X6SpDM",
+  "checks": {
+    "public_routes": {
+      "passed": 14,
+      "total": 14
+    },
+    "served_assets_byte_match": {
+      "passed": 6,
+      "total": 6
+    },
+    "sqlite_integrity": {
+      "passed": 8,
+      "total": 8
+    },
+    "unfinished_financial_operations_before_switch": 0,
+    "financial_and_operational_row_counts": {
+      "coin_orders": [
+        39,
+        39
+      ],
+      "coin_attempts": [
+        85,
+        85
+      ],
+      "usage_operations": [
+        42,
+        42
+      ],
+      "market_data_tasks": [
+        1267,
+        1267
+      ],
+      "timer_runs": [
+        3,
+        3
+      ]
+    },
+    "other_services_unchanged": true
+  },
+  "browser_acceptance": "8 effective PASS on candidate; 3 targeted reruns after correcting test environment. Opera not tested.",
+  "notes": [
+    "Four HTTP 502 responses during normal service startup; subsequent public smoke passed.",
+    "No database migration or paid AI requests initiated by deployment.",
+    "No live authenticated chat generation tested; completed-message presentation was tested with isolated fixtures. Streaming remains plain text."
+  ]
+}
