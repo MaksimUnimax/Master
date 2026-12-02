@@ -1,0 +1,51 @@
+{
+  "release": "v57",
+  "production": "mastersckaya.ru",
+  "source_commit": "7ec962d77485d7d12b9b46ad9af6129ffdbeacd0",
+  "source_parent": "739cdf34a5d8f5b529e29ed6928d547e16dfc831",
+  "deployment": "PASS",
+  "full_acceptance": "INCOMPLETE",
+  "original_review": {
+    "planned": 811,
+    "run": 607,
+    "failed_entries": 29,
+    "error_entries": 29,
+    "includes_subtests": true
+  },
+  "candidate_tail": {
+    "planned": 198,
+    "passed_group_tests": 195,
+    "failed_group_tests": 1,
+    "corrected_provider_boundary": "PASS",
+    "unfinished": 2
+  },
+  "targeted": {
+    "article_and_native": 3,
+    "observer_document": 5,
+    "batch_transport": 7,
+    "chromium_effective": 5,
+    "node": 50,
+    "monthly": "PASS",
+    "migration": "PASS"
+  },
+  "live": {
+    "available_checks": 715,
+    "pending": 0,
+    "unit_rub": "0.2",
+    "client_coins": "0.2",
+    "article_prices": [
+      "309",
+      "299"
+    ],
+    "suggested_mm": 100000,
+    "exact_variant_unconfirmed": true,
+    "new_paid_orders": 0
+  },
+  "archive": {
+    "path": "/opt/podmasterye/candidates/parser-tariff-v57-20261202/masterskaya_v57_review_2026-12-02.zip",
+    "bytes": 6622255,
+    "sha256": "a34b5ba78797f5dbddee6c43df9d3e50fe9c5a8cae8d11dd3974cce375883f39"
+  },
+  "backup": "/opt/podmasterye/backups/parser-tariff-v57-release-20261202-091112",
+  "octoport": "unchanged"
+}
