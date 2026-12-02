@@ -1,0 +1,40 @@
+{
+  "release": "v61",
+  "production": "https://mastersckaya.ru/",
+  "source_commit": "3425db8040870b977d2d83a47eea622d39ea208a",
+  "parent": "35040b31a8ab33c6096e7528867e5eb1362a818b",
+  "deployment": "PASS",
+  "tests": {
+    "full_admission": 10,
+    "native": 8,
+    "http_refusal": 1,
+    "gateway_regression": 39,
+    "total": 58
+  },
+  "incident": {
+    "input_bound": 246478,
+    "actual_input_tokens": 56929,
+    "requested_output": 4096,
+    "previous_admitted_output": 523,
+    "full_peak_reserve_coins": "6.4608062394",
+    "full_offpeak_reserve_coins": "3.2304031197",
+    "previous_actual_charge_coins": "0.042411529998"
+  },
+  "database": {
+    "unchanged_tables": 162,
+    "native_history_preserved": true
+  },
+  "deployment_note": "Previous rollback caused by routine expired web-plan cleanup. Retry verified unchanged plan ownership and expired-data cleanup, and succeeded.",
+  "limitations": [
+    "Conservative input reserve and cache-miss assumption retained.",
+    "Live DeepSeek generation not repeated; isolated gateway reproduces incident admission numbers.",
+    "Prior full matrix not rerun."
+  ],
+  "backup": "/opt/podmasterye/backups/full-chat-admission-v61-20261202-124656",
+  "archive": {
+    "path": "/opt/podmasterye/candidates/full-chat-admission-v61-20261202/masterskaya_full_chat_admission_v61_2026-12-02.zip",
+    "bytes": 6522445,
+    "sha256": "5d0907aaa9cf1b115f4e4c15e0160478558f56ecf6c6642df03de2f687a420c2"
+  },
+  "octoport": "unchanged"
+}
