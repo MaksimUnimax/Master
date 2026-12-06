@@ -1,0 +1,739 @@
+From 80137d611855dfd8daf8bac2b122cec4102ed5f2 Mon Sep 17 00:00:00 2001
+From: Workshop Release <release@mastersckaya.ru>
+Date: Sun, 6 Dec 2026 11:23:39 +0000
+Subject: [PATCH] Separate public model answer from authoritative server
+ notices and operation receipts
+
+---
+ .../native/web/podmasterye.css                |   9 ++
+ .../native/web/podmasterye.js                 |  48 ++++++-
+ .../podmasterye_agent_actions.py              |  23 ++--
+ .../platform_core/podmasterye_chat_context.py |   3 +-
+ .../platform_core/podmasterye_domain.py       |  54 ++------
+ .../platform_core/podmasterye_response.py     | 102 ++++++++++++++
+ .../workshop_write_permissions.py             |  23 ++--
+ .../browser/test_response_envelope_v66_ui.py  |  65 +++++++++
+ .../test_market_quantity_domain_boundaries.py |   3 +-
+ .../tests/test_response_envelope_v66.py       | 128 ++++++++++++++++++
+ .../tests/test_visible_answer_v60.py          |   2 +-
+ .../tests/test_workshop_permissions_v30.py    |   2 +-
+ 12 files changed, 389 insertions(+), 73 deletions(-)
+ create mode 100644 products/harness-platform/platform_core/podmasterye_response.py
+ create mode 100644 products/harness-platform/tests/browser/test_response_envelope_v66_ui.py
+ create mode 100644 products/harness-platform/tests/test_response_envelope_v66.py
+
+diff --git a/products/harness-platform/native/web/podmasterye.css b/products/harness-platform/native/web/podmasterye.css
+index c1ff1d3..128c2ed 100644
+--- a/products/harness-platform/native/web/podmasterye.css
++++ b/products/harness-platform/native/web/podmasterye.css
+@@ -259,3 +259,12 @@ body[data-mode="member"] .layout>main .pm-work-header strong{margin-right:auto}
+ 
+ 
+ .pm-answer-content .pm-explicit-number-list{list-style:none;padding-inline-start:0}
++
++/* Server facts are independent from model prose and collapsible forms. */
++.pm-server-status{margin:12px 0 8px;padding:8px 10px;border-inline-start:2px solid var(--line);font-size:13px;line-height:1.45;overflow-wrap:anywhere;white-space:normal}
++.pm-server-status[hidden]{display:none}
++.pm-server-status-label{display:block;color:var(--muted);font-weight:600;margin-bottom:4px}
++.pm-server-status p{margin:4px 0;white-space:pre-wrap}
++.pm-operation-status{font-weight:650}
++.pm-server-sources{display:grid;gap:4px;margin-top:8px}
++.pm-server-sources a{color:var(--accent);text-decoration:underline;overflow-wrap:anywhere}
+diff --git a/products/harness-platform/native/web/podmasterye.js b/products/harness-platform/native/web/podmasterye.js
+index f32cdde..109bd86 100644
+--- a/products/harness-platform/native/web/podmasterye.js
++++ b/products/harness-platform/native/web/podmasterye.js
+@@ -73,10 +73,48 @@ function chatCard(host,receipt,kind,label,render){
+   shell.pmCardShow=()=>{closed=false;update(true);};
+   update(false);return shell;
+ }
++// The author's text, operation lifecycle, notices and forms have independent
++// surfaces. A collapsed form must never hide whether its operation was saved.
++function serverStatus(host,receipt){
++  const state=document.createElement('section');state.className='pm-server-status';state.setAttribute('aria-label','Статус сервера');
++  const paint=()=>{
++    state.replaceChildren();
++    const c=receipt.confirmation;
++    const notices=receipt.serverNotices||[];
++    const sources=receipt.sourceEvidence||[];
++    if(!c&&!notices.length&&!sources.length&&!receipt.savedDetails){state.hidden=true;return;}
++    state.hidden=false;
++    const title=document.createElement('small');title.className='pm-server-status-label';title.textContent='Статус сервера';state.append(title);
++    if(c){
++      const label=document.createElement('p');label.className='pm-operation-status';label.dataset.state=c.status;
++      label.textContent=({pending:'Черновик — не сохранён',saved:'Запись сохранена',superseded:'Черновик заменён — не сохранён',invalidated:'Черновик заблокирован — не сохранён'})[c.status]||'Состояние записи не подтверждено';
++      state.append(label);
++      if(c.status==='saved'&&(c.receipt||c.details)){const p=document.createElement('p');p.textContent=[c.receipt,c.details].filter(Boolean).join(' · ');state.append(p);}
++      if(c.status==='invalidated'&&c.invalidReason){const p=document.createElement('p');p.textContent=c.invalidReason;state.append(p);}
++    }
++    if(receipt.savedDetails&&!c){const p=document.createElement('p');p.textContent=receipt.savedDetails;state.append(p);}
++    for(const n of notices){
++      if(n.scope==='operation'&&['saved','superseded','invalidated'].includes(c?.status))continue;
++      const p=document.createElement('p');p.className='pm-server-notice';p.dataset.level=n.level;p.textContent=n.text;state.append(p);
++    }
++    if(sources.length){
++      const list=document.createElement('div');list.className='pm-server-sources';
++      const label=document.createElement('small');label.textContent='Проверенные источники';list.append(label);
++      for(const source of sources){
++        try{const u=new URL(source.url);if(!['http:','https:'].includes(u.protocol)||u.username||u.password)continue;
++          const link=document.createElement('a');link.href=u.href;link.target='_blank';link.rel='noopener noreferrer';link.textContent=source.label+': '+source.url;list.append(link);
++        }catch{}
++      }
++      state.append(list);
++    }
++  };
++  host.append(state);paint();return paint;
++}
+ function row(parent,text,role='assistant',receipt){
+   const node=document.createElement('div');node.className='message '+role;if(role==='assistant')window.PMForms.renderAnswer(node,text);else node.textContent=text;
+   parent.append(node);
+   if(receipt?.requestId)node.dataset.requestId=receipt.requestId;
++  const repaintStatus=role==='assistant'&&receipt?serverStatus(node,receipt):()=>{};
+   if(role==='assistant'&&(receipt?.confirmation||hasAgentDraft(receipt))){
+     const draftShell=chatCard(node,receipt,'proposal','Учётная запись',host=>{
+     const c=receipt.confirmation,box=document.createElement('div');box.className='pm-agent-confirmation';
+@@ -99,7 +137,7 @@ function row(parent,text,role='assistant',receipt){
+     });
+     if(receipt.confirmation?.id){
+       draftShell.dataset.pmCardDraftId=receipt.confirmation.id;
+-      draftShell.pmMarkSaved=text=>{receipt.confirmation.status='saved';receipt.confirmation.receipt=text;};
++      draftShell.pmMarkSaved=(text,details)=>{receipt.confirmation.status='saved';receipt.confirmation.receipt=text;if(details)receipt.confirmation.details=details;repaintStatus();};
+     }
+   }
+   if(role==='assistant'&&(receipt?.marketCard||receipt?.marketResult||receipt?.marketDraft||receipt?.marketResults))
+@@ -269,8 +307,8 @@ async function initMember(){
+   if(initial==='monitoring')await window.PMMonitoring?.mount($('#monitoring-app'),{chatId:chat});
+   const messages=$('#messages');
+   let confirming=false;
+-  function markSaved(id,text){
+-    for(const shell of messages.querySelectorAll('[data-pm-card-draft-id]'))if(shell.dataset.pmCardDraftId===id)shell.pmMarkSaved?.(text);
++  function markSaved(id,text,details){
++    for(const shell of messages.querySelectorAll('[data-pm-card-draft-id]'))if(shell.dataset.pmCardDraftId===id)shell.pmMarkSaved?.(text,details);
+     for(const box of messages.querySelectorAll('.pm-agent-confirmation'))if(box.dataset.draftId===id){
+       box.querySelector('small').textContent=text;for(const b of box.querySelectorAll('button'))b.disabled=true;
+     }
+@@ -280,7 +318,7 @@ async function initMember(){
+     confirming=true;
+     try{
+       const m=await post('/api/chats/'+encodeURIComponent(chat)+'/confirm',{draftId:id});
+-      markSaved(id,m.text);
++      markSaved(id,m.confirmation?.receipt||m.text,m.confirmation?.details||m.savedDetails);
+       if(![...messages.querySelectorAll('.message.assistant')].some(e=>e.dataset.requestId===m.requestId)){
+         row(messages,'Подтверждаю сохранение','user');row(messages,m.text,m.role,m);
+       }
+@@ -410,7 +448,7 @@ async function initMember(){
+       const chatWrite=isAgentWriteReceipt(m);
+       if(!chatWrite&&m.ui?.page)navigate(m.ui.page);
+       await Promise.all([refresh(chatWrite?undefined:m.ui),wallet()]);
+-      if(m.confirmedDraft)markSaved(m.confirmedDraft,m.text);
++      if(m.confirmedDraft)markSaved(m.confirmedDraft,m.confirmation?.receipt||m.text,m.confirmation?.details||m.savedDetails);
+       $('#assistant-status').textContent='';
+     }catch(err){
+       // Stop late accepted/progress notifications before restoring the draft.
+diff --git a/products/harness-platform/platform_core/podmasterye_agent_actions.py b/products/harness-platform/platform_core/podmasterye_agent_actions.py
+index 462ad81..bc0b170 100644
+--- a/products/harness-platform/platform_core/podmasterye_agent_actions.py
++++ b/products/harness-platform/platform_core/podmasterye_agent_actions.py
+@@ -80,13 +80,13 @@ def add_proposal(db,scope,rid,result,source_text=None):
+     """Only complete, previewed operations receive a confirmation affordance."""
+     if not result:return result
+     w=workshops.chat_workspace(db,scope)
+-    from . import recipe_intent
++    from . import recipe_intent, podmasterye_response as response
+     problems=recipe_intent.proposal_errors(db,w,source_text if source_text is not None else recipe_intent.turn_text(db,scope,rid),result)
+     if problems:
+         result.pop("confirmation",None)
+         if "batchDraft" in result:result["batchDraft"]["problems"]=problems
+         if "accountingDraft" in result:result["accountingDraft"]["validationError"]="; ".join(problems)
+-        result["text"]="Запись заблокирована: норма расхода не соответствует поручению. "+"; ".join(problems)
++        response.note(result,"recipe_validation","Запись заблокирована: норма расхода не соответствует поручению. "+"; ".join(problems),"warning",operation=True)
+         result["ui"]={}
+         return result
+     try:
+@@ -95,7 +95,7 @@ def add_proposal(db,scope,rid,result,source_text=None):
+             d=batch.preview(db,w,result["batchDraft"])
+             result["batchDraft"]=d;result["ui"]={}
+             if d.get("problems"):
+-                result["text"]="Пакет сохранён как черновик. "+ "; ".join(d["problems"])
++                response.note(result,"batch_validation","Пакет не готов к сохранению. "+"; ".join(d["problems"]),"warning",operation=True)
+                 return result
+             replaced=d.get("replaces")
+             if replaced:
+@@ -104,9 +104,10 @@ def add_proposal(db,scope,rid,result,source_text=None):
+                 c=previous.get("confirmation",{})
+                 if replaced==rid or previous.get("workshop")!=w or c.get("id")!=replaced or c.get("status")!="pending":
+                     d["problems"]=["Заменяемый черновик уже изменён или проведён. Обновите пакет."]
+-                    result["text"]="Пакет не готов: "+d["problems"][0]
++                    response.note(result,"replacement_conflict","Пакет не готов: "+d["problems"][0],"warning",operation=True)
+                     return result
+                 c.update(status="superseded",supersededBy=rid)
++                response.resolve_operation(previous)
+                 db.execute("UPDATE pm_turns SET result=? WHERE workspace=? AND chat=? AND rid=?",
+                            (domain.encode(previous),scope.workspace_id,scope.chat_id,replaced))
+             kind="batch";rev=d["revision"];summary="Записей в пакете: "+str(len(d["entries"]))
+@@ -132,7 +133,7 @@ def add_proposal(db,scope,rid,result,source_text=None):
+                                 cost=source["price"]
+                                 status=("подтверждённая цена" if source["fresh"] and not source["conditional"] else "цена/условия требуют проверки")
+                                 options.append((source["supplier"] or source["name"] or source["url"])+": "+(str(cost)+" "+str(source["currency"])+" за "+str(source["offer_units"])+" "+source["base_unit"] if cost is not None else "нет подтверждённой цены")+" ("+status+")")
+-                            result["text"]="По какой ссылке и по какой фактической стоимости купили? "+"; ".join(options)+". Можно указать фактическую цену вручную."
++                            response.note(result,"purchase_source_required","По какой ссылке и по какой фактической стоимости купили? "+"; ".join(options)+". Можно указать фактическую цену вручную.","warning",operation=True)
+                             d["validationError"]="Уточните источник и фактическую цену закупки."
+                             return result
+                 except (ValueError,PermissionError):pass
+@@ -151,7 +152,7 @@ def add_proposal(db,scope,rid,result,source_text=None):
+             prepared=result.pop("recipeRevision",None)
+             if draft:prepared=draft.pop("_prepared_revision",prepared)
+             if prepared is not None and prepared!=rev:
+-                result["text"]="Данные изменились после подготовки рецептуры. Подготовьте запись заново."
++                response.note(result,"recipe_revision","Данные изменились после подготовки рецептуры. Подготовьте запись заново.","warning",operation=True)
+                 result.pop("draft",None);result.pop("formDraft",None)
+                 return result
+             db.execute("SAVEPOINT agent_recipe_preview")
+@@ -160,7 +161,8 @@ def add_proposal(db,scope,rid,result,source_text=None):
+             result["draft"]=domain.preview(a)
+             kind="recipe";summary="Рецептура: "+a["product"]+" / "+a["material"]
+         else:return result
+-    except (ValueError,KeyError,TypeError):
++    except (ValueError,KeyError,TypeError) as e:
++        response.note(result,"proposal_invalid","Запись не подготовлена к сохранению. "+(str(e) if isinstance(e,ValueError) else "Проверьте поля формы."),"warning",operation=True)
+         return result
+     result["confirmation"]={"id":rid,"kind":kind,"revision":rev,"summary":summary,"status":"pending"}
+     return result
+@@ -174,7 +176,7 @@ def confirm_locked(db,scope,draft_id):
+     original=json.loads(row[0]);c=original.get("confirmation")
+     if original.get("workshop")!=w or not c or c.get("id")!=draft_id:raise ValueError("Нет готовой записи для подтверждения.")
+     if c.get("status")=="saved":
+-        return {"text":c["receipt"],"confirmedDraft":draft_id,"alreadySaved":True,"ui":original.get("ui",{})}
++        return {"text":c["receipt"],"confirmedDraft":draft_id,"alreadySaved":True,"ui":original.get("ui",{}),**({"savedDetails":c["details"]} if c.get("details") else {})}
+     if c.get("status")!="pending":raise ValueError("Черновик больше не доступен.")
+     from . import recipe_intent
+     problems=recipe_intent.proposal_errors(db,w,recipe_intent.turn_text(db,scope,draft_id),original)
+@@ -200,11 +202,14 @@ def confirm_locked(db,scope,draft_id):
+         a=domain.recipe_args({k:v for k,v in original["draft"].items() if k in domain.RECIPE_FIELDS})
+         if book.revision(db,w,"recipe",a)!=c["revision"]:raise domain.Conflict("Данные изменились. Подготовьте рецептуру заново.")
+         r=domain._save(db,w,key,a);summary="Рецептура сохранена: "+r["product"]+" / "+r["material"]
++        c["details"]=domain.explain(r)
+     else:raise ValueError("Неизвестный тип подтверждения.")
+     c.update(status="saved",receipt=summary)
++    from . import podmasterye_response as response
++    response.resolve_operation(original)
+     db.execute("UPDATE pm_turns SET result=? WHERE workspace=? AND chat=? AND rid=?",
+                (domain.encode(original),scope.workspace_id,scope.chat_id,draft_id))
+-    return {"text":summary,"confirmedDraft":draft_id,"alreadySaved":False,"ui":original.get("ui",{})}
++    return {"text":summary,"confirmedDraft":draft_id,"alreadySaved":False,"ui":original.get("ui",{}),**({"savedDetails":c["details"]} if c.get("details") else {})}
+ 
+ def previous_proposal(db,scope):
+     row=db.execute("""SELECT rid,result FROM pm_turns WHERE workspace=? AND chat=? AND result IS NOT NULL
+diff --git a/products/harness-platform/platform_core/podmasterye_chat_context.py b/products/harness-platform/platform_core/podmasterye_chat_context.py
+index a694676..520e930 100644
+--- a/products/harness-platform/platform_core/podmasterye_chat_context.py
++++ b/products/harness-platform/platform_core/podmasterye_chat_context.py
+@@ -58,12 +58,13 @@ class ChatContext:
+                     seen={r[0] for r in db.execute("SELECT request_id FROM native_batches WHERE scope_key=?",(chat_attachments.scope_key(scope),))}
+         out=[]
+         import hashlib
++        from . import podmasterye_response as response
+         for k,t,raw in rows:
+             r=json.loads(raw)
+             if r.get("route")=="model":
+                 k="ledger-receipt-"+hashlib.sha256(k.encode()).hexdigest()
+                 t="Служебная квитанция сервера по выполненной хозяйственной записи. Не новое поручение пользователя."
+-            if k not in seen:out.append((k,t,r["text"]))
++            if k not in seen:out.append((k,t,response.transcript(r,receipt_only=r.get("route")=="model")))
+         return out
+ 
+     async def sync_local(self,scope,token,rid):
+diff --git a/products/harness-platform/platform_core/podmasterye_domain.py b/products/harness-platform/platform_core/podmasterye_domain.py
+index b48f9a6..c87a204 100644
+--- a/products/harness-platform/platform_core/podmasterye_domain.py
++++ b/products/harness-platform/platform_core/podmasterye_domain.py
+@@ -237,7 +237,10 @@ def decide(store,scope,token,rid,text,form_context=None,view_context=None,attach
+             from .purchase_batches import origin
+             with origin(scope,rid):
+                 result,selected=router.choose(db,scope,rid,data_scope,text,ctx,view,attachments=bool(ids),has_files=has_files,faq=getattr(store,'faq',None))
+-        if result:actions.add_proposal(db,scope,rid,result,source_text=text)
++        if result:
++            from . import podmasterye_response as response
++            actions.add_proposal(db,scope,rid,result,source_text=text)
++            response.review(result)
+         route="local" if result else "model"
+         if result:result.update(role="assistant",requestId=rid,route=route,workshop=data_scope)
+         db.execute("INSERT INTO pm_turns VALUES(?,?,?,?,?,?,?)",(w,c,rid,text,route,encode(result) if result else None,started))
+@@ -268,54 +271,25 @@ def complete_from_session(store,scope,session_digest,rid,result):
+         return _complete_locked(db,scope,rid,result)
+ 
+ def _complete_locked(db,scope,rid,result):
+-    d=db.execute("SELECT result FROM pm_drafts WHERE workspace=? AND chat=? AND rid=?",(scope.workspace_id,scope.chat_id,rid)).fetchone()
+-    from . import podmasterye_workshops as workshops
++    from . import podmasterye_workshops as workshops, podmasterye_response as response
++    from . import podmasterye_agent_actions as actions, workshop_write_permissions as permissions
++    # This is the native worker's public answer, not its private reasoning.
++    # Preserve it through every proposal, permission, and receipt path.
+     result={**result,"route":"model","workshop":workshops.chat_workspace(db,scope)}
+     if not str(result.get("text") or "").strip() and not result.get("attachments"):
+         result["answerStatus"]="empty"
+         result["text"]="Модель завершила запрос без текста ответа. Автоматического повторного запроса не было."
++    answer=result["text"]
+     incomplete=result.get("answerStatus") in ("empty","truncated")
+-    original_text=result["text"] if incomplete else None
+-    a=db.execute("SELECT result FROM pm_accounting_drafts WHERE workspace=? AND chat=? AND rid=?",(scope.workspace_id,scope.chat_id,rid)).fetchone()
+-    if a:
+-        from . import podmasterye_book as book
+-        draft=json.loads(a[0]); result["accountingDraft"]=draft
+-        result["text"]="Подготовил форму «"+book.FIELDS[draft["operation"]][0]+"». Проверьте расчёт и подтвердите запись."
+-        result["ui"]={"page":book.PAGES[draft["operation"]]}
+-    if d:
+-        result["draft"]=json.loads(d[0])
+-        result["text"]="Подготовил форму рецептуры. "+explain(result["draft"])+" Проверьте данные и нажмите «Сохранить»."
+-        result["ui"]={"page":"products"}
+-    agent=db.execute("SELECT value FROM pm_agent_drafts WHERE workspace=? AND chat=? AND rid=?",(scope.workspace_id,scope.chat_id,rid)).fetchone()
+-    if agent:
+-        prepared=json.loads(agent[0])
+-        result.update({k:prepared[k] for k in ("draft","batchDraft","accountingDraft","formDraft","correctionDraft","recipeRevision","marketCard","marketResult","marketDraft","monitoringCard","bulkCard","materialSourceCard","materialSourceCards") if k in prepared})
+-        if any(k in prepared for k in ("marketCard","marketResult","marketDraft","monitoringCard","bulkCard","materialSourceCard","materialSourceCards","batchDraft")):
+-            result["ui"]={}
+-            result["text"]=prepared.get("text") or "Результат и управление доступны в карточке сообщения."
+-        else:
+-            result["ui"]={"page":prepared["page"]}
+-            missing=prepared["missing"]
+-            result["text"]="Заполнил форму. "+("Уточните: "+", ".join(missing)+"." if missing else "Проверьте данные перед сохранением.")
+-        if prepared.get("accountingDraft",{}).get("validationError"):
+-            result["text"]+=" "+prepared["accountingDraft"]["validationError"]
+-    from . import podmasterye_agent_actions as actions
++    response.attach_prepared(db,scope,rid,result)
+     actions.add_proposal(db,scope,rid,result)
+-    if result.get("confirmation"):
+-        result["text"]="Подготовил "+("пакет записей" if result["confirmation"]["kind"]=="batch" else "запись")+". Проверьте данные и подтвердите сохранение."
+-    from . import workshop_write_permissions as permissions
++    response.review(result)
+     if incomplete:
+-        # Preserve prepared forms and any real tool effects; never silently
+-        # auto-commit an unfinished model plan. A specific user confirmation
+-        # remains possible after reviewing the complete displayed draft.
+-        if result.get("confirmation"):
+-            result["text"]=original_text+"\n\n"+result["text"]+" Проверьте, что в черновике есть все нужные позиции."
+-        elif result["text"]!=original_text:
+-            result["text"]=original_text+"\n\n"+result["text"]
+-        if not any(result.get(k) for k in ("confirmation","bulkCard","monitoringCard","materialSourceCard","materialSourceCards","marketCard","marketResult","attachments")):
+-            result["text"]+="\n\nГотовой учётной записи для сохранения нет."
++        response.incomplete(result)
+     else:
+         result=permissions.finalize(db,scope,rid,result)
++    if result["text"]!=answer:
++        raise RuntimeError("Publication invariant: the native public answer was modified")
+     db.execute("UPDATE pm_turns SET result=? WHERE workspace=? AND chat=? AND rid=? AND route='model'",
+                (encode(result),scope.workspace_id,scope.chat_id,rid))
+     db.execute("UPDATE pm_route_decisions SET finished=?,outcome=? WHERE workspace=? AND chat=? AND rid=?",(int(time()*1000),"incomplete_response" if incomplete else "complete",scope.workspace_id,scope.chat_id,rid))
+diff --git a/products/harness-platform/platform_core/podmasterye_response.py b/products/harness-platform/platform_core/podmasterye_response.py
+new file mode 100644
+index 0000000..692fe56
+--- /dev/null
++++ b/products/harness-platform/platform_core/podmasterye_response.py
+@@ -0,0 +1,102 @@
++"""One response contract for Workshop turns.
++
++text is the public answer from the originating author (native model or local
++handler). Business forms and cards are data, not replacements for that answer.
++confirmation is the authoritative lifecycle of a prepared write. Server notices
++and verified sources are independent of text and cannot authorize a write.
++"""
++import json
++
++DRAFT_KEYS=("draft","batchDraft","accountingDraft","correctionDraft","formDraft","marketDraft")
++CARD_KEYS=("marketCard","marketResult","marketDraft","monitoringCard","bulkCard","materialSourceCard","materialSourceCards")
++PREPARED_KEYS=tuple(dict.fromkeys((*DRAFT_KEYS,*CARD_KEYS,"recipeRevision")))
++
++def note(result,code,text,level="info",*,operation=False):
++    """Server-authored, stable diagnostics; never mutate the author's answer."""
++    item={"code":code,"text":text,"level":level,"scope":"operation" if operation else "answer"}
++    notices=result.setdefault("serverNotices",[])
++    for i,old in enumerate(notices):
++        if old["code"]==code:
++            notices[i]=item
++            break
++    else:notices.append(item)
++    return result
++
++def resolve_operation(result):
++    # Once a proposal is saved or replaced, previous pending/failed-operation
++    # diagnostics no longer describe its current state. Answer warnings remain.
++    if "serverNotices" in result:
++        result["serverNotices"]=[n for n in result["serverNotices"] if n["scope"]!="operation"]
++        if not result["serverNotices"]:result.pop("serverNotices")
++    return result
++
++def attach_prepared(db,scope,rid,result):
++    key=(scope.workspace_id,scope.chat_id,rid)
++    def read(table,column):
++        row=db.execute("SELECT "+column+" FROM "+table+" WHERE workspace=? AND chat=? AND rid=?",key).fetchone()
++        return json.loads(row[0]) if row else None
++    accounting=read("pm_accounting_drafts","result")
++    if accounting:
++        from . import podmasterye_book as book
++        result["accountingDraft"]=accounting
++        result["ui"]={"page":book.PAGES[accounting["operation"]]}
++    recipe=read("pm_drafts","result")
++    if recipe:
++        result["draft"]=recipe
++        result["ui"]={"page":"products"}
++    prepared=read("pm_agent_drafts","value")
++    if prepared:
++        result.update({k:prepared[k] for k in PREPARED_KEYS if k in prepared})
++        result["ui"]={} if any(k in prepared for k in (*CARD_KEYS,"batchDraft")) else {"page":prepared["page"]}
++        if prepared.get("missing"):
++            note(result,"missing_fields","Уточните: "+", ".join(prepared["missing"])+".","warning",operation=True)
++        # Card-specific transport notices contain authoritative details that
++        # are not necessarily repeated by the model.
++        if any(k in prepared for k in CARD_KEYS) and prepared.get("text"):
++            note(result,"card_status",prepared["text"],operation=True)
++    return result
++
++def review(result):
++    """Describe incomplete forms without inventing a confirmation."""
++    if result.get("confirmation"):return result
++    d=result.get("accountingDraft") or {}
++    missing=d.get("missing")
++    if missing:
++        note(result,"missing_fields","Уточните: "+", ".join(missing)+".","warning",operation=True)
++    if d.get("validationError"):
++        note(result,"form_validation",d["validationError"],"warning",operation=True)
++    if any(result.get(k) for k in DRAFT_KEYS) and not any(n.get("scope")=="operation" for n in result.get("serverNotices",[])):
++        note(result,"unconfirmed_form","Форма подготовлена. Запись не проведена; проверьте данные в форме.",operation=True)
++    return result
++
++def incomplete(result):
++    if result.get("confirmation"):
++        note(result,"incomplete_proposal","Ответ модели неполный. Проверьте, что в черновике есть все нужные позиции. Автоматического сохранения не было.","warning")
++    elif not any(result.get(k) for k in (*CARD_KEYS,"attachments")):
++        note(result,"incomplete_no_write","Готовой учётной записи для сохранения нет.","warning")
++    return result
++
++def evidence(result,found):
++    if found:
++        result["sourceEvidence"]=[{"url":url,"label":label} for url,label in found]
++    return result
++
++def transcript(result,*,receipt_only=False):
++    """Publish a local exchange or a genuine commit receipt to native history.
++
++    A completed model answer already lives in native history. Never insert a
++    second copy of it as if it were the server's receipt.
++    """
++    confirmation=result.get("confirmation") or {}
++    if receipt_only:
++        parts=[confirmation.get("receipt","")]
++        if confirmation.get("details"):parts.append(confirmation["details"])
++    else:
++        parts=[result.get("text","")]
++        if confirmation.get("status")=="saved":
++            parts.append(confirmation.get("receipt",""))
++            if confirmation.get("details"):parts.append(confirmation["details"])
++        elif confirmation.get("status")=="pending":
++            parts.append("Черновик подготовлен; запись не проведена.")
++        parts.extend(n["text"] for n in result.get("serverNotices",[]))
++    return "\n\n".join(dict.fromkeys(p for p in parts if p))
+diff --git a/products/harness-platform/platform_core/workshop_write_permissions.py b/products/harness-platform/platform_core/workshop_write_permissions.py
+index 8755177..8854f95 100644
+--- a/products/harness-platform/platform_core/workshop_write_permissions.py
++++ b/products/harness-platform/platform_core/workshop_write_permissions.py
+@@ -141,44 +141,37 @@ def sources(db,scope,rid):
+     return list(out.items())[:8]
+ 
+ def finalize(db,scope,rid,result):
+-    """The authoritative proposal and ledger mutation commit atomically."""
+-    from . import podmasterye_agent_actions as actions
++    """Authorize and publish the authoritative receipt, never replace text."""
++    from . import podmasterye_agent_actions as actions, podmasterye_response as response
+     c=result.get("confirmation")
+     mode,needs_web=turn_mode(db,scope,rid)
+     if not c:
+         market_only=(any(isinstance(result.get(k),(dict,list)) and bool(result.get(k)) for k in ("marketCard","marketResult","marketJob","bulkCard","materialSourceCard","materialSourceCards","monitoringCard"))
+                      and not any(k in result for k in ("accountingDraft","formDraft","correctionDraft","draft","recipeRevision","batchDraft")))
+         if mode!="confirm" and not result.get("confirmedDraft") and not result.get("legacyReviewRequired") and not market_only:
+-            result["text"]+="\n\nУчётная запись не проведена: нет полной проверенной операции."
++            response.note(result,"no_verified_write","Учётная запись не проведена: нет полной проверенной операции.","warning",operation=True)
+         return result
+     if c["status"]!="pending":return result
+     found=sources(db,scope,rid)
+-    suffix="\n\nИсточники:\n"+"\n".join(f"{label}: {url}" for url,label in found) if found else ""
+-    if mode=="confirm":
+-        if suffix:result["text"]+=suffix
+-        return result
++    response.evidence(result,found)
++    if mode=="confirm":return result
+     raw=db.execute("SELECT text FROM pm_turns WHERE workspace=? AND chat=? AND rid=?",(scope.workspace_id,scope.chat_id,rid)).fetchone()
+     kind=c["kind"]
+     op="recipe" if kind=="recipe" else result.get("accountingDraft",{}).get("operation")
+     authorized=raw and (op in targets(raw[0]) or (direct_confirmation(raw[0]) and result.get("legacyReprepared") is True))
+     if not authorized or result.get("legacyReviewRequired") or not safe(result):
+-        result["text"]="Для этой операции необходимо подтвердить конкретную запись. Данные не изменены."+suffix
+-        return result
++        return response.note(result,"confirmation_required","Для этой операции необходимо подтвердить конкретную запись. Данные не изменены.","warning",operation=True)
+     if needs_web and not found:
+-        result["text"]="Поиск не дал подтверждённого источника. Запись не проведена; проверьте данные и подтвердите сохранение."+suffix
+-        return result
++        return response.note(result,"source_unverified","Поиск не дал подтверждённого источника. Запись не проведена; проверьте данные и подтвердите сохранение.","warning",operation=True)
+     db.execute("SAVEPOINT pm_authorized_commit")
+     try:
+         db.execute("UPDATE pm_turns SET result=? WHERE workspace=? AND chat=? AND rid=?",(domain.encode(result),scope.workspace_id,scope.chat_id,rid))
+         receipt=actions.confirm_locked(db,scope,rid)
+         result=json.loads(db.execute("SELECT result FROM pm_turns WHERE workspace=? AND chat=? AND rid=?",(scope.workspace_id,scope.chat_id,rid)).fetchone()[0])
+-        result["text"]=receipt["text"]
+-        if c["kind"]=="recipe":result["text"]+=". "+domain.explain(result["draft"])
+-        result["text"]+=suffix
+         result["confirmedDraft"]=rid
+         result["autoSaved"]=True
+     except (ValueError,KeyError,TypeError) as e:
+         db.execute("ROLLBACK TO pm_authorized_commit")
+-        result["text"]="Не удалось провести запись. "+str(e)+". Данные не изменены."+suffix
++        response.note(result,"commit_failed","Не удалось провести запись. "+str(e)+". Данные не изменены.","warning",operation=True)
+     finally:db.execute("RELEASE pm_authorized_commit")
+     return result
+diff --git a/products/harness-platform/tests/browser/test_response_envelope_v66_ui.py b/products/harness-platform/tests/browser/test_response_envelope_v66_ui.py
+new file mode 100644
+index 0000000..567334f
+--- /dev/null
++++ b/products/harness-platform/tests/browser/test_response_envelope_v66_ui.py
+@@ -0,0 +1,65 @@
++"""Model answer, server lifecycle and cards remain separate in the real UI."""
++from playwright.sync_api import expect
++from test_podmasterye_independent_ui import IndependentUI,P
++from platform_core import podmasterye_domain as domain,podmasterye_agent_forms as forms
++
++ANSWER="**Результат проверки:** база пуста.\n\n| Позиция | Норма |\n|---|---|\n| Ластик | 1 на 50 изделий |\n\nПолное пояснение модели."
++
++class ResponseEnvelopeUI(IndependentUI):
++    def test_public_answer_and_authoritative_status_survive_save_and_reload(self):
++        self.sign_in();p=self.page;store=self.app.state.identity
++        token=store.login(self.login,P)
++        chat=p.evaluate("window.PMChatId")
++        scope=store.resolve_chat(token,chat)
++        def reply(route):
++            args=route.request.post_data_json;rid=args["requestId"]
++            kind,_=domain.decide(store,scope,token,rid,args["text"],view_context=args.get("viewContext"))
++            self.assertEqual(kind,"model")
++            a=dict(product="Оберег",material="Ластик",unit="шт",pack_quantity=1,usage_quantity=1,usage_products=50,pack_price="100")
++            with store._write() as db:
++                forms.save_draft(db,scope,rid,{"draft":domain.preview(a),"page":"products","missing":[]})
++            result=domain.complete(store,scope,token,rid,{"role":"assistant","text":ANSWER,"requestId":rid})
++            route.fulfill(json=result)
++        p.route("**/api/chats/*/turns",reply)
++        a=self.ask("Подготовьте сведения для проверки.")
++        self.assertEqual(a["text"],ANSWER)
++        self.assertEqual(a["confirmation"]["status"],"pending")
++        p.unroute("**/api/chats/*/turns",reply)
++        msg=p.locator('.message.assistant[data-request-id="'+a["requestId"]+'"]')
++        expect(msg.locator(".pm-answer-content strong")).to_have_text("Результат проверки:")
++        expect(msg.locator(".pm-answer-content table tbody tr")).to_have_count(1)
++        expect(msg.locator(".pm-operation-status")).to_have_text("Черновик — не сохранён")
++        card=msg.locator('[data-pm-chat-card="proposal"]')
++        toggle=card.locator(".pm-chat-card-toggle")
++        toggle.click()
++        expect(msg.locator(".pm-operation-status")).to_be_visible()
++        expect(msg.locator(".pm-answer-content")).to_contain_text("Полное пояснение модели.")
++        p.reload();self.ready()
++        expect(msg.locator(".pm-operation-status")).to_have_text("Черновик — не сохранён")
++        expect(msg.locator(".pm-answer-content table tbody tr")).to_have_count(1)
++        expect(card.locator(".pm-chat-card-body")).not_to_be_visible()
++        toggle.click()
++        card.get_by_role("button",name="Сохранить",exact=True).click()
++        expect(msg.locator(".pm-operation-status")).to_have_text("Запись сохранена")
++        expect(msg.locator(".pm-server-status")).to_contain_text("Рецептура сохранена")
++        expect(msg.locator(".pm-answer-content")).to_contain_text("Полное пояснение модели.")
++        expect(card.get_by_role("button",name="Сохранить",exact=True)).to_be_disabled()
++        self.assertEqual(len(self.call("/api/production")["materials"]),1)
++        p.reload();self.ready()
++        expect(msg.locator(".pm-operation-status")).to_have_text("Запись сохранена")
++        expect(msg.locator(".pm-answer-content table tbody tr")).to_have_count(1)
++        expect(msg.locator(".pm-answer-content")).to_contain_text("Полное пояснение модели.")
++
++    def test_separate_warnings_and_source_evidence(self):
++        self.sign_in();p=self.page
++        fixture={"role":"assistant","text":ANSWER,"requestId":"envelope-safety","route":"model",
++                 "serverNotices":[{"code":"commit_failed","text":"Контрольный отказ <img src=x onerror=alert(1)>","level":"warning","scope":"operation"}],
++                 "sourceEvidence":[{"label":"прочитанная страница","url":"https://example.com/fixture"},{"label":"опасная ссылка","url":"javascript:alert(1)"}]}
++        p.route("**/api/chats/*/messages",lambda route:route.fulfill(json=[fixture]))
++        p.reload();self.ready()
++        msg=p.locator('.message.assistant[data-request-id="envelope-safety"]')
++        expect(msg.locator(".pm-answer-content")).to_contain_text("Полное пояснение модели.")
++        expect(msg.locator(".pm-server-status")).to_contain_text("Контрольный отказ <img src=x onerror=alert(1)>")
++        expect(msg.locator(".pm-server-status img")).to_have_count(0)
++        expect(msg.locator(".pm-server-status a")).to_have_count(1)
++        expect(msg.locator(".pm-server-status a")).to_have_attribute("href","https://example.com/fixture")
+diff --git a/products/harness-platform/tests/test_market_quantity_domain_boundaries.py b/products/harness-platform/tests/test_market_quantity_domain_boundaries.py
+index f1f5900..69a784c 100644
+--- a/products/harness-platform/tests/test_market_quantity_domain_boundaries.py
++++ b/products/harness-platform/tests/test_market_quantity_domain_boundaries.py
+@@ -122,7 +122,8 @@ class DomainBoundaries(unittest.TestCase):
+                 result=permissions.finalize(self.store._db,None,"fixture-turn",message)
+                 self.assertEqual(result["text"],"Сбор поставлен в очередь.")
+             book_result=permissions.finalize(self.store._db,None,"fixture-turn",{"text":"Запрос обработан.","accountingDraft":{},"marketResult":{}})
+-            self.assertIn("Учётная запись не проведена",book_result["text"])
++            self.assertEqual(book_result["text"],"Запрос обработан.")
++            self.assertIn("Учётная запись не проведена",book_result["serverNotices"][0]["text"])
+             self.assertEqual(self.store._db.total_changes,before)
+ 
+     def test_aggregate_legacy_migration_cannot_publish_a_false_zero(self):
+diff --git a/products/harness-platform/tests/test_response_envelope_v66.py b/products/harness-platform/tests/test_response_envelope_v66.py
+new file mode 100644
+index 0000000..51232e3
+--- /dev/null
++++ b/products/harness-platform/tests/test_response_envelope_v66.py
+@@ -0,0 +1,128 @@
++"""Lossless public answer and authoritative server state are independent."""
++import json,sqlite3
++from uuid import uuid4
++from unittest.mock import patch
++from platform_core import podmasterye_response as response, podmasterye_domain as domain
++from platform_core import podmasterye_agent_forms as forms,podmasterye_agent_actions as actions
++from platform_core import podmasterye_book as book
++from tests.test_web_batch_v55 import BatchV55
++from tests.test_podmasterye_foundation import Foundation
++
++ANSWER="**Результат проверки:** база пуста.\n\n| Позиция | Норма |\n|---|---|\n| Ластик | 1 на 50 изделий |\n\nЭто пояснение модели должно сохраниться полностью."
++def recipe(name="Ластик",products=50):
++    return {"material":name,"product":"Оберег","unit":"шт","pack_quantity":1,"usage_quantity":1,"usage_products":products,"pack_price":"100"}
++
++class ResponseEnvelope(BatchV55):
++    def finish(self,rid,expected=ANSWER,**extra):
++        r=domain.complete(self.identity,self.scope,self.token,rid,{"role":"assistant","text":expected,"requestId":rid,**extra})
++        self.assertEqual(r["text"],expected)
++        stored=json.loads(self.identity._db.execute("SELECT result FROM pm_turns WHERE rid=?",(rid,)).fetchone()[0])
++        self.assertEqual(r,stored)
++        self.assertEqual(domain.history(self.identity,self.token,self.scope,50)[-1],r)
++        return r
++    def confirm(self,rid):
++        return actions.confirm_from_button(self.identity,self.scope,self.token,rid)
++    def test_batch_keeps_full_answer_on_preview_confirm_replay(self):
++        rid="envelope-batch"
++        t=self.start(rid,"Подготовьте состав изделия")
++        items=[recipe("Материал "+str(i),i+1) for i in range(17)]
++        t.call_tool("prepare_recipes",{"recipes":items})
++        r=self.finish(rid)
++        self.assertEqual(r["confirmation"]["status"],"pending")
++        self.assertEqual(len(r["batchDraft"]["entries"]),17)
++        self.assertEqual(self.count("pm_recipe"),0)
++        receipt=self.confirm(rid)
++        self.assertEqual(self.count("pm_recipe"),17)
++        self.assertEqual(self.confirm(rid),receipt)
++        history=domain.history(self.identity,self.token,self.scope,50)
++        original=next(x for x in history if x["role"]=="assistant" and x["requestId"]==rid)
++        self.assertEqual(original["text"],ANSWER)
++        self.assertEqual(original["confirmation"]["status"],"saved")
++        self.assertIn("17",original["confirmation"]["receipt"])
++    def test_invalid_batch_and_ratio_guard_keep_answer(self):
++        t=self.start("invalid","Подготовьте состав")
++        t.call_tool("prepare_recipes",{"recipes":[recipe(),{**recipe(),"product":"Другой","pack_quantity":2}]})
++        r=self.finish("invalid")
++        self.assertNotIn("confirmation",r)
++        self.assertTrue(r["batchDraft"]["problems"])
++        self.assertIn("batch_validation",{x["code"] for x in r["serverNotices"]})
++        self.assertEqual(self.count("pm_materials"),0)
++        t=self.start("ratio","ластик, 1 штука на 50 единиц изделия")
++        t.call_tool("prepare_recipe",{**recipe(),"pack_quantity":50,"usage_products":1})
++        r=self.finish("ratio")
++        self.assertNotIn("confirmation",r)
++        self.assertIn("recipe_validation",{x["code"] for x in r["serverNotices"]})
++        self.assertEqual(self.count("pm_materials"),0)
++    def test_legacy_recipe_and_accounting_forms(self):
++        self.start("legacy-r","Подготовьте запись")
++        a=domain.preview(recipe())
++        with self.identity._write() as db:
++            db.execute("INSERT INTO pm_drafts(workspace,chat,rid,args,result) VALUES(?,?,?,?,?)",(self.scope.workspace_id,self.scope.chat_id,"legacy-r",domain.encode(recipe()),domain.encode(a)))
++        r=self.finish("legacy-r");self.assertEqual(r["confirmation"]["kind"],"recipe")
++        self.start("legacy-a","Подготовьте учётную форму")
++        with self.identity._write() as db:
++            a=book.preview_action(db,self.scope.workspace_id,"product",{"name":"Новый товар"})
++            db.execute("INSERT INTO pm_accounting_drafts(workspace,chat,rid,args,result) VALUES(?,?,?,?,?)",(self.scope.workspace_id,self.scope.chat_id,"legacy-a",domain.encode(a["arguments"]),domain.encode(a)))
++        r=self.finish("legacy-a");self.assertEqual(r["confirmation"]["kind"],"accounting")
++    def test_forms_and_card_payloads_are_independent(self):
++        # Presentation projection only: no external job is initiated.
++        for key in ("marketCard","marketResult","monitoringCard","bulkCard","materialSourceCard","materialSourceCards","formDraft"):
++            rid="projection-"+key
++            self.start(rid,"Подготовьте сведения для проверки")
++            payload={"form":"workshop_settings","arguments":{"name":"Тест"}} if key=="formDraft" else ([{"inspection_id":"fixture"}] if key=="materialSourceCards" else {"fixture":True})
++            with self.identity._write() as db:
++                forms.save_draft(db,self.scope,rid,{key:payload,"page":"products","missing":[],"text":"Серверная информация."})
++            r=self.finish(rid)
++            self.assertEqual(r[key],payload)
++            if key!="formDraft":self.assertIn("card_status",{n["code"] for n in r["serverNotices"]})
++        self.assertEqual(self.count("pm_recipe"),0)
++    def test_auto_save_retains_model_answer_and_true_receipt(self):
++        t=self.start("autosave","Сохрани рецепт изделия")
++        t.call_tool("prepare_recipe",recipe())
++        r=self.finish("autosave")
++        self.assertTrue(r["autoSaved"])
++        self.assertEqual(r["confirmation"]["status"],"saved")
++        self.assertIn("2.00",r["confirmation"]["details"])
++        self.assertEqual(self.count("pm_recipe"),1)
++        actual=response.transcript(r,receipt_only=True)
++        self.assertNotIn(ANSWER,actual)
++        self.assertIn(r["confirmation"]["receipt"],actual)
++    def test_incomplete_answer_cannot_autosave(self):
++        t=self.start("incomplete","Сохрани рецепт изделия")
++        t.call_tool("prepare_recipe",recipe())
++        r=self.finish("incomplete",answerStatus="truncated")
++        self.assertEqual(r["confirmation"]["status"],"pending")
++        self.assertFalse(r.get("autoSaved"))
++        self.assertIn("incomplete_proposal",{n["code"] for n in r["serverNotices"]})
++        self.assertEqual(self.count("pm_recipe"),0)
++    def test_failed_commit_keeps_text_and_no_mutation(self):
++        t=self.start("commit-failed","Сохрани рецепт изделия")
++        t.call_tool("prepare_recipe",recipe())
++        with patch.object(actions,"confirm_locked",side_effect=domain.Conflict("Контрольный отказ")):
++            r=self.finish("commit-failed")
++        self.assertEqual(r["confirmation"]["status"],"pending")
++        self.assertIn("commit_failed",{n["code"] for n in r["serverNotices"]})
++        self.assertEqual(self.count("pm_recipe"),0)
++        self.confirm("commit-failed")
++        old=json.loads(self.identity._db.execute("SELECT result FROM pm_turns WHERE rid='commit-failed'").fetchone()[0])
++        self.assertEqual(old["text"],ANSWER)
++        self.assertFalse(old.get("serverNotices"))
++
++class NativeResponseEnvelope(Foundation):
++    def test_native_final_text_matches_api_history_and_replay(self):
++        h,c=self.actor("buyer")
++        rid="native-response-envelope"
++        text="Добавь обе краски. Цены потом. fixture-batch-v55:"
++        r=self.turn(h,c,rid,text)
++        self.assertEqual(r.status_code,200,r.text)
++        v=r.json()
++        self.assertEqual(v.get("confirmation",{}).get("status"),"pending",v)
++        with sqlite3.connect(self.root/"chats/native-chats.sqlite3") as db:
++            events=json.loads(db.execute("SELECT events FROM native_batches WHERE request_id=? AND action='turn'",(rid,)).fetchone()[0])
++        msg=next(e["data"]["message"] for e in reversed(events) if e["type"]=="assistant/message")
++        public="".join(b["text"] for b in msg["content"] if b["type"]=="text")
++        self.assertEqual(public,"Подготовил обе позиции.")
++        self.assertEqual(v["text"],public)
++        self.assertEqual(self.turn(h,c,rid,text).json(),v)
++        self.assertEqual(self.c.get(f"/api/chats/{c}/messages",headers=h).json()[-1]["text"],public)
++        self.assertEqual(self.c.get("/api/production",headers=h).json()["materials"],[])
+diff --git a/products/harness-platform/tests/test_visible_answer_v60.py b/products/harness-platform/tests/test_visible_answer_v60.py
+index c6ded3c..374e571 100644
+--- a/products/harness-platform/tests/test_visible_answer_v60.py
++++ b/products/harness-platform/tests/test_visible_answer_v60.py
+@@ -45,7 +45,7 @@ class VisibleAnswer(Foundation):
+         self.assertEqual(v["answerStatus"],"truncated",v)
+         self.assertEqual(v["confirmation"]["status"],"pending",v)
+         self.assertIn("исчерпан лимит",v["text"])
+-        self.assertIn("все нужные позиции",v["text"])
++        self.assertIn("все нужные позиции"," ".join(n["text"] for n in v["serverNotices"]))
+         self.assertFalse(v.get("autoSaved"))
+         self.assertEqual(self.c.get("/api/production",headers=h).json()["materials"],[])
+         r=self.c.post(f"/api/chats/{c}/confirm",headers=h,json={"draftId":"v60-draft"})
+diff --git a/products/harness-platform/tests/test_workshop_permissions_v30.py b/products/harness-platform/tests/test_workshop_permissions_v30.py
+index 9b47d4c..25903f8 100644
+--- a/products/harness-platform/tests/test_workshop_permissions_v30.py
++++ b/products/harness-platform/tests/test_workshop_permissions_v30.py
+@@ -163,7 +163,7 @@ class Mixed(unittest.TestCase):
+             request={"requestId":"mixed","text":"Найди цены на ЛДСП 16 мм и сохрани рецептуру изделия Оберег с расходом 1 штука; QA-MIXED-WORKSHOP"}
+             r=self.c.post(url,headers=h,json=request);self.assertEqual(r.status_code,200,r.text)
+             m=r.json();self.assertEqual(m["confirmation"]["status"],"saved",m)
+-            self.assertIn("18.75",m["text"]);self.assertIn("https://example.com/reference",m["text"])
++            self.assertIn("18.75",m["confirmation"]["details"]);self.assertIn("https://example.com/reference",[s["url"] for s in m["sourceEvidence"]])
+             self.assertEqual([x[0].split("/")[-1] for x in calls],["search","fetch"])
+             self.assertEqual(calls[0][1]["query"],"цены на ЛДСП 16 мм")
+             self.assertNotIn("Оберег",json.dumps(calls,ensure_ascii=False))
+-- 
+2.43.0
+
