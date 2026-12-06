@@ -1,0 +1,576 @@
+From 4ca76d6753501c17471a9e03deddec8a7511d7d9 Mon Sep 17 00:00:00 2001
+From: Workshop Release <release@mastersckaya.ru>
+Date: Sun, 6 Dec 2026 14:39:36 +0000
+Subject: [PATCH] Preserve terminal rejection causes and distinguish active
+ catalogue from archive
+
+---
+ .../native/web/podmasterye.js                 |  19 +++-
+ .../platform_core/podmasterye_domain.py       |  28 +++--
+ .../platform_core/podmasterye_matrix.py       |   8 +-
+ .../platform_core/podmasterye_mcp.py          |   2 +-
+ .../podmasterye_request_intent.py             |  17 +--
+ .../platform_core/podmasterye_scoped.py       |  22 ++--
+ .../podmasterye_turn_lifecycle.py             | 106 +++++++++++++-----
+ ...terminal_outcomes_active_catalog_v70_ui.py |  63 +++++++++++
+ ...st_terminal_outcomes_active_catalog_v70.py | 103 +++++++++++++++++
+ 9 files changed, 306 insertions(+), 62 deletions(-)
+ create mode 100644 products/harness-platform/tests/browser/test_terminal_outcomes_active_catalog_v70_ui.py
+ create mode 100644 products/harness-platform/tests/test_terminal_outcomes_active_catalog_v70.py
+
+diff --git a/products/harness-platform/native/web/podmasterye.js b/products/harness-platform/native/web/podmasterye.js
+index f83ff80..5bac7ee 100644
+--- a/products/harness-platform/native/web/podmasterye.js
++++ b/products/harness-platform/native/web/podmasterye.js
+@@ -5,7 +5,13 @@ async function api(url,options={}){
+   if(window.PMWorkshopId&&/^\/api\/(accounting|production|integrations|materials|calculator\/save)(?:[/?]|$)/.test(url)){const u=new URL(url,location.origin);u.searchParams.set('workshop',window.PMWorkshopId);url=u.pathname+u.search;}
+   const r=await fetch(url,{cache:'no-store',credentials:'same-origin',...options});
+   const d=await r.json().catch(()=>({}));
+-  if(!r.ok){
++  // A published terminal chat receipt carries the actual failure status.
++  // Render it in history rather than leaving its request ID in the composer.
++  const terminalReceipt=/^\/api\/chats\/[^/]+\/turns$/.test(url)&&options.method==='POST'&&
++    d.role==='assistant'&&typeof d.requestId==='string'&&d.answerStatus==='interrupted'&&
++    d.retryPolicy==='new_request'&&d.error===d.turnOutcome&&
++    ({payment_required:402,provider_balance:503})[d.turnOutcome]===r.status;
++  if(!r.ok&&!terminalReceipt){
+     const messages={
+       provider_key:admin?'Провайдер выбранной модели не подключён. Добавьте API-ключ в администрировании → API-ключи.':'Провайдер выбранной модели не подключён. Обратитесь к администратору сервиса.',
+       provider_connection:'Провайдер выбранной модели недоступен. Попробуйте позже.',
+@@ -15,7 +21,7 @@ async function api(url,options={}){
+       turn_unconfirmed:'Ответ пока недоступен. Повторите отправку для проверки состояния прежнего запроса; новый платный вызов без проверки не выполняется.',
+       model_wait_cancelled:'Ожидание запроса отменено.',
+     };
+-    const e=new Error(r.status===402?(d.error==='payment_required'?'Недостаточно монет для безопасного резерва полного запроса к ИИ. Резерв — не окончательное списание. Параметры модели не сокращены.':'Недостаточно средств для операции.'):messages[d.error]||d.error||d.detail||'Не удалось выполнить запрос.');
++    const e=new Error(r.status===402?(d.error==='payment_required'?'Недостаточно монет для безопасного резерва запроса к ИИ. Пополните баланс. Резерв — не окончательное списание.':'Недостаточно средств для операции.'):messages[d.error]||d.error||d.detail||'Не удалось выполнить запрос.');
+     e.status=r.status;e.code=d.error;throw e;
+   }
+   return d;
+@@ -121,7 +127,12 @@ function row(parent,text,role='assistant',receipt){
+       const actions=document.createElement('div');actions.className='pm-message-retry-actions';
+       const retry=document.createElement('button');retry.type='button';retry.className='secondary';retry.textContent='Повторить как новый запрос';
+       retry.onclick=()=>window.PMRetryTurn?.(original);
+-      actions.append(retry);node.append(actions);
++      actions.append(retry);
++      if(receipt.turnOutcome==='payment_required'){
++        const fund=document.createElement('button');fund.type='button';fund.className='secondary';fund.textContent='Пополнить баланс';
++        fund.onclick=()=>navigate('wallet');actions.append(fund);
++      }
++      node.append(actions);
+     }
+   }
+   if(role==='assistant'&&(receipt?.confirmation||hasAgentDraft(receipt))){
+@@ -455,7 +466,7 @@ async function initMember(){
+       const m=await post('/api/chats/'+encodeURIComponent(chat)+'/turns',pending.body);
+       stopLive();
+       pending=null;
+-      const interrupted=m.turnOutcome==='unconfirmed';
++      const interrupted=m.answerStatus==='interrupted'&&m.retryPolicy==='new_request';
+       if(!interrupted)composer.committed(ids);
+       input.value='';composer.resize();
+       const known=new Set([...messages.querySelectorAll('[data-request-id]')].map(el=>el.dataset.requestId+':'+(el.classList.contains('user')?'user':'assistant')));
+diff --git a/products/harness-platform/platform_core/podmasterye_domain.py b/products/harness-platform/platform_core/podmasterye_domain.py
+index c87a204..f16b2c5 100644
+--- a/products/harness-platform/platform_core/podmasterye_domain.py
++++ b/products/harness-platform/platform_core/podmasterye_domain.py
+@@ -176,21 +176,33 @@ def save_recipe(store,token,rid,args,workshop_id=None):
+         _,account=_principal(db,token);workspace=workshops.resolve(db,account,workshop_id)
+         return _save(db,workspace,"manual:"+key_id(rid),args)
+ 
++def catalog_counts(db,workspace):
++    """Active and archived catalogs are separate views of the same records."""
++    active={};archived={}
++    for k,t in (("products","pm_products"),("materials","pm_materials"),("workers","pm_workers")):
++        groups=dict(db.execute("SELECT archived,count(*) FROM "+t+" WHERE workspace=? GROUP BY archived",(workspace,)))
++        active[k]=groups.get(0,0);archived[k]=groups.get(1,0)
++    groups=dict(db.execute("""SELECT p.archived,count(*) FROM pm_recipe r
++        JOIN pm_products p ON p.id=r.product WHERE p.workspace=? GROUP BY p.archived""",(workspace,)))
++    active["recipes"]=groups.get(0,0);archived["recipes"]=groups.get(1,0)
++    return active,archived
++
+ def state(db,workspace):
+     from . import podmasterye_quality as quality
+     qp=quality.policy(db,workspace);_,scrap=quality.rates(qp)
+-    mats=[dict(id=r[0],name=r[1],pack_quantity=r[2],pack_price=r[3],base_unit=r[4],category=r[5],stock=None)
+-          for r in db.execute("SELECT id,name,pack,price,unit,category FROM pm_materials WHERE workspace=? ORDER BY normalized",(workspace,))]
++    mats=[dict(id=r[0],name=r[1],pack_quantity=r[2],pack_price=r[3],base_unit=r[4],category=r[5],stock=None,archived=False)
++          for r in db.execute("SELECT id,name,pack,price,unit,category FROM pm_materials WHERE workspace=? AND archived=0 ORDER BY normalized",(workspace,))]
+     products=[]
+-    for pid,name in db.execute("SELECT id,name FROM pm_products WHERE workspace=? ORDER BY normalized",(workspace,)):
+-        rows=[{**preview(dict(product=name,material=mn,pack_quantity=pack,usage_quantity=qty,pack_price=price,unit=unit,**rq.fields(products))), "material_id":mid}
+-              for mid,mn,pack,price,qty,unit,products in db.execute("""SELECT m.id,m.name,m.pack,m.price,r.qty,m.unit,r.usage_products FROM pm_recipe r JOIN pm_materials m ON m.id=r.material
++    for pid,name in db.execute("SELECT id,name FROM pm_products WHERE workspace=? AND archived=0 ORDER BY normalized",(workspace,)):
++        rows=[{**preview(dict(product=name,material=mn,pack_quantity=pack,usage_quantity=qty,pack_price=price,unit=unit,**rq.fields(products))), "material_id":mid,"archived":bool(archived)}
++              for mid,mn,pack,price,qty,unit,products,archived in db.execute("""SELECT m.id,m.name,m.pack,m.price,r.qty,m.unit,r.usage_products,m.archived FROM pm_recipe r JOIN pm_materials m ON m.id=r.material
+                 WHERE r.product=? AND m.workspace=? ORDER BY m.normalized""",(pid,workspace))]
+-        complete=bool(rows) and all(x["pack_price"] is not None for x in rows)
++        complete=bool(rows) and all(x["pack_price"] is not None and not x["archived"] for x in rows)
+         total=sum((rq.exact(x["pack_price"])*rq.rate(x["usage_quantity"],x.get("usage_products",1))/x["pack_quantity"] for x in rows),rq.exact(0)) if complete else None
+-        products.append(dict(id=pid,name=name,recipe=rows,material_cost_rub=rq.fixed(total) if complete else None,
++        products.append(dict(id=pid,name=name,recipe=rows,archived=False,material_cost_rub=rq.fixed(total) if complete else None,
+                              planned_material_cost_with_scrap_rub=rq.fixed(total/(1-rq.exact(scrap))) if complete else None))
+-    return {"materials":mats,"products":products,"quality_policy":qp}
++    _,archived=catalog_counts(db,workspace)
++    return {"materials":mats,"products":products,"quality_policy":qp,"archivedCounts":archived}
+ 
+ def read_state(store,token,workshop_id=None):
+     from . import podmasterye_workshops as workshops
+diff --git a/products/harness-platform/platform_core/podmasterye_matrix.py b/products/harness-platform/platform_core/podmasterye_matrix.py
+index f9b1bf4..d767d2c 100644
+--- a/products/harness-platform/platform_core/podmasterye_matrix.py
++++ b/products/harness-platform/platform_core/podmasterye_matrix.py
+@@ -35,8 +35,10 @@ def dates(s):
+ 
+ def name_key(value):
+     return tuple(norm(value).split())
+-def read_material(db,w,name):
+-    allrows=db.execute("SELECT id,name FROM pm_materials WHERE workspace=? ORDER BY normalized",(w,)).fetchall()
++def read_material(db,w,name,*,include_archived=False):
++    # Active lookups exclude the archive; explicit historical consumption
++    # keeps its original accounting objects.
++    allrows=db.execute("SELECT id,name FROM pm_materials WHERE workspace=?"+("" if include_archived else " AND archived=0")+" ORDER BY normalized",(w,)).fetchall()
+     exact=[r for r in allrows if name_key(r[1])==name_key(name)]
+     if len(exact)==1:return exact[0]
+     def stems(value):
+@@ -65,7 +67,7 @@ def specific(db,w,t):
+     for kind,pat in patterns:
+         m=re.fullmatch(pat,t)
+         if not m:continue
+-        found=read_material(db,w,m[1])
++        found=read_material(db,w,m[1],include_archived=kind=="consumption")
+         out={"matrixId":{"stock":"A-R13","consumption":"A-R14","planning":"A-R15"}[kind],"matrixVersion":VERSION}
+         if not found:
+             return {**out,"unresolved":True,"text":"Не нашёл однозначный материал. Укажите его точное название из справочника.","ui":{"page":"materials"}}
+diff --git a/products/harness-platform/platform_core/podmasterye_mcp.py b/products/harness-platform/platform_core/podmasterye_mcp.py
+index 1b12bc4..af82108 100644
+--- a/products/harness-platform/platform_core/podmasterye_mcp.py
++++ b/products/harness-platform/platform_core/podmasterye_mcp.py
+@@ -20,7 +20,7 @@ class ProductionTools:
+         self.digest=hashlib.sha256(grant.encode()).hexdigest() if grant else ""
+         with self.store._lock:self.authorize(self.store._db)
+         self.tools={
+-            "production_state":Capability("production_state","Получить текущие материалы, изделия и материальную себестоимость из БД.",{"type":"object","properties":{},"additionalProperties":False},self.snapshot),
++            "production_state":Capability("production_state","Получить только активные материалы, изделия и материальную себестоимость из БД. archivedCounts — число архивных записей отдельно; они не являются действующими, не предлагай их для нового состава. Историю и архив смотри через accounting_report.",{"type":"object","properties":{},"additionalProperties":False},self.snapshot),
+             "accounting_report":Capability("accounting_report","Получить рассчитанный сервером отчёт: summary, stock, sales, planning, finance, journal. Укажите даты периода; ограничьте детализацию.",matrix.report_schema(),self.accounting_report),
+             "seasonal_sources":Capability("seasonal_sources","Список доступных источников истории продаж: проведённый учёт и проверенные магазины Ozon, Wildberries и Яндекс Маркета. Не суммируй повторно одинаковые продажи из разных источников.",{"type":"object","properties":{},"additionalProperties":False},self.seasonal_sources),
+             "material_forecast":Capability("material_forecast","Сезонный план закупок по историческим продажам одного источника и текущим рецептурам. Исторический период: от 1 до 12 месяцев YYYY-MM; target_from — первый месяц будущего периода такой же длины. growth — изменение объёма в %, reserve — страховой запас %, lead — срок поставки в днях. Используй source из seasonal_sources. При неполном покрытии, отсутствии рецептуры или сопоставления SKU не выдавай расчёт за полный. Для детализации укажи detail_month (YYYY-MM целевого периода); offset/limit для страниц деталей. Не проводит продажи и не списывает склад.",market_operations.FORECAST_SCHEMA,self.material_forecast),
+diff --git a/products/harness-platform/platform_core/podmasterye_request_intent.py b/products/harness-platform/platform_core/podmasterye_request_intent.py
+index af2e4e9..a340668 100644
+--- a/products/harness-platform/platform_core/podmasterye_request_intent.py
++++ b/products/harness-platform/platform_core/podmasterye_request_intent.py
+@@ -55,10 +55,9 @@ def state_report(db,scope,w,text):
+         prev=db.execute("SELECT text,result FROM pm_turns WHERE workspace=? AND chat=? AND result IS NOT NULL ORDER BY rowid DESC LIMIT 1",(scope.workspace_id,scope.chat_id)).fetchone()
+         repeated=bool(prev and (state_question(prev[0]) or json.loads(prev[1]).get("filterReason")=="saved_state"))
+     if not(explicit or repeated):return None
+-    counts={}
+-    for key,table in (("products","pm_products"),("materials","pm_materials"),("workers","pm_workers"),("postedOperations","pm_book_events")):
+-        counts[key]=db.execute("SELECT count(*) FROM "+table+" WHERE workspace=?",(w,)).fetchone()[0]
+-    counts["recipes"]=db.execute("SELECT count(*) FROM pm_recipe r JOIN pm_products p ON p.id=r.product WHERE p.workspace=?",(w,)).fetchone()[0]
++    from .podmasterye_domain import catalog_counts
++    counts,archived=catalog_counts(db,w)
++    counts["postedOperations"]=db.execute("SELECT count(*) FROM pm_book_events WHERE workspace=?",(w,)).fetchone()[0]
+     proposals=[]
+     for rid,raw in db.execute("SELECT rid,result FROM pm_turns WHERE workspace=? AND chat=? AND json_extract(result,'$.confirmation.status')='pending' ORDER BY rowid DESC",(scope.workspace_id,scope.chat_id)):
+         d=json.loads(raw)
+@@ -66,12 +65,14 @@ def state_report(db,scope,w,text):
+             c=d["confirmation"];proposals.append({"id":rid,"kind":c["kind"],"summary":c["summary"]})
+     counts["pendingProposals"]=len(proposals)
+     if not any(counts[k] for k in ("products","materials","workers","postedOperations","recipes")):
+-        answer="По основному учёту мастерской: изделия, материалы, рецептуры, работники и проведённые операции отсутствуют."
++        answer="В активном учёте мастерской нет изделий, материалов, рецептур и работников; проведённых операций также нет."
+     else:
+-        answer="Фактически сохранено в базе мастерской:"
++        answer="Фактически сохранено в активном справочнике и журнале мастерской:"
+     answer+="\n\n| Данные | Количество |\n|---|---:|\n"+"\n".join("| "+label+" | "+str(counts[k])+" |" for k,label in (("products","Изделия"),("materials","Материалы"),("recipes","Строки рецептур"),("workers","Работники"),("postedOperations","Учётные операции")))
+     if counts["products"]:
+-        names=[x[0] for x in db.execute("SELECT name FROM pm_products WHERE workspace=? ORDER BY normalized LIMIT 20",(w,))]
++        names=[x[0] for x in db.execute("SELECT name FROM pm_products WHERE workspace=? AND archived=0 ORDER BY normalized LIMIT 20",(w,))]
+         answer+="\n\nИзделия: "+", ".join(names)+(" …" if counts["products"]>20 else "")+"."
++    if any(archived.values()):
++        answer+="\n\nВ архиве (не активный справочник): изделий — "+str(archived["products"])+", материалов — "+str(archived["materials"])+", работников — "+str(archived["workers"])+", строк рецептур — "+str(archived["recipes"])+". Архивные записи не удалены физически."
+     answer+="\n\nНеподтверждённых черновиков в этом чате: "+str(len(proposals))+". Они не входят в сохранённые данные."
+-    return {"text":answer,"filterReason":"saved_state","ui":{},"savedState":counts,"pendingProposals":proposals}
++    return {"text":answer,"filterReason":"saved_state","ui":{},"savedState":counts,"archivedCounts":archived,"pendingProposals":proposals}
+diff --git a/products/harness-platform/platform_core/podmasterye_scoped.py b/products/harness-platform/platform_core/podmasterye_scoped.py
+index 6c25611..afac374 100644
+--- a/products/harness-platform/platform_core/podmasterye_scoped.py
++++ b/products/harness-platform/platform_core/podmasterye_scoped.py
+@@ -194,16 +194,23 @@ def routes(token_for,body):
+             await run_in_threadpool(lifecycle.close_unconfirmed,identity,scope,token,app.worker.journal,rid)
+             try: route,cached=await run_in_threadpool(domain.decide,identity,scope,token,rid,text,fields.pop('formContext',None),fields.pop('viewContext',None),ids,await run_in_threadpool(app.pm_chat_context.has_files,scope))
+             except domain.Conflict as e: raise HTTPException(409,str(e)) from None
++            async def turn_response(value):
++                status=lifecycle.http_status(value)
++                return JSONResponse(await run_in_threadpool(render,identity,app.admin_costs,token,scope,"turn",value),status_code=status)
+             if cached is not None:
+                 if route=="local":
+                     # Durable local result precedes native publication. Retry with
+                     # the same ID resumes publication without another calculation.
+                     await app.pm_chat_context.sync_local(scope,token,rid)
+-                return JSONResponse(await run_in_threadpool(render,identity,app.admin_costs,token,scope,"turn",cached))
++                return await turn_response(cached)
+             def failed(code):
+                 with identity._write() as db:
+                     domain.assert_scope(db,token,scope)
+-                    db.execute("UPDATE pm_route_decisions SET outcome=?,finished=unixepoch()*1000 WHERE workspace=? AND chat=? AND rid=? AND outcome!='complete'",(code,scope.workspace_id,scope.chat_id,rid))
++                    db.execute("""UPDATE pm_route_decisions SET
++                        outcome=CASE WHEN outcome IN ('payment_required','provider_balance') AND ?='turn_unconfirmed' THEN outcome ELSE ? END,
++                        finished=unixepoch()*1000 WHERE workspace=? AND chat=? AND rid=? AND outcome!='complete'
++                        AND EXISTS(SELECT 1 FROM pm_turns t WHERE t.workspace=pm_route_decisions.workspace AND t.chat=pm_route_decisions.chat AND t.rid=pm_route_decisions.rid AND t.result IS NULL)""",
++                        (code,code,scope.workspace_id,scope.chat_id,rid))
+             if not app.worker.gateway:
+                 await run_in_threadpool(failed,"gateway_unavailable")
+                 raise HTTPException(503,"ИИ пока не подключён. Известные команды и ручной учёт работают.")
+@@ -234,15 +241,14 @@ def routes(token_for,body):
+                     await app.pm_chat_context.sync_local(scope,token,rid)
+                     result=await app.worker.request(scope,"turn",**fields)
+                     result=await run_in_threadpool(domain.complete,identity,scope,token,rid,result)
+-                    return JSONResponse(await run_in_threadpool(render,identity,app.admin_costs,token,scope,"turn",result))
++                    return await turn_response(result)
+                 except WorkerError as e:
+                     await run_in_threadpool(failed,e.code)
+-                    if e.code=="turn_unconfirmed":
++                    if e.code in ("turn_unconfirmed","payment_required","provider_balance"):
+                         terminal=await run_in_threadpool(lifecycle.close_unconfirmed,identity,scope,token,app.worker.journal,rid)
+-                        if rid in terminal:
+-                            return JSONResponse(await run_in_threadpool(render,identity,app.admin_costs,token,scope,"turn",terminal[rid]))
+-                        # An unadmitted failure is still retryable with the
+-                        # same ID. A live or recoverable dispatch is not closed.
++                        if rid in terminal:return await turn_response(terminal[rid])
++                    if e.code=="turn_unconfirmed":
++                        # A live or unadmitted dispatch must not be terminalized.
+                         result={"error":e.code,"operationId":e.operation_id}
+                         return JSONResponse(await run_in_threadpool(present_chat,identity,app.admin_costs,token,scope,"turn",result),status_code=409)
+                     raise
+diff --git a/products/harness-platform/platform_core/podmasterye_turn_lifecycle.py b/products/harness-platform/platform_core/podmasterye_turn_lifecycle.py
+index 0230870..6c5df38 100644
+--- a/products/harness-platform/platform_core/podmasterye_turn_lifecycle.py
++++ b/products/harness-platform/platform_core/podmasterye_turn_lifecycle.py
+@@ -1,10 +1,9 @@
+-"""Close a failed *conversation* turn without reconciling its financial order.
++"""Durable terminal conversation receipts, independent of financial settlement.
+ 
+-A native published result always takes precedence. An expired or absent
+-response alone is not proof of failure: require a released native dispatch,
+-the exact owned operation, an actual attempt and no remaining live grant.
+-The conversation submission path serializes chat operations. The SQLite writer transaction prevents
+-grant issuance/recovery from racing this terminal publication.
++The native publication wins. Otherwise, use the original execution status and
++the owned operation's durable billing evidence. Only released dispatches with
++an actual attempt and no live grant are eligible for terminalization. Retain
++every financial attempt, prepared operation and original native message.
+ """
+ from contextlib import closing
+ import sqlite3
+@@ -13,12 +12,52 @@ import json
+ from . import chat_attachments, podmasterye_domain as domain, podmasterye_workshops as workshops
+ from . import podmasterye_response as response
+ 
++# One presentation and HTTP contract for every terminal outcome. A successful
++# publication is not the same thing as successful execution of the request.
++OUTCOMES={
++    "unconfirmed":(200,"interrupted","Не удалось получить завершённый ответ модели. Этот запрос завершён без подтверждённого результата."),
++    "payment_required":(402,"payment_required","Недостаточно монет для завершения запроса. Следующий шаг ИИ не был допущен к выполнению: не хватает средств для безопасного резерва. Пополните баланс."),
++    "provider_balance":(503,"provider_balance","Недостаточно средств на аккаунте провайдера ИИ. Запрос не завершён. Обратитесь к администратору сервиса."),
++}
++
++def http_status(result):
++    outcome=OUTCOMES.get(result.get("turnOutcome"))
++    return outcome[0] if outcome else 200
++
++def classify(route_outcome,*,budget_hit,closed,held,last_evidence):
++    """Never replace a known financial refusal with an ambiguous transport code.
++
++    A closed order with a recorded budget refusal and settled prior attempts
++    proves admission was denied, including for legacy v69 synthetic receipts.
++    It does not imply that any earlier tool effects were rolled back.
++    """
++    if route_outcome=="provider_balance" or last_evidence=="provider_rejected_402":
++        return "provider_balance"
++    if route_outcome=="payment_required" or (budget_hit and closed and not held):
++        return "payment_required"
++    return "unconfirmed"
++
++def receipt(db,scope,rid,operation,outcome,held,previous=None):
++    status,_,text=OUTCOMES[outcome]
++    result={"role":"assistant","requestId":rid,"route":"model","workshop":workshops.chat_workspace(db,scope),
++            "text":text,"answerStatus":"interrupted","turnOutcome":outcome,
++            "operationId":operation,"ui":{},"retryPolicy":"new_request","billingPending":bool(held)}
++    if status!=200:result["error"]=outcome
++    if previous and previous!=outcome:result["reclassifiedFrom"]=previous
++    if outcome=="unconfirmed":
++        response.note(result,"unconfirmed_effects","Автоматического повтора не было. Перед повторным поручением проверьте фактические результаты инструментов и сохранённые данные.","warning")
++    else:
++        response.note(result,"interrupted_effects","Автоматического повтора не было. Уже выполненные шаги не отменяются и учитываются по фактическим расходам. Перед новым поручением проверьте сохранённые данные.","warning")
++    if held:
++        response.note(result,"billing_unconfirmed","Расходы предыдущей попытки не подтверждены. Резерв сохранён до финансовой сверки.","warning")
++    return result
++
+ def close_unconfirmed(store,scope,token,journal,request_id=None):
+-    """Return finalized messages keyed by request ID.
++    """Return durable terminal receipts. A pre-admission refusal is retryable.
+ 
+-    This is a projection of existing execution state, not another model
+-    attempt. Do not modify native batches, dispatch identities, grants,
+-    financial orders, provider attempts, or prepared business data.
++    The writer transaction prevents grant issuance from racing terminalization.
++    Historical v69 server-generated unconfirmed receipts may be reclassified
++    only when durable financial evidence establishes the actual refusal.
+     """
+     if not journal.is_file():return {}
+     finished={}
+@@ -28,46 +67,53 @@ def close_unconfirmed(store,scope,token,journal,request_id=None):
+             existing=db.execute("SELECT result FROM pm_turns WHERE workspace=? AND chat=? AND rid=?",(scope.workspace_id,scope.chat_id,request_id)).fetchone()
+             if existing and existing[0]:
+                 value=json.loads(existing[0])
+-                return {request_id:value} if value.get("turnOutcome")=="unconfirmed" else {}
+-        rows=db.execute("""SELECT t.rid,o.operation_id,
+-                   EXISTS(SELECT 1 FROM coin_attempts a WHERE a.operation_id=o.operation_id AND a.charge IS NULL)
++                if value.get("turnOutcome") in OUTCOMES:
++                    finished[request_id]=value
++                # Only the old synthetic generic receipt can be corrected.
++                if value.get("turnOutcome")!="unconfirmed":return finished
++        rows=db.execute("""SELECT t.rid,o.operation_id,t.result,d.outcome,c.budget_hit,c.closed,
++                   EXISTS(SELECT 1 FROM coin_attempts a WHERE a.operation_id=o.operation_id AND a.charge IS NULL),
++                   (SELECT a.evidence FROM coin_attempts a WHERE a.operation_id=o.operation_id ORDER BY a.started_ms DESC,a.rowid DESC LIMIT 1)
+             FROM pm_turns t JOIN pm_route_decisions d USING(workspace,chat,rid)
+             JOIN usage_operations o ON o.workspace_id=t.workspace AND o.chat_id=t.chat
+                 AND o.source='chat.turn' AND o.run_key=t.rid AND o.actor_id=?
+-            WHERE t.workspace=? AND t.chat=? AND t.route='model' AND t.result IS NULL
+-                AND d.outcome='turn_unconfirmed' AND (? IS NULL OR t.rid=?)
++            JOIN coin_orders c ON c.operation_id=o.operation_id
++            WHERE t.workspace=? AND t.chat=? AND t.route='model' AND (? IS NULL OR t.rid=?)
++                AND ((t.result IS NULL AND d.outcome IN ('turn_unconfirmed','payment_required','provider_balance'))
++                     OR (json_extract(t.result,'$.turnOutcome')='unconfirmed' AND d.outcome='interrupted'
++                         AND c.closed=1 AND (c.budget_hit=1 OR EXISTS(
++                             SELECT 1 FROM coin_attempts a WHERE a.operation_id=o.operation_id AND a.evidence='provider_rejected_402'))))
+                 AND EXISTS(SELECT 1 FROM coin_attempts a WHERE a.operation_id=o.operation_id)
+                 AND NOT EXISTS(SELECT 1 FROM usage_grants g WHERE g.operation_id=o.operation_id AND g.expires_at>unixepoch())
+             ORDER BY t.rowid""",(scope.actor_id,scope.workspace_id,scope.chat_id,request_id,request_id)).fetchall()
+-        if not rows:return {}
++        if not rows:return finished
+         if db.execute("SELECT 1 FROM sqlite_schema WHERE name='openrouter_waits'").fetchone():
+             parked={r[0] for r in db.execute("""SELECT a.operation_id FROM openrouter_waits p JOIN coin_attempts a ON a.attempt_id=p.attempt""")}
+         else:parked=set()
+         key=chat_attachments.scope_key(scope)
+         with closing(sqlite3.connect(journal.as_uri()+"?mode=ro",uri=True,timeout=1)) as native:
+             if native.execute("SELECT count(*) FROM sqlite_schema WHERE type='table' AND name IN ('native_model_dispatch','native_batches')").fetchone()[0]!=2:
+-                return {}
+-            for rid,operation,held in rows:
++                return finished
++            for rid,operation,raw,route_outcome,budget_hit,closed,held,last_evidence in rows:
+                 if operation in parked:continue
+                 dispatch=native.execute("SELECT operation_id,active_until FROM native_model_dispatch WHERE scope_key=? AND request_id=?",(key,rid)).fetchone()
+                 if dispatch!=(operation,0):continue
+                 if native.execute("SELECT 1 FROM native_batches WHERE scope_key=? AND request_id=?",(key,rid)).fetchone():continue
+-                result={"role":"assistant","requestId":rid,"route":"model","workshop":workshops.chat_workspace(db,scope),
+-                        "text":"Не удалось получить завершённый ответ модели. Этот запрос завершён без подтверждённого результата.",
+-                        "answerStatus":"interrupted","turnOutcome":"unconfirmed","operationId":operation,"ui":{},
+-                        "retryPolicy":"new_request","billingPending":bool(held)}
+-                response.note(result,"unconfirmed_effects","Автоматического повтора не было. Перед повторным поручением проверьте фактические результаты инструментов и сохранённые данные.","warning")
+-                if held:
+-                    response.note(result,"billing_unconfirmed","Расходы предыдущей попытки не подтверждены. Резерв сохранён до финансовой сверки.","warning")
+-                db.execute("UPDATE pm_turns SET result=? WHERE workspace=? AND chat=? AND rid=? AND result IS NULL",
+-                           (domain.encode(result),scope.workspace_id,scope.chat_id,rid))
+-                db.execute("UPDATE pm_route_decisions SET finished=?,outcome='interrupted' WHERE workspace=? AND chat=? AND rid=?",
+-                           (int(time.time()*1000),scope.workspace_id,scope.chat_id,rid))
++                outcome=classify(route_outcome,budget_hit=budget_hit,closed=closed,held=held,last_evidence=last_evidence)
++                previous=json.loads(raw) if raw else None
++                if previous and outcome=="unconfirmed":continue
++                if previous and (previous.get("confirmation") or previous.get("confirmedDraft") or previous.get("operationId")!=operation):
++                    continue
++                result=receipt(db,scope,rid,operation,outcome,held,previous.get("turnOutcome") if previous else None)
++                db.execute("UPDATE pm_turns SET result=? WHERE workspace=? AND chat=? AND rid=? AND result IS ?",
++                           (domain.encode(result),scope.workspace_id,scope.chat_id,rid,raw))
++                db.execute("UPDATE pm_route_decisions SET finished=?,outcome=? WHERE workspace=? AND chat=? AND rid=?",
++                           (int(time.time()*1000),OUTCOMES[outcome][1],scope.workspace_id,scope.chat_id,rid))
+                 finished[rid]=result
+     return finished
+ 
+ def refresh_billing_projection(store,token,scope,messages):
+-    interrupted=[m for m in messages if m.get("turnOutcome")=="unconfirmed"]
++    interrupted=[m for m in messages if m.get("turnOutcome") in OUTCOMES]
+     if not interrupted:return
+     with store._lock:
+         db=store._db
+diff --git a/products/harness-platform/tests/browser/test_terminal_outcomes_active_catalog_v70_ui.py b/products/harness-platform/tests/browser/test_terminal_outcomes_active_catalog_v70_ui.py
+new file mode 100644
+index 0000000..d3fc8cb
+--- /dev/null
++++ b/products/harness-platform/tests/browser/test_terminal_outcomes_active_catalog_v70_ui.py
+@@ -0,0 +1,63 @@
++"""A failed paid turn is a durable receipt, while pre-admission refusal is retryable."""
++from playwright.sync_api import expect
++from test_podmasterye_independent_ui import IndependentUI,P
++from platform_core import podmasterye_domain as domain
++from platform_core import podmasterye_turn_lifecycle as lifecycle
++
++class TerminalOutcomeUI(IndependentUI):
++    def test_payment_required_receipt_visible_and_resend_is_explicit(self):
++        self.sign_in();p=self.page;store=self.app.state.identity
++        token=store.login(self.login,P);chat=p.evaluate("window.PMChatId");scope=store.resolve_chat(token,chat)
++        phrase="Сравни способы изготовления."
++        sent=[]
++        def reply(route):
++            a=route.request.post_data_json;rid=a["requestId"];sent.append(rid)
++            kind,_=domain.decide(store,scope,token,rid,a["text"],view_context=a.get("viewContext"))
++            self.assertEqual(kind,"model")
++            if len(sent)==1:
++                with store._write() as db:
++                    result=lifecycle.receipt(db,scope,rid,None,"payment_required",False)
++                    db.execute("UPDATE pm_turns SET result=? WHERE rid=?",(domain.encode(result),rid))
++                    db.execute("UPDATE pm_route_decisions SET outcome='payment_required' WHERE rid=?",(rid,))
++                route.fulfill(status=402,json=result)
++            else:
++                result=domain.complete(store,scope,token,rid,{"role":"assistant","text":"Новый запрос обработан.","requestId":rid})
++                route.fulfill(json=result)
++        p.route("**/api/chats/*/turns",reply)
++        field=p.locator("#assistant-form textarea");field.fill(phrase)
++        with p.expect_response(lambda r:r.request.method=="POST" and r.url.endswith("/turns")) as res:
++            p.locator("#assistant-form button[type=submit]").click()
++        self.assertEqual(res.value.status,402)
++        rid=res.value.json()["requestId"]
++        node=p.locator('.message.assistant[data-request-id="'+rid+'"]')
++        expect(node).to_contain_text("Недостаточно монет")
++        expect(field).to_have_value("")
++        expect(p.locator("#assistant-form button[type=submit]")).to_be_enabled()
++        expect(node.get_by_role("button",name="Пополнить баланс")).to_be_visible()
++        p.reload();self.ready()
++        expect(node).to_contain_text("Недостаточно монет")
++        node.get_by_role("button",name="Повторить как новый запрос").click()
++        expect(field).to_have_value(phrase)
++        self.assertEqual(len(sent),1)
++        self.ask(phrase)
++        self.assertEqual(len(sent),2)
++        self.assertNotEqual(sent[0],sent[1])
++        expect(node).to_contain_text("Недостаточно монет")
++    def test_first_step_refusal_retains_text_and_request_identity(self):
++        self.sign_in();p=self.page
++        ids=[]
++        def reply(route):
++            a=route.request.post_data_json;ids.append(a["requestId"])
++            route.fulfill(status=402,json={"error":"payment_required"})
++        p.route("**/api/chats/*/turns",reply)
++        field=p.locator("#assistant-form textarea");phrase="Объясни производственные затраты."
++        field.fill(phrase)
++        for _ in range(2):
++            with p.expect_response(lambda r:r.request.method=="POST" and r.url.endswith("/turns")) as res:
++                p.locator("#assistant-form button[type=submit]").click()
++            self.assertEqual(res.value.status,402)
++            expect(p.locator("#assistant-status")).to_contain_text("Недостаточно монет")
++            expect(field).to_have_value(phrase)
++            expect(p.locator("#assistant-form button[type=submit]")).to_be_enabled()
++        self.assertEqual(ids[0],ids[1])
++        self.assertEqual(p.locator(".pm-message-retry-actions").count(),0)
+diff --git a/products/harness-platform/tests/test_terminal_outcomes_active_catalog_v70.py b/products/harness-platform/tests/test_terminal_outcomes_active_catalog_v70.py
+new file mode 100644
+index 0000000..6b45e86
+--- /dev/null
++++ b/products/harness-platform/tests/test_terminal_outcomes_active_catalog_v70.py
+@@ -0,0 +1,103 @@
++"""Terminal status fidelity and archive semantics across the existing contracts."""
++import json,sqlite3
++from decimal import Decimal
++from tests.test_podmasterye_foundation import Foundation
++from tests.test_web_batch_v55 import BatchV55
++from platform_core import podmasterye_domain as domain,podmasterye_book as book
++from platform_core import podmasterye_turn_lifecycle as lifecycle
++from platform_core import podmasterye_matrix as matrix
++
++class TerminalOutcomes(Foundation):
++    def test_second_step_denial_preserves_financial_status_and_history(self):
++        h,c=self.actor("buyer")
++        phrase="Свободная формулировка: подготовьте расчёт."
++        self.assertEqual(self.turn(h,c,"calibration",phrase).status_code,200)
++        with sqlite3.connect(self.db) as db:
++            bounds=db.execute("SELECT a.bound,a.charge FROM coin_attempts a JOIN usage_operations o USING(operation_id) WHERE o.run_key='calibration' ORDER BY a.started_ms").fetchall()
++        self.assertEqual(len(bounds),2)
++        h,c=self.actor("other")
++        body={"requestId":"budget-second-step","text":phrase,"maxCoins":format(Decimal(bounds[0][0])/10**12,"f")}
++        path=f"/api/chats/{c}/turns"
++        first=self.c.post(path,headers=h,json=body)
++        self.assertEqual(first.status_code,402,first.text)
++        result=first.json()
++        self.assertEqual(result["turnOutcome"],"payment_required")
++        self.assertEqual(result["error"],"payment_required")
++        self.assertEqual(result["retryPolicy"],"new_request")
++        self.assertIn("Недостаточно монет",result["text"])
++        self.assertFalse(result["billingPending"])
++        with sqlite3.connect(self.db) as db:
++            ledger=db.execute("SELECT a.* FROM coin_attempts a JOIN usage_operations u USING(operation_id) WHERE u.run_key='budget-second-step'").fetchall()
++            self.assertEqual(len(ledger),1)
++            self.assertIsNotNone(ledger[0][3])
++            self.assertEqual(db.execute("SELECT outcome FROM pm_route_decisions WHERE rid='budget-second-step'").fetchone()[0],"payment_required")
++        for _ in range(2):
++            r=self.c.post(path,headers=h,json=body)
++            self.assertEqual(r.status_code,402,r.text)
++            self.assertEqual(r.json(),result)
++        hist=self.c.get(f"/api/chats/{c}/messages",headers=h).json()
++        self.assertEqual(hist[-1],result)
++        # Existing v69 synthetic generic receipt: reclassify using only the
++        # retained billing evidence, not the prose or a new provider request.
++        with self.app.state.identity._write() as db:
++            raw=json.loads(db.execute("SELECT result FROM pm_turns WHERE rid='budget-second-step'").fetchone()[0])
++            raw.update(turnOutcome="unconfirmed",text=lifecycle.OUTCOMES["unconfirmed"][2])
++            raw.pop("error",None)
++            db.execute("UPDATE pm_turns SET result=? WHERE rid='budget-second-step'",(domain.encode(raw),))
++            db.execute("UPDATE pm_route_decisions SET outcome='interrupted' WHERE rid='budget-second-step'")
++        repaired=self.c.get(f"/api/chats/{c}/messages",headers=h).json()[-1]
++        self.assertEqual(repaired["turnOutcome"],"payment_required")
++        self.assertEqual(repaired["reclassifiedFrom"],"unconfirmed")
++        self.assertEqual(self.c.post(path,headers=h,json=body).status_code,402)
++        self.assertEqual(self.turn(h,c,"local","что сохранено?").json()["savedState"]["products"],0)
++        self.assertEqual(self.turn(h,c,"fresh",phrase).status_code,200)
++        with sqlite3.connect(self.db) as db:
++            self.assertEqual(db.execute("SELECT a.* FROM coin_attempts a JOIN usage_operations u USING(operation_id) WHERE u.run_key='budget-second-step'").fetchall(),ledger)
++
++    def test_verified_provider_refusal_is_not_user_balance_refusal(self):
++        h,c=self.actor("buyer");phrase="Объясни расчёт. fixture-v62-provider-402"
++        r=self.turn(h,c,"provider",phrase)
++        self.assertEqual(r.status_code,503,r.text)
++        self.assertEqual(r.json()["turnOutcome"],"provider_balance")
++        self.assertEqual(self.turn(h,c,"provider",phrase).json(),r.json())
++        self.assertEqual(self.c.get(f"/api/chats/{c}/messages",headers=h).json()[-1],r.json())
++        with sqlite3.connect(self.db) as db:
++            self.assertEqual(db.execute("SELECT charge,evidence FROM coin_attempts").fetchall(),[(0,"provider_rejected_402")])
++
++class ActiveCatalog(BatchV55):
++    def test_archive_state_tool_local_read_and_restore(self):
++        with self.identity._write() as db:
++            w=self.scope.workspace_id
++            for i in range(17):
++                domain._save(db,w,"seed-"+str(i),{"material":"Материал "+str(i),"product":"Оберег","pack_quantity":1,"usage_quantity":1,"usage_products":i+1,"pack_price":"300","unit":"шт"})
++            book.execute(db,w,"worker","worker",{"name":"Работник"})
++            book.execute(db,w,"archive-product","product_archive",{"product":"Оберег","archived":True})
++            for i in range(17):
++                book.execute(db,w,"archive-"+str(i),"material_archive",{"material":"Материал "+str(i),"archived":True})
++            self.assertIsNone(matrix.read_material(db,w,"Материал 1"))
++            self.assertIsNotNone(matrix.read_material(db,w,"Материал 1",include_archived=True))
++            self.assertTrue(all(x["archived"] for x in book.report(db,w)["materials"]))
++        t=self.start("read-active","Покажи актуальное состояние и сравни с историей")
++        s=t.call_tool("production_state",{})
++        self.assertEqual(s["materials"],[])
++        self.assertEqual(s["products"],[])
++        self.assertEqual(s["archivedCounts"],{"materials":17,"products":1,"recipes":17,"workers":0})
++        route,out=domain.decide(self.identity,self.scope,self.token,"state","что у нас сохранено?")
++        self.assertEqual(route,"local")
++        self.assertEqual(out["savedState"]["products"],0)
++        self.assertEqual(out["savedState"]["materials"],0)
++        self.assertEqual(out["savedState"]["recipes"],0)
++        self.assertEqual(out["savedState"]["workers"],1)
++        self.assertEqual(out["archivedCounts"]["materials"],17)
++        self.assertIn("В архиве",out["text"])
++        self.assertEqual(self.count("pm_recipe"),17)
++        with self.identity._write() as db:
++            w=self.scope.workspace_id
++            for i in range(17):
++                book.execute(db,w,"restore-"+str(i),"material_archive",{"material":"Материал "+str(i),"archived":False})
++            book.execute(db,w,"restore-product","product_archive",{"product":"Оберег","archived":False})
++        s=t.call_tool("production_state",{})
++        self.assertEqual(len(s["materials"]),17)
++        self.assertEqual(len(s["products"][0]["recipe"]),17)
++        self.assertEqual(s["archivedCounts"]["products"],0)
++        self.assertEqual(self.count("pm_recipe"),17)
+-- 
+2.43.0
+
