@@ -1,0 +1,21 @@
+{
+  "release": "v64",
+  "date": "2026-12-06",
+  "status": "DEPLOYED_AND_SMOKE_VERIFIED",
+  "previous_source": "00daf0acbe631a94dca19f2fb23a4b249230948e",
+  "deployed_source": "937dc148e9385c8f3e200b29711787e557c5b9b7",
+  "scope": "Remove four implicit menu collapses during public panel/chat navigation; leave viewport defaults unchanged.",
+  "backup": "/opt/podmasterye/backups/public-menu-persistence-v64-20261206-ppBQbn",
+  "tests": {
+    "chromium": "test_select_sections_in_compact_layout (test_public_menu_persistence_v64.PublicMenuPersistence.test_select_sections_in_compact_layout) ... ok\ntest_assistant_preserves_menu_and_draft (test_public_menu_persistence_v64.PublicMenuPersistence.test_assistant_preserves_menu_and_draft) ... ok\ntest_menu_positions_and_draft (test_podmasterye_public_nav_v40_ui.PublicNavV40UI.test_menu_positions_and_draft) ... ok\n\n----------------------------------------------------------------------\nRan 3 tests in 31.806s\n\nOK\n",
+    "routes": 14,
+    "assets_verified": 6,
+    "databases_verified": 8
+  },
+  "limitations": [
+    "Opera not rerun",
+    "Service restart briefly returned 502; health checks then passed",
+    "No paid AI requests initiated"
+  ],
+  "other_services": "unchanged"
+}
