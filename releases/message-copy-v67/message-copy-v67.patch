@@ -1,0 +1,176 @@
+From 6bac9416ca4c5513d8d56ee94eb56e7dea43e820 Mon Sep 17 00:00:00 2001
+From: Workshop Release <release@mastersckaya.ru>
+Date: Sun, 6 Dec 2026 11:36:36 +0000
+Subject: [PATCH] Add shared exact-text copy control for user messages
+
+---
+ .../native/web/podmasterye-forms.js           | 34 ++++++++++++-
+ .../native/web/podmasterye-public.js          |  4 +-
+ .../native/web/podmasterye.css                |  8 +++
+ .../native/web/podmasterye.js                 |  4 +-
+ .../tests/browser/test_message_copy_v67_ui.py | 50 +++++++++++++++++++
+ 5 files changed, 95 insertions(+), 5 deletions(-)
+ create mode 100644 products/harness-platform/tests/browser/test_message_copy_v67_ui.py
+
+diff --git a/products/harness-platform/native/web/podmasterye-forms.js b/products/harness-platform/native/web/podmasterye-forms.js
+index 7a7e158..8284521 100644
+--- a/products/harness-platform/native/web/podmasterye-forms.js
++++ b/products/harness-platform/native/web/podmasterye-forms.js
+@@ -142,5 +142,37 @@ function renderAnswer(host,text){
+   }
+   host.append(root);return root;
+ }
+-window.PMForms=Object.freeze({table,renderAnswer,quantityText});
++// User message controls share the same implementation in member and guest chat.
++function renderUserMessage(host,value){
++  const text=String(value??'');
++  host.textContent=text;
++  if(!text.trim())return;
++  const actions=document.createElement('div');actions.className='pm-message-actions';
++  const button=document.createElement('button');button.type='button';button.className='pm-message-copy';
++  const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');
++  svg.setAttribute('viewBox','0 0 24 24');svg.setAttribute('width','16');svg.setAttribute('height','16');
++  svg.setAttribute('fill','none');svg.setAttribute('stroke','currentColor');svg.setAttribute('stroke-width','1.7');
++  svg.setAttribute('stroke-linecap','round');svg.setAttribute('stroke-linejoin','round');svg.setAttribute('aria-hidden','true');
++  button.append(svg);
++  function paint(state){
++    svg.replaceChildren();
++    const path=document.createElementNS(svg.namespaceURI,'path');
++    path.setAttribute('d',state==='copied'?'M5 12l4 4L19 6':state==='error'?'M12 8v5m0 4h.01M10.3 3.9L2.5 18a2 2 0 0 0 1.8 3h15.4a2 2 0 0 0 1.8-3L13.7 3.9a2 2 0 0 0-3.4 0z':'M8 16H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v3M10 8h9a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-9a2 2 0 0 1-2-2v-9a2 2 0 0 1 2-2z');
++    svg.append(path);
++    const label=state==='copied'?'Скопировано':state==='error'?'Не удалось скопировать. Повторить':'Копировать сообщение';
++    button.title=label;button.setAttribute('aria-label',label);button.dataset.copyState=state;
++  }
++  let reset;
++  paint('ready');
++  button.addEventListener('click',async()=>{
++    clearTimeout(reset);button.disabled=true;
++    try{
++      await navigator.clipboard.writeText(text);
++      paint('copied');
++    }catch{paint('error');}
++    finally{button.disabled=false;reset=setTimeout(()=>paint('ready'),2200);}
++  });
++  actions.append(button);host.append(actions);
++}
++window.PMForms=Object.freeze({table,renderAnswer,quantityText,renderUserMessage});
+ })();
+diff --git a/products/harness-platform/native/web/podmasterye-public.js b/products/harness-platform/native/web/podmasterye-public.js
+index c378bca..3fb4a20 100644
+--- a/products/harness-platform/native/web/podmasterye-public.js
++++ b/products/harness-platform/native/web/podmasterye-public.js
+@@ -185,7 +185,7 @@
+  let busy=false,ready=false,pending=null,temporary=null,cursor=null,loaded=[];
+  function resize(){input.style.height='0px';input.style.height=Math.max(26,Math.min(input.scrollHeight,124))+'px';}
+  function controls(){input.disabled=!ready||busy;send.disabled=!ready||busy;}
+- function row(text,role){const el=document.createElement('div');el.className='message '+role;if(role==='assistant')window.PMForms.renderAnswer(el,text);else el.textContent=text;box.append(el);return el;}
++ function row(text,role){const el=document.createElement('div');el.className='message '+role;if(role==='assistant')window.PMForms.renderAnswer(el,text);else window.PMForms.renderUserMessage(el,text);box.append(el);return el;}
+  function scroll(){box.scrollTop=box.scrollHeight;}
+  function render(data,previous=false){
+   const offset=box.scrollTop,height=box.scrollHeight;
+@@ -202,7 +202,7 @@
+   older.hidden=cursor==null;
+   const fragment=document.createDocumentFragment();
+   for(const t of loaded)for(const [value,role] of [[t.text,'user'],[t.answer,'assistant']]){
+-   const el=document.createElement('div');el.className='message '+role;if(role==='assistant')window.PMForms.renderAnswer(el,value);else el.textContent=value;
++   const el=document.createElement('div');el.className='message '+role;if(role==='assistant')window.PMForms.renderAnswer(el,value);else window.PMForms.renderUserMessage(el,value);
+    if(role==='assistant'&&t.offer){
+     const cta=t.offer.cta,labels={register:'Зарегистрироваться',payment:'Стоимость и оплата',calculator:'Калькулятор себестоимости',profit:'Калькулятор прибыли',about:'Подробнее о Мастерской'};
+     if(Object.hasOwn(labels,cta)){
+diff --git a/products/harness-platform/native/web/podmasterye.css b/products/harness-platform/native/web/podmasterye.css
+index 128c2ed..272b9aa 100644
+--- a/products/harness-platform/native/web/podmasterye.css
++++ b/products/harness-platform/native/web/podmasterye.css
+@@ -268,3 +268,11 @@ body[data-mode="member"] .layout>main .pm-work-header strong{margin-right:auto}
+ .pm-operation-status{font-weight:650}
+ .pm-server-sources{display:grid;gap:4px;margin-top:8px}
+ .pm-server-sources a{color:var(--accent);text-decoration:underline;overflow-wrap:anywhere}
++
++/* Compact copy control, visible below the original user text on every input device. */
++.pm-message-actions{display:flex;justify-content:flex-end;align-items:center;margin-top:3px;line-height:1}
++button.pm-message-copy{display:grid;place-items:center;width:27px;height:25px;padding:3px;border:0;border-radius:6px;background:transparent;color:var(--muted);box-shadow:none;cursor:pointer}
++button.pm-message-copy:hover,button.pm-message-copy:focus-visible{background:var(--wash);color:var(--text)}
++button.pm-message-copy[data-copy-state=copied]{color:var(--accent)}
++button.pm-message-copy[data-copy-state=error]{color:var(--text)}
++button.pm-message-copy:disabled{opacity:.6;cursor:default}
+diff --git a/products/harness-platform/native/web/podmasterye.js b/products/harness-platform/native/web/podmasterye.js
+index 109bd86..e9023bd 100644
+--- a/products/harness-platform/native/web/podmasterye.js
++++ b/products/harness-platform/native/web/podmasterye.js
+@@ -111,7 +111,7 @@ function serverStatus(host,receipt){
+   host.append(state);paint();return paint;
+ }
+ function row(parent,text,role='assistant',receipt){
+-  const node=document.createElement('div');node.className='message '+role;if(role==='assistant')window.PMForms.renderAnswer(node,text);else node.textContent=text;
++  const node=document.createElement('div');node.className='message '+role;if(role==='assistant')window.PMForms.renderAnswer(node,text);else window.PMForms.renderUserMessage(node,text);
+   parent.append(node);
+   if(receipt?.requestId)node.dataset.requestId=receipt.requestId;
+   const repaintStatus=role==='assistant'&&receipt?serverStatus(node,receipt):()=>{};
+@@ -402,7 +402,7 @@ async function initMember(){
+   const live=new LiveTurns();
+   const labels={sending:'Отправляю сообщение',accepted:'Сообщение принято',model:'Подмастерье думает',thinking:'Подмастерье думает',tool:'Подмастерье запрашивает данные',model_wait:'Подмастерье временно занят',marketplace_wait:'Ожидаю повторного запроса',writing:'Подмастерье отвечает',failed:'Не удалось завершить запрос'};
+   function watchTurn(rid,txt,onAccepted){
+-    const temporary=document.createElement('div');temporary.className='message user';temporary.textContent=txt;
++    const temporary=document.createElement('div');temporary.className='message user';window.PMForms.renderUserMessage(temporary,txt);
+     const progress=document.createElement('div');progress.className='pm-live-turn';progress.dataset.liveTurn='sending';
+     const label=document.createElement('small');label.setAttribute('role','status');
+     const dots=document.createElement('span');dots.className='pm-thinking-dots';dots.setAttribute('aria-hidden','true');
+diff --git a/products/harness-platform/tests/browser/test_message_copy_v67_ui.py b/products/harness-platform/tests/browser/test_message_copy_v67_ui.py
+new file mode 100644
+index 0000000..4a767e8
+--- /dev/null
++++ b/products/harness-platform/tests/browser/test_message_copy_v67_ui.py
+@@ -0,0 +1,50 @@
++"""Clipboard copies the exact original user text, never server metadata."""
++from playwright.sync_api import expect
++from test_podmasterye_independent_ui import IndependentUI
++
++class MessageCopyUI(IndependentUI):
++    def assert_copy(self, message, original):
++        button=message.locator("button.pm-message-copy")
++        expect(button).to_be_visible()
++        expect(button).to_have_attribute("aria-label","Копировать сообщение")
++        button.click()
++        expect(button).to_have_attribute("data-copy-state","copied")
++        self.assertEqual(self.page.evaluate("navigator.clipboard.readText()"),original)
++
++    def test_member_copy_new_and_reloaded_message(self):
++        self.sign_in()
++        p=self.page
++        text="как считается себестоимость"
++        self.ask(text)
++        msg=p.locator("#messages .message.user").last
++        self.assert_copy(msg,text)
++        p.reload();self.ready()
++        self.assert_copy(msg,text)
++        expect(p.locator("#messages .message.assistant button.pm-message-copy")).to_have_count(0)
++
++    def test_exact_multiline_history_and_refused_clipboard(self):
++        self.sign_in();p=self.page
++        text="Первая строка\n\n  Вторая  **без изменений** <текст>\nhttps://example.com/item?x=1&y=2"
++        p.route("**/api/chats/*/messages",lambda route:route.fulfill(json=[{"role":"user","text":text,"requestId":"copy-fixture"},{"role":"assistant","text":"Ответ","requestId":"copy-fixture"}]))
++        p.reload();self.ready()
++        msg=p.locator("#messages .message.user")
++        self.assert_copy(msg,text)
++        p.evaluate("Object.defineProperty(navigator.clipboard,'writeText',{configurable:true,value:()=>Promise.reject(new Error('denied'))})")
++        button=msg.locator("button.pm-message-copy")
++        button.click()
++        expect(button).to_have_attribute("data-copy-state","error")
++        self.assertEqual(p.evaluate("navigator.clipboard.readText()"),text)
++        self.assertEqual(msg.text_content(),text)
++
++    def test_guest_copy(self):
++        p=self.page;p.goto("/")
++        if p.locator("#cookie-choice").is_visible():p.locator("#cookie-decline").click()
++        f=p.locator("#guest-form");field=f.locator("textarea[name=text]")
++        expect(field).to_be_enabled()
++        text="Что ты умеешь?"
++        field.fill(text);f.locator("button[type=submit]").click()
++        expect(field).to_have_value("");expect(field).to_be_enabled()
++        msg=p.locator("#guest-messages .message.user").last
++        self.assert_copy(msg,text)
++        p.reload();expect(field).to_be_enabled()
++        self.assert_copy(msg,text)
+-- 
+2.43.0
+
