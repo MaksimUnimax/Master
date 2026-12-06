@@ -1,0 +1,590 @@
+From 2d56042f6d0d7e3af16acdcbdeb8aa5a63b04bf0 Mon Sep 17 00:00:00 2001
+From: Workshop Release <release@mastersckaya.ru>
+Date: Sun, 6 Dec 2026 12:09:57 +0000
+Subject: [PATCH] Unify operation risk, request intent, and explicit
+ confirmation across single and batch proposals
+
+---
+ .../podmasterye_agent_actions.py              |  38 ++++-
+ .../platform_core/podmasterye_agent_forms.py  |   3 +-
+ .../platform_core/podmasterye_batch.py        |  11 +-
+ .../platform_core/podmasterye_mcp.py          |   3 +
+ .../podmasterye_operation_policy.py           |  76 +++++++++
+ .../podmasterye_request_intent.py             |  77 +++++++++
+ .../platform_core/podmasterye_router.py       |   4 +
+ .../workshop_write_permissions.py             |  24 ++-
+ .../test_unified_operation_policy_v68_ui.py   |  39 +++++
+ .../test_unified_operation_policy_v68.py      | 156 ++++++++++++++++++
+ 10 files changed, 408 insertions(+), 23 deletions(-)
+ create mode 100644 products/harness-platform/platform_core/podmasterye_operation_policy.py
+ create mode 100644 products/harness-platform/platform_core/podmasterye_request_intent.py
+ create mode 100644 products/harness-platform/tests/browser/test_unified_operation_policy_v68_ui.py
+ create mode 100644 products/harness-platform/tests/test_unified_operation_policy_v68.py
+
+diff --git a/products/harness-platform/platform_core/podmasterye_agent_actions.py b/products/harness-platform/platform_core/podmasterye_agent_actions.py
+index bc0b170..286b330 100644
+--- a/products/harness-platform/platform_core/podmasterye_agent_actions.py
++++ b/products/harness-platform/platform_core/podmasterye_agent_actions.py
+@@ -80,7 +80,15 @@ def add_proposal(db,scope,rid,result,source_text=None):
+     """Only complete, previewed operations receive a confirmation affordance."""
+     if not result:return result
+     w=workshops.chat_workspace(db,scope)
+-    from . import recipe_intent, podmasterye_response as response
++    from . import recipe_intent, podmasterye_response as response, podmasterye_request_intent as intent
++    # Final authority boundary: even old or locally prepared proposals cannot
++    # turn a clear read request into a confirmation affordance.
++    source=source_text if source_text is not None else intent.source_text(db,scope,rid)
++    if intent.has_book_proposal(result) and intent.read_only(source):
++        for k in (*response.DRAFT_KEYS,"recipeRevision","confirmation"):result.pop(k,None)
++        result["ui"]={}
++        response.note(result,"read_only_turn","Запрос на чтение: хозяйственная запись не подготовлена и не проведена.",operation=True)
++        return result
+     problems=recipe_intent.proposal_errors(db,w,source_text if source_text is not None else recipe_intent.turn_text(db,scope,rid),result)
+     if problems:
+         result.pop("confirmation",None)
+@@ -227,11 +235,31 @@ def typed_confirmation(db,scope,text):
+     previous=previous_proposal(db,scope)
+     if previous and previous.get("confirmation"):
+         if previous["confirmation"].get("status")=="invalidated":return {"text":"Предыдущий черновик содержит неверные нормы. Повторите исходное поручение; запись не проведена."}
+-        from .workshop_write_permissions import safe
++        from . import podmasterye_operation_policy as policy
++        from . import podmasterye_response as response
++        w=workshops.chat_workspace(db,scope)
+         latest=db.execute("SELECT rid FROM pm_turns WHERE workspace=? AND chat=? AND result IS NOT NULL ORDER BY rowid DESC LIMIT 1",(scope.workspace_id,scope.chat_id)).fetchone()
+-        if previous["confirmation"]["status"]=="pending" and not safe(previous) and (not latest or latest[0]!=previous["requestId"]):
+-            return {"text":"Для опасной операции откройте конкретный черновик и подтвердите его."}
+-        return confirm_locked(db,scope,previous["requestId"])
++        c=previous["confirmation"]
++        if c["status"]=="pending":
++            adjacent=bool(latest and latest[0]==previous["requestId"])
++            pending=db.execute("""SELECT count(*) FROM pm_turns WHERE workspace=? AND chat=?
++                AND json_extract(result,'$.workshop')=? AND json_extract(result,'$.confirmation.status')='pending'""",(scope.workspace_id,scope.chat_id,w)).fetchone()[0]
++            if not adjacent and pending!=1:
++                return response.note({"text":"Есть несколько неподтверждённых записей. Выберите конкретный черновик."},"ambiguous_confirmation","Ни одна запись не проведена.",operation=True)
++            assessment=policy.assess(previous,db,w)
++            if not adjacent and assessment["requiresSpecific"]:
++                reason="Данные или условия операции изменились. Откройте черновик и проверьте его заново." if any(r["reason"]=="stale" for r in assessment["operations"]) else "Для этой операции требуется подтверждение конкретного черновика."
++                return response.note({"text":reason},"specific_confirmation_required","Данные не изменены.",operation=True)
++        if c["status"] not in ("pending","saved"):
++            return {"text":"Этот черновик больше недоступен. Подготовьте запись заново."}
++        # Confirmation is explicit; business revision and atomic commit remain
++        # authoritative. A failed/stale proposal never triggers a paid retry.
++        db.execute("SAVEPOINT pm_typed_confirmation")
++        try:return confirm_locked(db,scope,previous["requestId"])
++        except (ValueError,TypeError,KeyError) as e:
++            db.execute("ROLLBACK TO pm_typed_confirmation")
++            return response.note({"text":"Запись не проведена."},"confirmation_failed",str(e),"warning",operation=True)
++        finally:db.execute("RELEASE pm_typed_confirmation")
+     if previous and previous.get("draft"):
+         # Old recipe data is only re-prepared; never overwrite a catalogue
+         # record using an obsolete proposal with no revision.
+diff --git a/products/harness-platform/platform_core/podmasterye_agent_forms.py b/products/harness-platform/platform_core/podmasterye_agent_forms.py
+index 01c9c66..7023e15 100644
+--- a/products/harness-platform/platform_core/podmasterye_agent_forms.py
++++ b/products/harness-platform/platform_core/podmasterye_agent_forms.py
+@@ -158,7 +158,8 @@ def draft(db,scope,rid,name,args,page=None):
+     return out
+ 
+ def save_draft(db,scope,rid,result):
+-    from . import podmasterye_batch as batch
++    from . import podmasterye_batch as batch, podmasterye_request_intent as intent
++    if intent.has_book_proposal(result):intent.require_preparation(db,scope,rid)
+     key=(scope.workspace_id,scope.chat_id,rid)
+     # Single-entry legacy preparations remain valid. Import their pending
+     # proposal into the shared envelope only if a second operation arrives.
+diff --git a/products/harness-platform/platform_core/podmasterye_batch.py b/products/harness-platform/platform_core/podmasterye_batch.py
+index 8902434..5331105 100644
+--- a/products/harness-platform/platform_core/podmasterye_batch.py
++++ b/products/harness-platform/platform_core/podmasterye_batch.py
+@@ -187,7 +187,7 @@ def summary(db,w,e,r,*,preview=False):
+         s=s.replace("Сохранено: ","").replace(" сохранена: ",": ").replace(" сохранён: ",": ").replace(" сохранены: ",": ")
+     return s
+ 
+-def apply(db,w,rows,key,*,preview=False,legacy=False):
++def apply(db,w,rows,key,*,preview=False,legacy=False,assessment=None):
+     outputs={};summaries=[];positions=range(len(rows)) if legacy else ordered(db,w,rows)
+     for i in positions:
+         e=rows[i];sub="batch-"+hashlib.sha256(domain.encode([key,i]).encode()).hexdigest()
+@@ -196,6 +196,9 @@ def apply(db,w,rows,key,*,preview=False,legacy=False):
+             else:
+                 args=book.validate(e["operation"],e["arguments"]) if legacy else resolve_arguments(db,w,e,outputs)
+                 r=book.execute(db,w,sub,e["operation"],args)
++            if assessment is not None:
++                from . import podmasterye_operation_policy as policy
++                assessment.append(policy.operation("recipe",e["arguments"],r) if e["kind"]=="recipe" else policy.operation(e["operation"],args,r))
+             if e.get("ref"):outputs[e["ref"]]=r
+             summaries.append(summary(db,w,e,r,preview=preview))
+         except (ValueError,TypeError,KeyError) as err:
+@@ -212,12 +215,14 @@ def preview(db,w,value):
+     if problems:return {"entries":raw,"problems":problems,"workshop":w,"version":VERSION}
+     rev=revision(db,w,rows)
+     db.execute("SAVEPOINT pm_batch_preview")
+-    try:summaries=apply(db,w,rows,"preview-"+uuid4().hex,preview=True)
++    assessment=[]
++    try:summaries=apply(db,w,rows,"preview-"+uuid4().hex,preview=True,assessment=assessment)
+     except (ValueError,TypeError,KeyError) as err:
+         return {"entries":raw,"problems":[str(err)],"workshop":w,"version":VERSION}
+     finally:
+         db.execute("ROLLBACK TO pm_batch_preview");db.execute("RELEASE pm_batch_preview")
+-    return {"entries":rows,"summaries":summaries,"revision":rev,"workshop":w,"problems":[],"version":VERSION,
++    from . import podmasterye_operation_policy as policy
++    return {"entries":rows,"summaries":summaries,"revision":rev,"workshop":w,"problems":[],"version":VERSION,"operationPolicy":policy.aggregate(assessment),
+             **({"replaces":value["replaces"]} if value.get("replaces") else {})}
+ 
+ def commit(db,w,value,key,expected):
+diff --git a/products/harness-platform/platform_core/podmasterye_mcp.py b/products/harness-platform/platform_core/podmasterye_mcp.py
+index 2ae25df..1b12bc4 100644
+--- a/products/harness-platform/platform_core/podmasterye_mcp.py
++++ b/products/harness-platform/platform_core/podmasterye_mcp.py
+@@ -73,9 +73,12 @@ class ProductionTools:
+         if not tool: raise UnavailableTool("Tool unavailable in this chat")
+         try: tool.validate(args)
+         except ValueError: raise InvalidToolInput("Invalid tool input") from None
++        from . import podmasterye_request_intent as intent
+         try:
+             from .purchase_batches import origin
+             with origin(self.scope,self.request):return tool.handler(self.scope,args)
++        except intent.ReadOnlyTurn as e:
++            return {"saved":False,"blocked":True,"reason":"read_only_turn","message":str(e)}
+         except UnavailableTool: raise
+         except (ValueError,TypeError): raise InvalidToolInput("Invalid tool input") from None
+         except Exception: raise ToolExecutionFailed("Tool execution failed") from None
+diff --git a/products/harness-platform/platform_core/podmasterye_operation_policy.py b/products/harness-platform/platform_core/podmasterye_operation_policy.py
+new file mode 100644
+index 0000000..f8542ae
+--- /dev/null
++++ b/products/harness-platform/platform_core/podmasterye_operation_policy.py
+@@ -0,0 +1,76 @@
++"""One policy for the business effects of a validated operation or whole plan.
++
++The enclosing form (single/batch) is not a risk category. Evidence for
++conditional operations is supplied by the existing ledger preview. Unknown
++operations and missing evidence always require a concrete confirmation.
++"""
++from . import podmasterye_book as book
++
++VERSION=1
++ROUTINE=frozenset({"recipe","material","product","recipe_line","task","task_state","worker",
++                   "cost_policy","quality_policy","channel_rates","opening","purchase",
++                   "manufacture","work_start","work_finish","component_transfer","sale",
++                   "payment","sale_fee","expense","worker_payment","asset_acquire"})
++
++def operation(op,args,evidence=None):
++    if op not in ROUTINE:return {"operation":op,"requiresSpecific":True,"reason":"explicit_operation"}
++    if args.get("archived") or args.get("task_status")=="archived":
++        return {"operation":op,"requiresSpecific":True,"reason":"archive"}
++    if op=="recipe_line" and not args.get("usage"):
++        return {"operation":op,"requiresSpecific":True,"reason":"remove_recipe_line"}
++    if op=="purchase":
++        e=(evidence or {}).get("purchase_evidence")
++        if not isinstance(e,dict) or e.get("requires_confirmation") is not False:
++            return {"operation":op,"requiresSpecific":True,"reason":"purchase_evidence"}
++    return {"operation":op,"requiresSpecific":False,"reason":"routine"}
++
++def aggregate(rows):
++    return {"version":VERSION,"operations":rows,"requiresSpecific":not rows or any(r["requiresSpecific"] for r in rows)}
++
++def restricted(op="unknown",reason="unverified_operation"):
++    return aggregate([{"operation":op,"requiresSpecific":True,"reason":reason}])
++
++def assess(proposal,db=None,w=None):
++    """Use only the server's validated proposal, not language-model labels.
++
++    Older batches have no policy snapshot. Re-preview the exact stored plan
++    in the existing savepoint engine and require the same revision before
++    treating it as routine. No business effect is persisted by this read.
++    """
++    from . import podmasterye_domain as domain,podmasterye_batch as batch
++    c=proposal.get("confirmation") or {}
++    kind=c.get("kind")
++    try:
++        if kind=="recipe":
++            a=domain.recipe_args({k:v for k,v in proposal["draft"].items() if k in domain.RECIPE_FIELDS})
++            return aggregate([operation("recipe",a)])
++        if kind=="accounting":
++            d=proposal["accountingDraft"]
++            op=d["operation"];a=book.validate(op,d["arguments"])
++            return aggregate([operation(op,a,d.get("preview"))])
++        if kind=="batch":
++            d=proposal["batchDraft"]
++            if d.get("problems") or d.get("version")!=batch.VERSION or not c.get("revision") or d.get("revision")!=c["revision"]:
++                return restricted("batch")
++            if w is not None and d.get("workshop")!=w:return restricted("batch","scope")
++            policy=d.get("operationPolicy")
++            if not isinstance(policy,dict) or policy.get("version")!=VERSION:
++                if db is None or w is None:return restricted("batch")
++                projected=batch.preview(db,w,d)
++                if projected.get("problems") or projected.get("revision")!=c["revision"]:
++                    return restricted("batch","stale")
++                policy=projected["operationPolicy"]
++            rows=policy["operations"]
++            expected=sorted("recipe" if e["kind"]=="recipe" else e["operation"] for e in d["entries"])
++            if sorted(r["operation"] for r in rows)!=expected:return restricted("batch")
++            if any(type(r.get("requiresSpecific")) is not bool for r in rows):return restricted("batch")
++            return aggregate(rows)
++        if kind in ("correction","market"):return restricted(kind,"explicit_operation")
++    except (ValueError,TypeError,KeyError,AttributeError):pass
++    return restricted(str(kind or "unknown"))
++
++def routine(proposal,db=None,w=None):
++    return not assess(proposal,db,w)["requiresSpecific"]
++
++def covered(policy,targets):
++    return not policy["requiresSpecific"] and all(r["operation"] in targets for r in policy["operations"])
+diff --git a/products/harness-platform/platform_core/podmasterye_request_intent.py b/products/harness-platform/platform_core/podmasterye_request_intent.py
+new file mode 100644
+index 0000000..af2e4e9
+--- /dev/null
++++ b/products/harness-platform/platform_core/podmasterye_request_intent.py
+@@ -0,0 +1,77 @@
++"""Conservative server interpretation of clear read requests.
++
++Unmatched natural language remains with the native agent. This is a
++read/write boundary, not a second language model. Unknown intent does not
++grant automatic write permission.
++"""
++import json,re
++
++class ReadOnlyTurn(ValueError):pass
++
++def normalized(text):
++    return " ".join(text.casefold().replace("ё","е").split()).strip(" .?!")
++
++# Do not classify a mixed request with an actual write instruction as read-only.
++MUTATION=re.compile(r"\b(?:сохрани(?:те)?|сохраняй(?:те)?|запиши(?:те)?|записывай(?:те)?|внеси(?:те)?|вноси(?:те)?|добавь(?:те)?|добавим|создай(?:те)?|создадим|заведи(?:те)?|измен[ии](?:те)?|обнови(?:те)?|удали(?:те)?|спиши(?:те)?|оформи(?:те)?|проведи(?:те)?|закупи(?:те)?|заполни(?:те)?|исправь(?:те)?|подготовь(?:те)?)\b")
++READ_PREFIX=re.compile(r"^(?:(?:да|так|а|ну|пожалуйста|теперь|сначала)\s+)*(?:покажи(?:те)?|выведи(?:те)?|посмотри(?:те)?|проверь(?:те)?|что|сколько|какие|какой|какая|есть ли|я спрашиваю|еще раз посмотри(?:те)?|еще раз проверь(?:те)?)\b")
++RECHECK=re.compile(r"(?:(?:еще раз|снова|заново)\s+(?:посмотри(?:те)?|проверь(?:те)?)|(?:посмотри(?:те)?|проверь(?:те)?)\s+(?:еще раз|снова|заново))")
++STATE_TERM=re.compile(r"\b(?:сохраненн\w*|сохранен\w*|записан\w*|внесен\w*|сохранилось|записалось)\b")
++STATE_QUERY=re.compile(r"\b(?:что|что-то|есть|сколько|спрашиваю|покажи(?:те)?|посмотри(?:те)?|проверь(?:те)?)\b")
++
++def read_only(text):
++    t=normalized(text)
++    return bool(t and not MUTATION.search(t) and (READ_PREFIX.match(t) or RECHECK.fullmatch(t)))
++
++def state_question(text):
++    t=normalized(text)
++    return read_only(t) and bool(STATE_TERM.search(t) and STATE_QUERY.search(t))
++
++def source_text(db,scope,rid):
++    row=db.execute("SELECT text FROM pm_turns WHERE workspace=? AND chat=? AND rid=?",(scope.workspace_id,scope.chat_id,rid)).fetchone()
++    return row[0] if row else ""
++
++def require_preparation(db,scope,rid):
++    if read_only(source_text(db,scope,rid)):
++        raise ReadOnlyTurn("Текущий запрос относится к чтению. Для подготовки записи требуется отдельное поручение.")
++
++def has_book_proposal(result):
++    return any(k in result for k in ("draft","batchDraft","accountingDraft","correctionDraft","formDraft","marketDraft"))
++
++def state_report(db,scope,w,text):
++    """Only unambiguous general catalogue checks, or an adjacent recheck.
++
++    A read with a named business object or other qualifiers is left to the
++    normal matrix/native tools. Never convert a previous draft into a write.
++    """
++    t=normalized(text)
++    explicit=state_question(t) and len(t)<=240
++    if explicit:
++        # Distinguish general saved-state questions from object-specific,
++        # historical, or requested-detail reports.
++        if re.search(r"\b(?:за|состав|цена|цену|себестоимость|расход|закупк\w*|прибыл\w*|продаж\w*|остат\w*|склад\w*|рецептур\w*|материал\w*|издели\w*|товар\w*|работник\w*|период|по)\b",t):
++            explicit=False
++    repeated=False
++    if RECHECK.fullmatch(t):
++        prev=db.execute("SELECT text,result FROM pm_turns WHERE workspace=? AND chat=? AND result IS NOT NULL ORDER BY rowid DESC LIMIT 1",(scope.workspace_id,scope.chat_id)).fetchone()
++        repeated=bool(prev and (state_question(prev[0]) or json.loads(prev[1]).get("filterReason")=="saved_state"))
++    if not(explicit or repeated):return None
++    counts={}
++    for key,table in (("products","pm_products"),("materials","pm_materials"),("workers","pm_workers"),("postedOperations","pm_book_events")):
++        counts[key]=db.execute("SELECT count(*) FROM "+table+" WHERE workspace=?",(w,)).fetchone()[0]
++    counts["recipes"]=db.execute("SELECT count(*) FROM pm_recipe r JOIN pm_products p ON p.id=r.product WHERE p.workspace=?",(w,)).fetchone()[0]
++    proposals=[]
++    for rid,raw in db.execute("SELECT rid,result FROM pm_turns WHERE workspace=? AND chat=? AND json_extract(result,'$.confirmation.status')='pending' ORDER BY rowid DESC",(scope.workspace_id,scope.chat_id)):
++        d=json.loads(raw)
++        if d.get("workshop")==w:
++            c=d["confirmation"];proposals.append({"id":rid,"kind":c["kind"],"summary":c["summary"]})
++    counts["pendingProposals"]=len(proposals)
++    if not any(counts[k] for k in ("products","materials","workers","postedOperations","recipes")):
++        answer="По основному учёту мастерской: изделия, материалы, рецептуры, работники и проведённые операции отсутствуют."
++    else:
++        answer="Фактически сохранено в базе мастерской:"
++    answer+="\n\n| Данные | Количество |\n|---|---:|\n"+"\n".join("| "+label+" | "+str(counts[k])+" |" for k,label in (("products","Изделия"),("materials","Материалы"),("recipes","Строки рецептур"),("workers","Работники"),("postedOperations","Учётные операции")))
++    if counts["products"]:
++        names=[x[0] for x in db.execute("SELECT name FROM pm_products WHERE workspace=? ORDER BY normalized LIMIT 20",(w,))]
++        answer+="\n\nИзделия: "+", ".join(names)+(" …" if counts["products"]>20 else "")+"."
++    answer+="\n\nНеподтверждённых черновиков в этом чате: "+str(len(proposals))+". Они не входят в сохранённые данные."
++    return {"text":answer,"filterReason":"saved_state","ui":{},"savedState":counts,"pendingProposals":proposals}
+diff --git a/products/harness-platform/platform_core/podmasterye_router.py b/products/harness-platform/platform_core/podmasterye_router.py
+index b2d99c9..1c5bee9 100644
+--- a/products/harness-platform/platform_core/podmasterye_router.py
++++ b/products/harness-platform/platform_core/podmasterye_router.py
+@@ -229,6 +229,10 @@ def choose(db,scope,rid,w,text,ctx,view=None,*,attachments=False,has_files=False
+     def fallback(reason):
+         return None,{"reason":reason,"candidateIds":rank(t,cat),"contract":"production-tools-v2"}
+     if attachments:return fallback("attachment")
++    if not ctx:
++        from . import podmasterye_request_intent as intent
++        state=intent.state_report(db,scope,w,text)
++        if state is not None:return {**state,"matrixVersion":VERSION},{}
+     if not ctx and db.execute("SELECT 1 FROM sqlite_schema WHERE name='pm_bulk_products'").fetchone():
+         from . import bulk_product
+         try:bulk=bulk_product.local_links(db,scope,rid,text)
+diff --git a/products/harness-platform/platform_core/workshop_write_permissions.py b/products/harness-platform/platform_core/workshop_write_permissions.py
+index 8854f95..b8da6c0 100644
+--- a/products/harness-platform/platform_core/workshop_write_permissions.py
++++ b/products/harness-platform/platform_core/workshop_write_permissions.py
+@@ -114,15 +114,12 @@ def turn_mode(db,scope,rid):
+ def context(store,scope,rid):
+     with store._lock:return turn_mode(store._db,scope,rid)[0]
+ 
+-SAFE={"material","product","recipe_line","task","task_state","worker","cost_policy","quality_policy","channel_rates","opening","purchase","manufacture","work_start","work_finish","component_transfer","sale","payment","sale_fee","expense","worker_payment","asset_acquire"}
+-def safe(proposal):
+-    c=proposal["confirmation"]
+-    if c["kind"]=="recipe":return True
+-    if c["kind"]!="accounting":return False
+-    d=proposal["accountingDraft"];a=d["arguments"];op=d["operation"]
+-    if op=="purchase" and d.get("preview",{}).get("purchase_evidence",{}).get("requires_confirmation"):return False
+-    return (op in SAFE and not a.get("archived") and a.get("task_status")!="archived"
+-            and not (op=="recipe_line" and not a.get("usage")))
++# Compatibility API; every caller uses the same content-based assessment.
++from . import podmasterye_operation_policy as operation_policy
++SAFE=operation_policy.ROUTINE-{"recipe"}
++
++def safe(proposal,db=None,w=None):
++    return operation_policy.routine(proposal,db,w)
+ 
+ def sources(db,scope,rid):
+     # Actual completed receipts, not the model's claimed links or source instructions.
+@@ -148,7 +145,7 @@ def finalize(db,scope,rid,result):
+     if not c:
+         market_only=(any(isinstance(result.get(k),(dict,list)) and bool(result.get(k)) for k in ("marketCard","marketResult","marketJob","bulkCard","materialSourceCard","materialSourceCards","monitoringCard"))
+                      and not any(k in result for k in ("accountingDraft","formDraft","correctionDraft","draft","recipeRevision","batchDraft")))
+-        if mode!="confirm" and not result.get("confirmedDraft") and not result.get("legacyReviewRequired") and not market_only:
++        if mode!="confirm" and not result.get("confirmedDraft") and not result.get("legacyReviewRequired") and not market_only and not any(n.get("scope")=="operation" for n in result.get("serverNotices",[])):
+             response.note(result,"no_verified_write","Учётная запись не проведена: нет полной проверенной операции.","warning",operation=True)
+         return result
+     if c["status"]!="pending":return result
+@@ -156,10 +153,9 @@ def finalize(db,scope,rid,result):
+     response.evidence(result,found)
+     if mode=="confirm":return result
+     raw=db.execute("SELECT text FROM pm_turns WHERE workspace=? AND chat=? AND rid=?",(scope.workspace_id,scope.chat_id,rid)).fetchone()
+-    kind=c["kind"]
+-    op="recipe" if kind=="recipe" else result.get("accountingDraft",{}).get("operation")
+-    authorized=raw and (op in targets(raw[0]) or (direct_confirmation(raw[0]) and result.get("legacyReprepared") is True))
+-    if not authorized or result.get("legacyReviewRequired") or not safe(result):
++    policy=operation_policy.assess(result,db,workshops.chat_workspace(db,scope))
++    authorized=raw and (operation_policy.covered(policy,targets(raw[0])) or (not policy["requiresSpecific"] and direct_confirmation(raw[0]) and result.get("legacyReprepared") is True))
++    if not authorized or result.get("legacyReviewRequired"):
+         return response.note(result,"confirmation_required","Для этой операции необходимо подтвердить конкретную запись. Данные не изменены.","warning",operation=True)
+     if needs_web and not found:
+         return response.note(result,"source_unverified","Поиск не дал подтверждённого источника. Запись не проведена; проверьте данные и подтвердите сохранение.","warning",operation=True)
+diff --git a/products/harness-platform/tests/browser/test_unified_operation_policy_v68_ui.py b/products/harness-platform/tests/browser/test_unified_operation_policy_v68_ui.py
+new file mode 100644
+index 0000000..0b3662a
+--- /dev/null
++++ b/products/harness-platform/tests/browser/test_unified_operation_policy_v68_ui.py
+@@ -0,0 +1,39 @@
++"""Read-only status and ordinary batch confirmation through the real UI."""
++from playwright.sync_api import expect
++from test_podmasterye_independent_ui import IndependentUI,P
++from platform_core import podmasterye_domain as domain,podmasterye_agent_forms as forms
++
++class UnifiedOperationPolicyUI(IndependentUI):
++    def test_batch_after_current_state_read_and_recheck(self):
++        self.sign_in();p=self.page;store=self.app.state.identity
++        token=store.login(self.login,P);chat=p.evaluate("window.PMChatId");scope=store.resolve_chat(token,chat)
++        entries=[{"kind":"recipe","arguments":{"product":"Оберег","material":"Материал "+str(i),"unit":"лист","pack_quantity":1,"usage_quantity":1,"usage_products":i+1,"pack_price":"300"}} for i in range(17)]
++        def reply(route):
++            args=route.request.post_data_json;rid=args["requestId"]
++            kind,_=domain.decide(store,scope,token,rid,args["text"],view_context=args.get("viewContext"))
++            self.assertEqual(kind,"model")
++            with store._write() as db:
++                forms.save_draft(db,scope,rid,{"batchDraft":{"entries":entries},"page":"products","missing":[]})
++            result=domain.complete(store,scope,token,rid,{"role":"assistant","text":"Подготовлены семнадцать позиций.","requestId":rid})
++            route.fulfill(json=result)
++        p.route("**/api/chats/*/turns",reply)
++        a=self.ask("Подготовьте сведения для проверки.")
++        self.assertEqual(a["confirmation"]["kind"],"batch")
++        self.assertFalse(a["batchDraft"]["operationPolicy"]["requiresSpecific"])
++        p.unroute("**/api/chats/*/turns",reply)
++        msg=p.locator('.message.assistant[data-request-id="'+a["requestId"]+'"]')
++        expect(msg.locator(".pm-operation-status")).to_have_text("Черновик — не сохранён")
++        for t in ("что у нас там есть что то сохраненное?","еще раз посмотри"):
++            r=self.ask(t)
++            self.assertEqual(r["savedState"]["materials"],0)
++            self.assertEqual(r["savedState"]["pendingProposals"],1)
++            self.assertNotIn("confirmation",r)
++        self.assertEqual(len(self.call("/api/production")["materials"]),0)
++        r=self.ask("подтверждаю")
++        self.assertEqual(r["confirmedDraft"],a["requestId"])
++        expect(msg.locator(".pm-operation-status")).to_have_text("Запись сохранена")
++        self.assertEqual(len(self.call("/api/production")["materials"]),17)
++        p.reload();self.ready()
++        expect(msg.locator(".pm-operation-status")).to_have_text("Запись сохранена")
++        expect(msg.locator(".pm-answer-content")).to_contain_text("Подготовлены семнадцать позиций.")
++        self.assertEqual(self.ask("что сохранено?")["savedState"]["pendingProposals"],0)
+diff --git a/products/harness-platform/tests/test_unified_operation_policy_v68.py b/products/harness-platform/tests/test_unified_operation_policy_v68.py
+new file mode 100644
+index 0000000..703ce5d
+--- /dev/null
++++ b/products/harness-platform/tests/test_unified_operation_policy_v68.py
+@@ -0,0 +1,156 @@
++"""One effect policy, current-state reads, and durable confirmation selection."""
++import json
++from uuid import uuid4
++from unittest.mock import patch
++from platform_core import podmasterye_operation_policy as policy
++from platform_core import podmasterye_request_intent as intent
++from platform_core import workshop_write_permissions as permissions
++from platform_core import podmasterye_agent_actions as actions
++from platform_core import podmasterye_batch as batch, podmasterye_book as book
++from platform_core import podmasterye_domain as domain
++from tests.test_web_batch_v55 import BatchV55
++from tests.test_podmasterye_foundation import Foundation
++
++def recipe(name,n=16):
++    return {"product":"Оберег","material":name,"unit":"лист","pack_quantity":1,
++            "usage_quantity":1,"usage_products":n,"pack_price":"300"}
++
++class PolicyTests(BatchV55):
++    def prepare(self,rid,rows,source="Подготовьте рецептуру изделия"):
++        t=self.start(rid,source)
++        t.call_tool("prepare_recipes",{"recipes":rows})
++        return self.complete(rid)
++    def turn(self,rid,text):
++        return domain.decide(self.identity,self.scope,self.token,rid,text)
++    def test_exact_incident_old_batch_after_read_and_recheck(self):
++        r=self.prepare("package", [recipe("Материал "+str(i),i+1) for i in range(17)])
++        self.assertEqual(len(r["batchDraft"]["entries"]),17)
++        self.assertFalse(r["batchDraft"]["operationPolicy"]["requiresSpecific"])
++        # Emulate an existing pre-v68 package; it must work without migration.
++        with self.identity._write() as db:
++            r["batchDraft"].pop("operationPolicy")
++            db.execute("UPDATE pm_turns SET result=? WHERE rid='package'",(domain.encode(r),))
++        for rid,t in (("read","что у нас там есть что то сохраненное?"),
++                      ("recheck","еще раз посмотри")):
++            route,out=self.turn(rid,t)
++            self.assertEqual(route,"local",out)
++            self.assertEqual(out["savedState"]["materials"],0)
++            self.assertEqual(out["savedState"]["pendingProposals"],1)
++            self.assertNotIn("confirmation",out)
++        route,out=self.turn("confirm","подтверждаю")
++        self.assertEqual(route,"local")
++        self.assertEqual(out["confirmedDraft"],"package")
++        self.assertEqual(self.count("pm_recipe"),17)
++        self.assertEqual(self.count("pm_materials"),17)
++        self.assertEqual(self.turn("confirm","подтверждаю")[1],out)
++        route,out=self.turn("read-after","что у нас сохранено?")
++        self.assertEqual(out["savedState"]["materials"],17)
++        self.assertEqual(out["savedState"]["pendingProposals"],0)
++    def test_same_policy_for_single_and_batch_and_unknown(self):
++        a=recipe("Материал")
++        single={"confirmation":{"kind":"recipe"},"draft":domain.preview(a)}
++        self.assertTrue(permissions.safe(single))
++        with self.identity._write() as db:
++            w=self.scope.workspace_id
++            book.execute(db,w,"seed-material","material",{"name":"Материал","unit":"лист","pack":1,"initial_quantity":10,"initial_total":"100"})
++            book.execute(db,w,"seed-product","product",{"name":"Оберег"})
++            book.execute(db,w,"seed-recipe","recipe_line",{"product":"Оберег","material":"Материал","usage":1})
++            for op,args,expected in [
++                ("material",{"name":"Другое","unit":"шт","pack":1},False),
++                ("recipe_line",{"product":"Оберег","material":"Материал","usage":0},True),
++                ("writeoff",{"material":"Материал","quantity":1},True),
++                ("purchase",{"material":"Материал","quantity":1,"purchase_unit":"base","total":"100"},False),
++            ]:
++                draft=book.preview_action(db,w,op,args)
++                a={"confirmation":{"kind":"accounting"},"accountingDraft":draft}
++                b=batch.preview(db,w,{"entries":[{"kind":"accounting","operation":op,"arguments":args}]})
++                self.assertEqual(b["problems"],[],b)
++                p={"confirmation":{"kind":"batch","revision":b["revision"]},"batchDraft":b}
++                self.assertEqual(policy.assess(a)["requiresSpecific"],expected,(op,a))
++                self.assertEqual(policy.assess(p,db,w)["requiresSpecific"],expected,(op,p))
++            self.assertTrue(policy.assess({"confirmation":{"kind":"unknown"}})["requiresSpecific"])
++            self.assertTrue(policy.operation("purchase",{},{"purchase_evidence":{"requires_confirmation":True}})["requiresSpecific"])
++            self.assertTrue(policy.operation("purchase",{},None)["requiresSpecific"])
++    def test_mixed_risk_and_ambiguous_confirmation_no_write(self):
++        with self.identity._write() as db:
++            w=self.scope.workspace_id
++            book.execute(db,w,"seed","material",{"name":"Сырьё","unit":"шт","pack":1,"initial_quantity":10,"initial_total":"100"})
++        t=self.start("mixed","Подготовьте пакет операций")
++        t.call_tool("prepare_accounting_batch",{"operations":[{"operation":"material","arguments":{"name":"Лак","unit":"шт","pack":1}},{"operation":"writeoff","arguments":{"material":"Сырьё","quantity":1}}]})
++        r=self.complete("mixed")
++        self.assertTrue(r["batchDraft"]["operationPolicy"]["requiresSpecific"])
++        self.assertEqual(self.turn("check","что сохранено?")[0],"local")
++        out=self.turn("mixed-confirm","подтверждаю")[1]
++        self.assertIn("конкретного черновика",out["text"])
++        self.assertEqual(self.count("pm_materials"),1)
++        self.prepare("another",[recipe("Лист")])
++        self.turn("check2","что сохранено?")
++        out=self.turn("ambiguous","подтверждаю")[1]
++        self.assertIn("несколько",out["text"])
++        self.assertEqual(self.count("pm_materials"),1)
++        actions.confirm_from_button(self.identity,self.scope,self.token,"another")
++        self.assertEqual(self.count("pm_materials"),2)
++    def test_stale_batch_is_not_replayed_or_repaired_by_model(self):
++        self.prepare("stale",[recipe("Лист")])
++        with self.identity._write() as db:
++            book.execute(db,self.scope.workspace_id,"unrelated","material",{"name":"Лак","unit":"шт","pack":1})
++        self.turn("check","что сохранено?")
++        route,out=self.turn("stale-confirm","подтверждаю")
++        self.assertEqual(route,"local")
++        self.assertIn("не проведена",out["text"])
++        self.assertIn("confirmation_failed",{n["code"] for n in out["serverNotices"]})
++        self.assertEqual(self.count("pm_recipe"),0)
++        self.assertEqual(self.count("pm_materials"),1)
++    def test_batch_automatic_permission_covers_every_operation(self):
++        r=self.prepare("auto",[recipe("Лист"),recipe("Другой лист")],"Сохрани рецептуру изделия")
++        self.assertTrue(r["autoSaved"])
++        self.assertEqual(self.count("pm_recipe"),2)
++        t=self.start("wrong-family","Сохрани материал")
++        t.call_tool("prepare_accounting_batch",{"operations":[{"operation":"material","arguments":{"name":"Лак","unit":"г","pack":1}},{"operation":"expense","arguments":{"total":"100"}}]})
++        r=self.complete("wrong-family")
++        self.assertEqual(r["confirmation"]["status"],"pending")
++        self.assertEqual(self.count("pm_materials"),2)
++        self.assertEqual(self.count("pm_book_events"),0)
++    def test_read_only_tool_cannot_prepare_and_publication_is_guarded(self):
++        # Generic read, not a local state-count route.
++        t=self.start("read-model","Проверь состав изделия и сравни с прошлым вариантом")
++        r=t.call_tool("prepare_recipes",{"recipes":[recipe("Лист")]})
++        self.assertEqual(r["reason"],"read_only_turn",r)
++        self.assertEqual(self.count("pm_agent_drafts"),0)
++        with self.identity._write() as db:
++            db.execute("INSERT INTO pm_drafts(workspace,chat,rid,args,result) VALUES(?,?,?,?,?)",(self.scope.workspace_id,self.scope.chat_id,"read-model",domain.encode(recipe("Лист")),domain.encode(domain.preview(recipe("Лист")))))
++        r=self.complete("read-model")
++        self.assertNotIn("confirmation",r)
++        self.assertNotIn("draft",r)
++        self.assertIn("read_only_turn",{n["code"] for n in r["serverNotices"]})
++        self.assertEqual(self.count("pm_recipe"),0)
++        self.assertTrue(intent.read_only("еще раз посмотри"))
++        self.assertFalse(intent.read_only("Проверь данные и добавь материал"))
++        self.assertFalse(intent.read_only("Давай создадим товар"))
++    def test_permission_revoked_and_legacy_purchase_evidence(self):
++        # New batch policy must be determined at preview, not from claims in
++        # model text or a convenient package type.
++        self.assertTrue(policy.operation("purchase",{"quantity":1},{"purchase_evidence":{"requires_confirmation":True}})["requiresSpecific"])
++        self.assertFalse(policy.operation("purchase",{"quantity":1},{"purchase_evidence":{"requires_confirmation":False}})["requiresSpecific"])
++        self.assertTrue(policy.operation("worker",{"archived":True})["requiresSpecific"])
++        self.assertTrue(policy.operation("recipe_line",{"usage":0})["requiresSpecific"])
++
++class NativePolicy(Foundation):
++    def test_native_read_only_rejects_prepare_and_local_confirmation(self):
++        h,c=self.actor("buyer")
++        spec={"name":"mcp__platform__prepare_recipes","input":{"recipes":[recipe("Лист")]}}
++        t="Проверь состав изделия и сравни с прошлым вариантом.\nfixture-action:"+json.dumps(spec,ensure_ascii=False)
++        r=self.turn(h,c,"read-tool",t)
++        self.assertEqual(r.status_code,200,r.text)
++        self.assertNotIn("confirmation",r.json())
++        self.assertEqual(self.c.get("/api/production",headers=h).json()["materials"],[])
++        # A non-read-only request through the same actual native tool works.
++        t="Подготовь рецептуру изделия.\nfixture-action:"+json.dumps(spec,ensure_ascii=False)
++        r=self.turn(h,c,"prepare-tool",t)
++        self.assertEqual(r.status_code,200,r.text)
++        self.assertEqual(r.json()["confirmation"]["kind"],"batch")
++        self.assertEqual(self.turn(h,c,"read-state","что сохранено?").json()["savedState"]["materials"],0)
++        r=self.turn(h,c,"typed-confirm","подтверждаю")
++        self.assertEqual(r.status_code,200,r.text)
++        self.assertEqual(r.json()["confirmedDraft"],"prepare-tool")
++        self.assertEqual(len(self.c.get("/api/production",headers=h).json()["materials"]),1)
+-- 
+2.43.0
+
