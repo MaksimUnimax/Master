@@ -1,0 +1,356 @@
+From be74e81b0109c4eb8ece38771f37718c1cf12d3b Mon Sep 17 00:00:00 2001
+From: Workshop Release <release@mastersckaya.ru>
+Date: Sun, 6 Dec 2026 12:47:34 +0000
+Subject: [PATCH] Separate terminal conversation outcomes from unresolved
+ provider settlement
+
+---
+ .../native/web/podmasterye.js                 | 29 +++++--
+ .../platform_core/podmasterye_scoped.py       | 12 +++
+ .../podmasterye_turn_lifecycle.py             | 81 +++++++++++++++++++
+ .../test_turn_terminal_lifecycle_v69_ui.py    | 43 ++++++++++
+ .../tests/podmasterye_gateway.mjs             |  4 +
+ .../tests/test_turn_terminal_lifecycle_v69.py | 71 ++++++++++++++++
+ 6 files changed, 235 insertions(+), 5 deletions(-)
+ create mode 100644 products/harness-platform/platform_core/podmasterye_turn_lifecycle.py
+ create mode 100644 products/harness-platform/tests/browser/test_turn_terminal_lifecycle_v69_ui.py
+ create mode 100644 products/harness-platform/tests/test_turn_terminal_lifecycle_v69.py
+
+diff --git a/products/harness-platform/native/web/podmasterye.js b/products/harness-platform/native/web/podmasterye.js
+index e9023bd..f83ff80 100644
+--- a/products/harness-platform/native/web/podmasterye.js
++++ b/products/harness-platform/native/web/podmasterye.js
+@@ -12,7 +12,7 @@ async function api(url,options={}){
+       provider_access:'Провайдер отклонил доступ. Администратору нужно проверить API-ключ.',
+       provider_balance:'Недостаточно средств на аккаунте провайдера выбранной модели.',
+       retired_model:'Этот старый запрос относится к отключённому поставщику. Состояние сохранено для сверки; начните новый запрос.',
+-      turn_unconfirmed:'Результат запроса не подтверждён. Повтор автоматически заблокирован до сверки.',
++      turn_unconfirmed:'Ответ пока недоступен. Повторите отправку для проверки состояния прежнего запроса; новый платный вызов без проверки не выполняется.',
+       model_wait_cancelled:'Ожидание запроса отменено.',
+     };
+     const e=new Error(r.status===402?(d.error==='payment_required'?'Недостаточно монет для безопасного резерва полного запроса к ИИ. Резерв — не окончательное списание. Параметры модели не сокращены.':'Недостаточно средств для операции.'):messages[d.error]||d.error||d.detail||'Не удалось выполнить запрос.');
+@@ -111,10 +111,19 @@ function serverStatus(host,receipt){
+   host.append(state);paint();return paint;
+ }
+ function row(parent,text,role='assistant',receipt){
+-  const node=document.createElement('div');node.className='message '+role;if(role==='assistant')window.PMForms.renderAnswer(node,text);else window.PMForms.renderUserMessage(node,text);
++  const node=document.createElement('div');node.className='message '+role;if(role==='assistant')window.PMForms.renderAnswer(node,text);else{window.PMForms.renderUserMessage(node,text);node.pmOriginalText=text;}
+   parent.append(node);
+   if(receipt?.requestId)node.dataset.requestId=receipt.requestId;
+   const repaintStatus=role==='assistant'&&receipt?serverStatus(node,receipt):()=>{};
++  if(role==='assistant'&&receipt?.retryPolicy==='new_request'){
++    const original=[...parent.querySelectorAll('.message.user[data-request-id]')].find(n=>n.dataset.requestId===receipt.requestId)?.pmOriginalText;
++    if(typeof original==='string'&&original.trim()){
++      const actions=document.createElement('div');actions.className='pm-message-retry-actions';
++      const retry=document.createElement('button');retry.type='button';retry.className='secondary';retry.textContent='Повторить как новый запрос';
++      retry.onclick=()=>window.PMRetryTurn?.(original);
++      actions.append(retry);node.append(actions);
++    }
++  }
+   if(role==='assistant'&&(receipt?.confirmation||hasAgentDraft(receipt))){
+     const draftShell=chatCard(node,receipt,'proposal','Учётная запись',host=>{
+     const c=receipt.confirmation,box=document.createElement('div');box.className='pm-agent-confirmation';
+@@ -398,6 +407,13 @@ async function initMember(){
+   const f=$('#assistant-form');let pending=null;
+   const {mountComposer}=await import('/assets/podmasterye-composer.js');
+   const composer=await mountComposer(f,chat,api);
++  window.PMRetryTurn=text=>{
++    if(!composer.ready())return;
++    const input=f.elements.text;
++    if(input.value.trim()&&input.value!==text){$('#assistant-status').textContent='Сначала завершите текущее сообщение.';return;}
++    pending=null;agentContext=null;input.value=text;composer.resize();input.focus();
++    $('#assistant-status').textContent='Новый запрос. Проверьте данные и нажмите «Отправить».';
++  };
+   const {LiveTurns}=await import('/assets/live-turn.js');
+   const live=new LiveTurns();
+   const labels={sending:'Отправляю сообщение',accepted:'Сообщение принято',model:'Подмастерье думает',thinking:'Подмастерье думает',tool:'Подмастерье запрашивает данные',model_wait:'Подмастерье временно занят',marketplace_wait:'Ожидаю повторного запроса',writing:'Подмастерье отвечает',failed:'Не удалось завершить запрос'};
+@@ -439,10 +455,13 @@ async function initMember(){
+       const m=await post('/api/chats/'+encodeURIComponent(chat)+'/turns',pending.body);
+       stopLive();
+       pending=null;
+-      composer.committed(ids);input.value='';composer.resize();
+-      row(messages,txt,'user',{attachments:files.map(file=>({...file,download:'/api/chats/'+encodeURIComponent(chat)+'/files/'+file.attachmentId}))});
++      const interrupted=m.turnOutcome==='unconfirmed';
++      if(!interrupted)composer.committed(ids);
++      input.value='';composer.resize();
++      const known=new Set([...messages.querySelectorAll('[data-request-id]')].map(el=>el.dataset.requestId+':'+(el.classList.contains('user')?'user':'assistant')));
++      if(!known.has(m.requestId+':user'))row(messages,txt,'user',{requestId:m.requestId,...(!interrupted?{attachments:files.map(file=>({...file,download:'/api/chats/'+encodeURIComponent(chat)+'/files/'+file.attachmentId}))}:{})});
+       if(m.workshop&&m.workshop!==window.PMWorkshopId)throw new Error('Ответ относится к другой мастерской.');
+-      row(messages,m.text,m.role,m);
++      if(!known.has(m.requestId+':assistant'))row(messages,m.text,m.role,m);
+       // Drafts, incomplete forms and saved receipts are chat messages only.
+       // Explicit navigation / read-report responses keep their previous behavior.
+       const chatWrite=isAgentWriteReceipt(m);
+diff --git a/products/harness-platform/platform_core/podmasterye_scoped.py b/products/harness-platform/platform_core/podmasterye_scoped.py
+index 0fbdb5a..6c25611 100644
+--- a/products/harness-platform/platform_core/podmasterye_scoped.py
++++ b/products/harness-platform/platform_core/podmasterye_scoped.py
+@@ -21,6 +21,8 @@ def render(identity,costs,token,scope,action,result):
+         if m.get("role")=="assistant" and m.get("route")=="model" and not str(m.get("text") or "").strip() and not m.get("attachments"):
+             m["text"]="Модель завершила запрос без текста ответа. Повторный платный запрос автоматически не выполнялся."
+             m["answerStatus"]="empty"
++    from . import podmasterye_turn_lifecycle as lifecycle
++    lifecycle.refresh_billing_projection(identity,token,scope,messages)
+     if identity.can_view_costs(token,scope):
+         for m in messages:
+             if m.get("role")=="assistant" and m.get("route")=="local":
+@@ -180,11 +182,16 @@ def routes(token_for,body):
+                 raise HTTPException(400,"Некорректное сообщение.")
+             if "maxCoins" in fields: coins.parse_amount(fields["maxCoins"])
+         scope=await run_in_threadpool(identity.resolve_chat,token,req.path_params["chat_id"])
++        from . import podmasterye_turn_lifecycle as lifecycle
+         if action=="history":
++            await run_in_threadpool(lifecycle.close_unconfirmed,identity,scope,token,app.worker.journal)
+             result=await run_in_threadpool(domain.history,identity,token,scope,50)
+             await app.pm_chat_context.enrich(scope,result)
+             return JSONResponse(await run_in_threadpool(render,identity,app.admin_costs,token,scope,"history",result))
+         async with app.pm_chat_context.lock(scope):
++            # Recover terminal legacy failures before issuing a new provider
++            # grant. Same-id retries receive their durable outcome.
++            await run_in_threadpool(lifecycle.close_unconfirmed,identity,scope,token,app.worker.journal,rid)
+             try: route,cached=await run_in_threadpool(domain.decide,identity,scope,token,rid,text,fields.pop('formContext',None),fields.pop('viewContext',None),ids,await run_in_threadpool(app.pm_chat_context.has_files,scope))
+             except domain.Conflict as e: raise HTTPException(409,str(e)) from None
+             if cached is not None:
+@@ -231,6 +238,11 @@ def routes(token_for,body):
+                 except WorkerError as e:
+                     await run_in_threadpool(failed,e.code)
+                     if e.code=="turn_unconfirmed":
++                        terminal=await run_in_threadpool(lifecycle.close_unconfirmed,identity,scope,token,app.worker.journal,rid)
++                        if rid in terminal:
++                            return JSONResponse(await run_in_threadpool(render,identity,app.admin_costs,token,scope,"turn",terminal[rid]))
++                        # An unadmitted failure is still retryable with the
++                        # same ID. A live or recoverable dispatch is not closed.
+                         result={"error":e.code,"operationId":e.operation_id}
+                         return JSONResponse(await run_in_threadpool(present_chat,identity,app.admin_costs,token,scope,"turn",result),status_code=409)
+                     raise
+diff --git a/products/harness-platform/platform_core/podmasterye_turn_lifecycle.py b/products/harness-platform/platform_core/podmasterye_turn_lifecycle.py
+new file mode 100644
+index 0000000..0230870
+--- /dev/null
++++ b/products/harness-platform/platform_core/podmasterye_turn_lifecycle.py
+@@ -0,0 +1,81 @@
++"""Close a failed *conversation* turn without reconciling its financial order.
++
++A native published result always takes precedence. An expired or absent
++response alone is not proof of failure: require a released native dispatch,
++the exact owned operation, an actual attempt and no remaining live grant.
++The conversation submission path serializes chat operations. The SQLite writer transaction prevents
++grant issuance/recovery from racing this terminal publication.
++"""
++from contextlib import closing
++import sqlite3
++import time
++import json
++from . import chat_attachments, podmasterye_domain as domain, podmasterye_workshops as workshops
++from . import podmasterye_response as response
++
++def close_unconfirmed(store,scope,token,journal,request_id=None):
++    """Return finalized messages keyed by request ID.
++
++    This is a projection of existing execution state, not another model
++    attempt. Do not modify native batches, dispatch identities, grants,
++    financial orders, provider attempts, or prepared business data.
++    """
++    if not journal.is_file():return {}
++    finished={}
++    with store._write() as db:
++        domain.assert_scope(db,token,scope)
++        if request_id is not None:
++            existing=db.execute("SELECT result FROM pm_turns WHERE workspace=? AND chat=? AND rid=?",(scope.workspace_id,scope.chat_id,request_id)).fetchone()
++            if existing and existing[0]:
++                value=json.loads(existing[0])
++                return {request_id:value} if value.get("turnOutcome")=="unconfirmed" else {}
++        rows=db.execute("""SELECT t.rid,o.operation_id,
++                   EXISTS(SELECT 1 FROM coin_attempts a WHERE a.operation_id=o.operation_id AND a.charge IS NULL)
++            FROM pm_turns t JOIN pm_route_decisions d USING(workspace,chat,rid)
++            JOIN usage_operations o ON o.workspace_id=t.workspace AND o.chat_id=t.chat
++                AND o.source='chat.turn' AND o.run_key=t.rid AND o.actor_id=?
++            WHERE t.workspace=? AND t.chat=? AND t.route='model' AND t.result IS NULL
++                AND d.outcome='turn_unconfirmed' AND (? IS NULL OR t.rid=?)
++                AND EXISTS(SELECT 1 FROM coin_attempts a WHERE a.operation_id=o.operation_id)
++                AND NOT EXISTS(SELECT 1 FROM usage_grants g WHERE g.operation_id=o.operation_id AND g.expires_at>unixepoch())
++            ORDER BY t.rowid""",(scope.actor_id,scope.workspace_id,scope.chat_id,request_id,request_id)).fetchall()
++        if not rows:return {}
++        if db.execute("SELECT 1 FROM sqlite_schema WHERE name='openrouter_waits'").fetchone():
++            parked={r[0] for r in db.execute("""SELECT a.operation_id FROM openrouter_waits p JOIN coin_attempts a ON a.attempt_id=p.attempt""")}
++        else:parked=set()
++        key=chat_attachments.scope_key(scope)
++        with closing(sqlite3.connect(journal.as_uri()+"?mode=ro",uri=True,timeout=1)) as native:
++            if native.execute("SELECT count(*) FROM sqlite_schema WHERE type='table' AND name IN ('native_model_dispatch','native_batches')").fetchone()[0]!=2:
++                return {}
++            for rid,operation,held in rows:
++                if operation in parked:continue
++                dispatch=native.execute("SELECT operation_id,active_until FROM native_model_dispatch WHERE scope_key=? AND request_id=?",(key,rid)).fetchone()
++                if dispatch!=(operation,0):continue
++                if native.execute("SELECT 1 FROM native_batches WHERE scope_key=? AND request_id=?",(key,rid)).fetchone():continue
++                result={"role":"assistant","requestId":rid,"route":"model","workshop":workshops.chat_workspace(db,scope),
++                        "text":"Не удалось получить завершённый ответ модели. Этот запрос завершён без подтверждённого результата.",
++                        "answerStatus":"interrupted","turnOutcome":"unconfirmed","operationId":operation,"ui":{},
++                        "retryPolicy":"new_request","billingPending":bool(held)}
++                response.note(result,"unconfirmed_effects","Автоматического повтора не было. Перед повторным поручением проверьте фактические результаты инструментов и сохранённые данные.","warning")
++                if held:
++                    response.note(result,"billing_unconfirmed","Расходы предыдущей попытки не подтверждены. Резерв сохранён до финансовой сверки.","warning")
++                db.execute("UPDATE pm_turns SET result=? WHERE workspace=? AND chat=? AND rid=? AND result IS NULL",
++                           (domain.encode(result),scope.workspace_id,scope.chat_id,rid))
++                db.execute("UPDATE pm_route_decisions SET finished=?,outcome='interrupted' WHERE workspace=? AND chat=? AND rid=?",
++                           (int(time.time()*1000),scope.workspace_id,scope.chat_id,rid))
++                finished[rid]=result
++    return finished
++
++def refresh_billing_projection(store,token,scope,messages):
++    interrupted=[m for m in messages if m.get("turnOutcome")=="unconfirmed"]
++    if not interrupted:return
++    with store._lock:
++        db=store._db
++        domain.assert_scope(db,token,scope)
++        for m in interrupted:
++            held=bool(db.execute("""SELECT 1 FROM usage_operations o JOIN coin_attempts a USING(operation_id)
++                WHERE o.actor_id=? AND o.workspace_id=? AND o.chat_id=? AND o.source='chat.turn' AND o.run_key=?
++                AND a.charge IS NULL LIMIT 1""",(scope.actor_id,scope.workspace_id,scope.chat_id,m["requestId"])).fetchone())
++            m["billingPending"]=held
++            if not held:
++                m["serverNotices"]=[n for n in m.get("serverNotices",[]) if n["code"]!="billing_unconfirmed"]
+diff --git a/products/harness-platform/tests/browser/test_turn_terminal_lifecycle_v69_ui.py b/products/harness-platform/tests/browser/test_turn_terminal_lifecycle_v69_ui.py
+new file mode 100644
+index 0000000..3936326
+--- /dev/null
++++ b/products/harness-platform/tests/browser/test_turn_terminal_lifecycle_v69_ui.py
+@@ -0,0 +1,43 @@
++"""Explicit resend is a new request; failed history remains visible."""
++from playwright.sync_api import expect
++from test_podmasterye_independent_ui import IndependentUI,P
++from platform_core import podmasterye_domain as domain
++from platform_core import podmasterye_response as response
++
++class TerminalLifecycleUI(IndependentUI):
++    def test_terminal_reply_and_explicit_resend_after_reload(self):
++        self.sign_in();p=self.page;store=self.app.state.identity
++        token=store.login(self.login,P);chat=p.evaluate("window.PMChatId");scope=store.resolve_chat(token,chat)
++        phrase="Давай еще раз внесем"
++        sent=[]
++        def reply(route):
++            args=route.request.post_data_json;rid=args["requestId"]
++            sent.append(rid)
++            kind,_=domain.decide(store,scope,token,rid,args["text"],view_context=args.get("viewContext"))
++            self.assertEqual(kind,"model")
++            result=domain.complete(store,scope,token,rid,{"role":"assistant","text":"Запрос не завершён." if len(sent)==1 else "Новый запрос обработан.","requestId":rid})
++            if len(sent)==1:
++                result.update(turnOutcome="unconfirmed",answerStatus="interrupted",retryPolicy="new_request",billingPending=False)
++                response.note(result,"unconfirmed_effects","Автоматического повтора не было.","warning")
++                with store._write() as db:db.execute("UPDATE pm_turns SET result=? WHERE workspace=? AND chat=? AND rid=?",(domain.encode(result),scope.workspace_id,scope.chat_id,rid))
++            route.fulfill(json=result)
++        p.route("**/api/chats/*/turns",reply)
++        first=self.ask(phrase)
++        self.assertEqual(first["turnOutcome"],"unconfirmed")
++        rid=first["requestId"]
++        message=p.locator('.message.assistant[data-request-id="'+rid+'"]')
++        expect(message).to_contain_text("Запрос не завершён.")
++        expect(message.get_by_role("button",name="Повторить как новый запрос")).to_be_visible()
++        self.assertEqual(len(sent),1)
++        p.reload();self.ready()
++        expect(message).to_contain_text("Автоматического повтора не было.")
++        field=p.locator("#assistant-form textarea")
++        message.get_by_role("button",name="Повторить как новый запрос").click()
++        expect(field).to_have_value(phrase)
++        self.assertEqual(len(sent),1)
++        r=self.ask(phrase)
++        self.assertEqual(len(sent),2);self.assertNotEqual(sent[0],sent[1])
++        expect(p.locator('.message.assistant[data-request-id="'+r["requestId"]+'"]')).to_contain_text("Новый запрос обработан.")
++        expect(message).to_contain_text("Запрос не завершён.")
++        expect(field).to_have_value("")
++        self.assertEqual(p.locator('.message.user[data-request-id="'+rid+'"]').count(),1)
+diff --git a/products/harness-platform/tests/podmasterye_gateway.mjs b/products/harness-platform/tests/podmasterye_gateway.mjs
+index 011beaa..76afe74 100644
+--- a/products/harness-platform/tests/podmasterye_gateway.mjs
++++ b/products/harness-platform/tests/podmasterye_gateway.mjs
+@@ -24,6 +24,10 @@ const upstream=http.createServer(async(req,res)=>{
+   if(marketDualFixture(q,res,last,()=>++calls))return;
+   const result=last.find(x=>x.type==='tool_result');
+   const text=last.filter(x=>x.type==='text').map(x=>x.text).join("\n");
++  if(text.includes('fixture-v69-transport-once')&&!overflowed.has('v69-transport')){
++    // Request reached the upstream. No response/usage evidence is returned.
++    overflowed.add('v69-transport');req.socket.destroy();return;
++  }
+   if(text.includes('fixture-v62-provider-402')){
+     res.writeHead(402,{'content-type':'application/json'});
+     res.end(JSON.stringify({type:'error',error:{type:'invalid_request_error',message:'Insufficient Balance'}}));
+diff --git a/products/harness-platform/tests/test_turn_terminal_lifecycle_v69.py b/products/harness-platform/tests/test_turn_terminal_lifecycle_v69.py
+new file mode 100644
+index 0000000..1e59a8c
+--- /dev/null
++++ b/products/harness-platform/tests/test_turn_terminal_lifecycle_v69.py
+@@ -0,0 +1,71 @@
++"""A terminal conversation outcome must not erase uncertain financial evidence."""
++import sqlite3,json
++from pathlib import Path
++from tests.test_podmasterye_foundation import Foundation
++from platform_core import podmasterye_turn_lifecycle as lifecycle, podmasterye_domain as domain
++
++class TerminalLifecycle(Foundation):
++    def test_transport_disconnect_keeps_hold_and_new_request_works(self):
++        h,c=self.actor("buyer")
++        phrase="Объясни себестоимость. fixture-v69-transport-once"
++        r=self.turn(h,c,"failed",phrase)
++        self.assertEqual(r.status_code,200,r.text)
++        first=r.json()
++        self.assertEqual(first["turnOutcome"],"unconfirmed",first)
++        self.assertTrue(first["billingPending"])
++        self.assertNotIn("confirmation",first)
++        self.assertNotIn("operationId",first)
++        self.assertEqual(first["retryPolicy"],"new_request")
++        with sqlite3.connect(self.db) as db:
++            old=db.execute("SELECT attempt_id,charge,bound FROM coin_attempts").fetchall()
++            self.assertEqual(len(old),1)
++            self.assertIsNone(old[0][1])
++        self.assertEqual(self.turn(h,c,"failed",phrase).json(),first)
++        self.assertEqual(self.turn(h,c,"failed","changed").status_code,409)
++        hist=self.c.get(f"/api/chats/{c}/messages",headers=h).json()
++        self.assertEqual(hist[-2]["text"],phrase)
++        self.assertEqual(hist[-1],first)
++        self.assertEqual(self.c.get("/api/production",headers=h).json()["products"],[])
++        self.assertEqual(self.turn(h,c,"local-after","что сохранено?").json()["savedState"]["products"],0)
++        new=self.turn(h,c,"new",phrase)
++        self.assertEqual(new.status_code,200,new.text)
++        self.assertNotIn("turnOutcome",new.json())
++        with sqlite3.connect(self.db) as db:
++            self.assertEqual(db.execute("SELECT attempt_id,charge,bound FROM coin_attempts WHERE attempt_id=?",(old[0][0],)).fetchone(),old[0])
++            self.assertEqual(db.execute("SELECT count(*) FROM coin_attempts").fetchone()[0],2)
++        self.assertEqual(self.turn(h,c,"failed",phrase).json(),first)
++        self.assertEqual(self.c.get(f"/api/chats/{c}/messages",headers=h).status_code,200)
++    def test_preexisting_failure_is_finalized_on_history_without_provider(self):
++        h,c=self.actor("admin");phrase="Объясни себестоимость. fixture-v69-transport-once"
++        # Emulate the previous release's route: the first HTTP failure has
++        # been recorded but no terminal message has yet been stored.
++        from unittest.mock import patch
++        with patch.object(lifecycle,"close_unconfirmed",return_value={}):
++            r=self.turn(h,c,"legacy",phrase)
++            self.assertEqual(r.status_code,409,r.text)
++        with sqlite3.connect(self.db) as db:
++            old=db.execute("SELECT * FROM coin_attempts").fetchall()
++            orders=db.execute("SELECT * FROM coin_orders").fetchall()
++        hist=self.c.get(f"/api/chats/{c}/messages",headers=h).json()
++        self.assertEqual(hist[-1]["turnOutcome"],"unconfirmed")
++        self.assertTrue(hist[-1]["billingPending"])
++        self.assertEqual(self.turn(h,c,"legacy",phrase).json()["turnOutcome"],"unconfirmed")
++        with sqlite3.connect(self.db) as db:
++            self.assertEqual(db.execute("SELECT * FROM coin_attempts").fetchall(),old)
++            self.assertEqual(db.execute("SELECT * FROM coin_orders").fetchall(),orders)
++            self.assertEqual(db.execute("SELECT outcome FROM pm_route_decisions WHERE rid='legacy'").fetchone()[0],"interrupted")
++    def test_published_native_reply_precedes_failure_status(self):
++        h,c=self.actor("buyer")
++        phrase="Кто ты"
++        r=self.turn(h,c,"published",phrase)
++        self.assertEqual(r.status_code,200,r.text)
++        original=r.json()
++        with self.app.state.identity._write() as db:
++            db.execute("UPDATE pm_turns SET result=NULL WHERE rid='published'")
++            db.execute("UPDATE pm_route_decisions SET outcome='turn_unconfirmed' WHERE rid='published'")
++        hist=self.c.get(f"/api/chats/{c}/messages",headers=h).json()
++        self.assertFalse(any(m.get("turnOutcome")=="unconfirmed" for m in hist))
++        again=self.turn(h,c,"published",phrase)
++        self.assertEqual(again.status_code,200,again.text)
++        self.assertEqual(again.json(),original)
++        with sqlite3.connect(self.db) as db:self.assertEqual(db.execute("SELECT count(*) FROM coin_attempts").fetchone()[0],1)
+-- 
+2.43.0
+
