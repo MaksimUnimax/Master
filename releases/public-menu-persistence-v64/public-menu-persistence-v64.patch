@@ -1,0 +1,133 @@
+From 937dc148e9385c8f3e200b29711787e557c5b9b7 Mon Sep 17 00:00:00 2001
+From: Workshop Release <release@mastersckaya.ru>
+Date: Sun, 6 Dec 2026 03:23:24 +0000
+Subject: [PATCH] Preserve explicitly opened public menu during section and
+ assistant navigation
+
+---
+ .../native/web/podmasterye-public.js          |  8 +--
+ .../test_public_menu_persistence_v64.py       | 72 +++++++++++++++++++
+ 2 files changed, 76 insertions(+), 4 deletions(-)
+ create mode 100644 products/harness-platform/tests/browser/test_public_menu_persistence_v64.py
+
+diff --git a/products/harness-platform/native/web/podmasterye-public.js b/products/harness-platform/native/web/podmasterye-public.js
+index 423810a..c378bca 100644
+--- a/products/harness-platform/native/web/podmasterye-public.js
++++ b/products/harness-platform/native/web/podmasterye-public.js
+@@ -39,7 +39,7 @@
+  body.dataset.publicNav=compact.matches?'closed':'open';mode(compact.matches||!chat?'info':'split');
+  toggle.onclick=()=>nav(body.dataset.publicNav!=='open');
+  compact.addEventListener('change',()=>{body.dataset.publicNav=compact.matches?'closed':'open';mode(compact.matches||!chat?'info':'split');});
+- function showChat(){if(chat){window.PMMetrika?.publicPanel('chat');mode(compact.matches?'chat':body.dataset.publicSurface==='info'?'split':'chat');if(compact.matches)nav(false);}else location.assign('/app/');}
++ function showChat(){if(chat){window.PMMetrika?.publicPanel('chat');mode(compact.matches?'chat':body.dataset.publicSurface==='info'?'split':'chat');}else location.assign('/app/');}
+  q('#public-open-chat').onclick=showChat;
+  q('#public-open-info')?.addEventListener('click',()=>mode(compact.matches||body.dataset.publicSurface==='split'?'info':'split'));
+  const consent=q('#cookie-choice');
+@@ -136,7 +136,7 @@
+   const dest=url||routes[key],n=++seq;
+   controller?.abort();controller=new AbortController();const signal=controller.signal;
+   clearTimeout(paymentTimer);paymentController?.abort();
+-  mode(compact.matches||!chat||body.dataset.publicSurface==='info'?'info':'split');if(compact.matches)nav(false);
++  mode(compact.matches||!chat||body.dataset.publicSurface==='info'?'info':'split');
+   info.setAttribute('aria-busy','true');
+   try{
+    const cacheable=staticKeys.has(key)&&dest===routes[key];
+@@ -172,7 +172,7 @@
+   const a=e.target.closest('a[data-public-panel],a[data-public-chat]');
+   if(!a||e.defaultPrevented||e.button!==0||e.ctrlKey||e.metaKey||e.shiftKey||e.altKey||a.target)return;
+   const u=new URL(a.href,location.href);if(u.origin!==location.origin)return;
+-  if(a.hasAttribute('data-public-chat')){if(chat){e.preventDefault();window.PMMetrika?.publicPanel('chat');if(body.dataset.publicSurface==='info'){mode(compact.matches?'chat':'split');if(compact.matches)nav(false);}}return;}
++  if(a.hasAttribute('data-public-chat')){if(chat){e.preventDefault();window.PMMetrika?.publicPanel('chat');if(body.dataset.publicSurface==='info'){mode(compact.matches?'chat':'split');}}return;}
+   const key=a.dataset.publicPanel;if(!allowed.has(key)||u.pathname!==routes[key])return;
+   if(a.dataset.funnelOffer)reportEvent('offer_click',a.dataset.funnelOffer);
+   e.preventDefault();openPanel(key);
+@@ -258,7 +258,7 @@
+   if(!ready||busy){q('#calc-status').textContent='Дождитесь завершения предыдущего сообщения или заполните калькулятор вручную.';return;}
+   // The example is a draft, not an automatic chat submission.
+   input.value=b.dataset.calcCommand;resize();
+-  mode(compact.matches?'chat':'split');if(compact.matches)nav(false);input.focus();
++  mode(compact.matches?'chat':'split');input.focus();
+  });
+  session().then(async data=>{if(Array.isArray(data.turns))render(data);else await refresh();ready=true;controls();resize();}).catch(e=>{status.textContent='Не удалось открыть гостевой чат. Обновите страницу. '+e.message;});
+ })();
+diff --git a/products/harness-platform/tests/browser/test_public_menu_persistence_v64.py b/products/harness-platform/tests/browser/test_public_menu_persistence_v64.py
+new file mode 100644
+index 0000000..cfb6a1b
+--- /dev/null
++++ b/products/harness-platform/tests/browser/test_public_menu_persistence_v64.py
+@@ -0,0 +1,72 @@
++"""Public navigation must not implicitly close an explicitly open menu."""
++from playwright.sync_api import expect
++from test_podmasterye_independent_ui import IndependentUI
++
++class PublicMenuPersistence(IndependentUI):
++    def assert_open(self):
++        p=self.page
++        expect(p.locator("#public-menu")).to_be_visible()
++        expect(p.locator("#public-menu-heading > #public-menu-toggle")).to_have_text("Свернуть")
++        expect(p.locator("#public-menu-toggle")).to_have_attribute("aria-expanded","true")
++
++    def test_select_sections_in_compact_layout(self):
++        p=self.page
++        for width in (938,820,390):
++            p.set_viewport_size({"width":width,"height":850})
++            p.goto("/privacy")
++            expect(p.locator("#guest-input")).to_be_enabled()
++            if p.locator("#cookie-decline").is_visible():p.locator("#cookie-decline").click()
++            if not p.locator("#public-menu").is_visible():p.locator("#public-menu-toggle").click()
++            self.assert_open()
++            p.evaluate("window.originalMenu=document.querySelector('#public-menu')")
++            for key in ("about","payment","support","contacts","faq","privacy","calculator","profit","login","register"):
++                a=p.locator('#public-menu [data-public-panel="'+key+'"]')
++                a.click()
++                expect(p.locator("#public-info-content")).to_have_attribute("data-panel-key",key)
++                expect(a).to_have_attribute("aria-current","page")
++                self.assert_open()
++                self.assertTrue(p.evaluate("window.originalMenu===document.querySelector('#public-menu')"))
++                self.assertLessEqual(p.evaluate("document.documentElement.scrollWidth * Number(getComputedStyle(document.documentElement).zoom)"),width+1)
++            p.go_back()
++            expect(p.locator("#public-info-content")).to_have_attribute("data-panel-key","login")
++            self.assert_open()
++            p.go_forward()
++            expect(p.locator("#public-info-content")).to_have_attribute("data-panel-key","register")
++            self.assert_open()
++            p.locator("#public-menu-toggle").click()
++            expect(p.locator("#public-menu")).not_to_be_visible()
++            expect(p.locator("#public-menu-toggle")).to_have_text("Меню")
++            p.locator(".top a[data-public-panel='calculator']").click()
++            expect(p.locator("#public-info-content")).to_have_attribute("data-panel-key","calculator")
++            expect(p.locator("#public-menu")).not_to_be_visible()
++
++    def test_assistant_preserves_menu_and_draft(self):
++        p=self.page
++        for width in (938,390,1440):
++            p.set_viewport_size({"width":width,"height":850})
++            p.goto("/privacy")
++            expect(p.locator("#guest-input")).to_be_enabled()
++            if p.locator("#cookie-decline").is_visible():p.locator("#cookie-decline").click()
++            if not p.locator("#public-menu").is_visible():p.locator("#public-menu-toggle").click()
++            if p.locator("#public-chat-pane").is_visible():
++                p.locator("#public-open-info").click()
++            expect(p.locator("#public-chat-pane")).not_to_be_visible()
++            self.assert_open()
++            p.locator("#public-menu [data-public-chat]").click()
++            expect(p.locator("#public-chat-pane")).to_be_visible()
++            self.assert_open()
++            p.locator("#guest-input").fill("Несохранённый черновик")
++            p.locator("#public-menu [data-public-panel='about']").click()
++            expect(p.locator("#public-info-content")).to_have_attribute("data-panel-key","about")
++            self.assert_open()
++            if p.locator("#public-chat-pane").is_visible():
++                p.locator("#public-open-info").click()
++            p.locator("#public-open-chat").click()
++            expect(p.locator("#public-chat-pane")).to_be_visible()
++            self.assert_open()
++            expect(p.locator("#guest-input")).to_have_value("Несохранённый черновик")
++            p.locator("#public-menu-toggle").click()
++            expect(p.locator("#public-menu")).not_to_be_visible()
++            p.locator("#public-open-info").click()
++            if p.locator("#public-chat-pane").is_visible():p.locator("#public-open-info").click()
++            expect(p.locator("#public-menu")).not_to_be_visible()
+-- 
+2.43.0
+
