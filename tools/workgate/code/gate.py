@@ -121,7 +121,7 @@ class Gate:
     def catalogue(self, profiles): return catalogue(self.contracts,profiles)
     def code_hash(self):
         here=Path(__file__).resolve().parent
-        return sha(canonical({n:digest(here/n) for n in ("gate.py","catalog.py")}))
+        return sha(canonical({n:digest(here/n) for n in ("gate.py","catalog.py","trust.py","release_guard.py")}))
     def plan(self,plan,source_text,requirements,extra=None):
         exact_keys(plan,["task_id","profiles","task_requirements","checks","work_kind"],["sources","defects"])
         require(plan["work_kind"] in {"feature","fix","optimization","documents","audit"},"Invalid work kind")
@@ -413,7 +413,18 @@ class Gate:
                      "runner":"offline-netns-nobody","problems":problems}
             save_new(rdir/"receipt.json",canonical(receipt))
             return {"run_id":rdir.name,"check":ident,"status":"PASS" if not problems else "FAIL","problems":problems,"head":head}
+    def trust_status(self):
+        if (self.root/"trust-policy.json").exists():
+            from trust import TrustStore
+            return {k:v["status"]=="ENROLLED" for k,v in TrustStore(self.root).status()["roles"].items()}
+        require(not (self.root/"production-base-path.txt").exists(),"Production trust policy missing")
+        return {k:(self.keys/(k+".pem")).is_file() for k in ("owner","reviewer","live-runner")}
     def signature(self,kind,body,sig):
+        if (self.root/"trust-policy.json").exists():
+            from trust import TrustStore
+            TrustStore(self.root).verify(kind,body,sig)
+            return
+        require(not (self.root/"production-base-path.txt").exists(),"Production trust policy missing")
         pub=self.keys/(kind+".pem")
         require(pub.is_file() and not pub.is_symlink(),"No trusted "+kind+" public key configured")
         with tempfile.TemporaryDirectory() as t:
@@ -607,7 +618,7 @@ def main(argv=None):
             read_sources(g.contracts)
             r={"gate":"CORE-WORK-01","code_sha256":g.code_hash(),"active":g.active(),"sources_verified":len(PINS),
                "catalogue_counts":{p:len(g.catalogue([p])) for p in ("documents","audit","cards","markets","accounting","platform","full")},
-               "trusted_keys":{k:(g.keys/(k+".pem")).is_file() for k in ("owner","reviewer","live-runner")},
+                "trusted_keys":g.trust_status(),
                "production_base":Path((g.root/"production-base-path.txt").read_text().strip()).read_text().strip() if (g.root/"production-base-path.txt").is_file() else None}
         elif args.action=="catalogue":r={"requirements":g.catalogue(args.profiles),"pins":PINS}
         elif args.action=="freeze":
@@ -628,4 +639,6 @@ def main(argv=None):
         return 2
     finally:
         if "guard" in locals():guard.close()
-if __name__=="__main__":sys.exit(main())
+if __name__=="__main__":
+    sys.modules.setdefault("gate",sys.modules[__name__])
+    sys.exit(main())
