@@ -1,0 +1,32 @@
+{
+  "schema": "workgate-ordinary-approval/1",
+  "tests": 50,
+  "passed": 50,
+  "failed": 0,
+  "skipped": 0,
+  "scope": "isolated control mechanism, no product acceptance",
+  "authorization": "ordinary explicit owner-chat instruction recorded by operator, no mandatory signature",
+  "external_keys_required": false,
+  "independent_external_audit_claimed": false,
+  "production_pid_unchanged": true,
+  "production_sha": "64c063b571ad196f7cefbe9f62a79bc61bee1849",
+  "application_changed": false,
+  "production_restarted": false,
+  "paid_provider_calls": 0,
+  "previous_code_sha256": {
+    "release_guard.py": "f8e02d4e4624ab84bdcde6740fedcf6fd7e5d3ef49da59da6f3b700ad969138e",
+    "trust.py": "6dee6bef52fea4a7e620eb0ed56d33ea57da51bb68dd1429c6bb5eedb35af64d",
+    "test_gate.py": "f944c093ad47928d96a3ba9ebdc05c360b4935210a1f974e832eb57e7119e10d",
+    "catalog.py": "2c0ecb6206b9652fbf74be5c89ecfaaaa34b9980ef3e8e3461799cbd8f2fb0e9",
+    "test_trust_release.py": "3d9bab4446d225978eb0c397e41b68e9e0a6f9e31d555ea32284ff75dbc119b6",
+    "gate.py": "50615f357542643e37bbb8dd8ccbead89406792de6b99228df7feddd46d3979b"
+  },
+  "installed_code_sha256": {
+    "release_guard.py": "f6902d5e6232ab3096f5eb65b0e93e5de8736acf79aa06b867c6b2c392d83453",
+    "trust.py": "6dee6bef52fea4a7e620eb0ed56d33ea57da51bb68dd1429c6bb5eedb35af64d",
+    "test_gate.py": "617815e7852a30fbd588919fe732de66db23d1b4eaeba3625605d26e7dbb9bc6",
+    "catalog.py": "2c0ecb6206b9652fbf74be5c89ecfaaaa34b9980ef3e8e3461799cbd8f2fb0e9",
+    "test_trust_release.py": "fc9e96a61db51b75495ba4defc81c8cc8e05deb8c78b20303178f6f1806d3527",
+    "gate.py": "71a9a3f9ea20615726da492d38af7954247258d44f70a02fbe4329290fe95aa5"
+  }
+}
