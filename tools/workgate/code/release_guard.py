@@ -124,16 +124,17 @@ class ReleaseControl:
         p=self.admissions/head
         require(p.is_dir() and not p.is_symlink(),"No Workgate admission for revision "+head)
         r=decode(file_under(p,"receipt.json").read_bytes())
-        exact_keys(r,["schema","kind","head","tree","admitted_at"],["task","lock_sha256","report_sha256"])
+        exact_keys(r,["schema","kind","head","tree","admitted_at"],["task","lock_sha256","report_sha256","approval_sha256"])
         require(r["schema"]=="masterskaya-release-admission/1" and r["head"]==head and type(r["admitted_at"]) is int,"Invalid release admission")
         if r["kind"]=="legacy":
             require(head==self.policy["legacy_sha"] and hash_file(p/"receipt.json")==self.policy["legacy_manifest_sha256"],"Legacy baseline is not an accepted release and cannot be reissued")
         else:
             require(r["kind"]=="accepted","Unknown admission type")
             report_raw=file_under(p,"report.json").read_bytes();report=decode(report_raw)
-            approval=file_under(p,"approval.json").read_bytes();signature=file_under(p,"approval.sig").read_bytes()
-            TrustStore(self.root).verify("owner",approval,signature)
-            a=decode(approval)
+            approval=file_under(p,"approval.json").read_bytes()
+            signature=file_under(p,"approval.sig").read_bytes() if (p/"approval.sig").exists() else None
+            a=self.gate.owner_authorization(approval,signature,at=r["admitted_at"])
+            require(r["approval_sha256"]==sha(approval),"Recorded owner approval changed")
             require(sha(report_raw)==r["report_sha256"]==a.get("report_sha256") and report.get("decision")=="ACCEPTED"
                 and report.get("candidate_sha")==head==a.get("head") and report.get("task")==r["task"]==a.get("task")
                 and report.get("lock_sha256")==r["lock_sha256"]==a.get("lock_sha256")
@@ -218,8 +219,6 @@ class ReleaseControl:
         return {"tree":before,"sqlite_checked":checks}
     def prepare(self,task,seal,repo,ttl):
         require(type(ttl) is int and 60<=ttl<=3600,"Approval expiry must be between one minute and one hour")
-        roles=TrustStore(self.root).registered()
-        require("owner" in roles and "reviewer" in roles,"Independent owner and reviewer must be enrolled")
         old=self.verify_live();repo,head=state(repo)
         report=self.gate.verify(task,seal,repo)
         require(report["decision"]=="ACCEPTED" and report["base_sha"]==old["head"] and head!=old["head"],"Full acceptance on current live base is required")
@@ -234,8 +233,6 @@ class ReleaseControl:
         # by an operator in a maintenance window, after the approved backup/
         # migration/rollback plan in the Workgate report.
         self.inactive();self.state_idle();old=self.verify_live()
-        roles=TrustStore(self.root).registered()
-        require("owner" in roles and "reviewer" in roles,"Independent owner and reviewer must be enrolled")
         repo,head=state(repo)
         allowed=self.gate.deploy_check(task,seal,repo,approval,sig,"production")
         require(allowed["head"]==head and head!=old["head"],"No new authorized revision")
@@ -255,17 +252,18 @@ class ReleaseControl:
         # Revalidate exact acceptance and unexpired owner authorization after
         # staging/backup. Never use an authorization issued for another base.
         require(self.gate.deploy_check(task,seal,repo,approval,sig,"production")==allowed,"Authorization changed")
-        body=Path(approval).read_bytes();signature=Path(sig).read_bytes()
-        TrustStore(self.root).verify("owner",body,signature)
-        a=decode(body);now=int(time.time())
+        body=Path(approval).read_bytes();signature=Path(sig).read_bytes() if sig else None
+        now=int(time.time());a=self.gate.owner_authorization(body,signature,at=now)
         require(a.get("report_sha256")==sha(report_raw) and a.get("head")==head and a.get("target")=="production" and a.get("purpose")=="deploy"
             and a.get("task")==task and a.get("lock_sha256")==seal and type(a.get("expires")) is int and now<=a["expires"]
             and a.get("release_tree_sha256")==stage_tree["sha256"] and a.get("release_policy_sha256")==hash_file(self.control/"policy.json"),"Final authorization mismatch")
         ad=self.admissions/head;ad.mkdir(mode=0o700)
         receipt={"schema":"masterskaya-release-admission/1","kind":"accepted","head":head,"tree":stage_tree,
-                 "admitted_at":now,"task":task,"lock_sha256":seal,"report_sha256":sha(report_raw)}
+                 "admitted_at":now,"task":task,"lock_sha256":seal,"report_sha256":sha(report_raw),"approval_sha256":sha(body)}
         save_new(ad/"receipt.json",canonical(receipt));save_new(ad/"report.json",report_raw)
-        save_new(ad/"approval.json",body);save_new(ad/"approval.sig",signature);protect_tree(ad)
+        save_new(ad/"approval.json",body)
+        if signature is not None:save_new(ad/"approval.sig",signature)
+        protect_tree(ad)
         save_new(transaction/"pre-activation.json",canonical({"old":old["head"],"new":head,"backup":backup,"state":"prepared"}))
         swapped=False
         try:
@@ -294,7 +292,7 @@ def main(argv=None):
         for a in ("task","lock","repo"):x.add_argument("--"+a,required=True)
         if action=="prepare":x.add_argument("--ttl",type=int,default=3600)
         else:
-            for a in ("approval","signature"):x.add_argument("--"+a,required=True)
+            x.add_argument("--approval",required=True);x.add_argument("--signature")
     args=p.parse_args(argv);root=Path(__file__).resolve().parent.parent
     try:
         c=ReleaseControl(root)
