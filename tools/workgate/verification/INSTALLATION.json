@@ -1,0 +1,48 @@
+{
+  "schema": "workgate-installation-report/1",
+  "date": "2026-12-07",
+  "installed_root": "/opt/podmasterye/work-control",
+  "selftests": {
+    "pass": 33,
+    "fail": 0,
+    "skip": 0,
+    "scope": "gate selftests only, controlled fixtures; no product acceptance"
+  },
+  "status": {
+    "active": null,
+    "catalogue_counts": {
+      "accounting": 519,
+      "audit": 12,
+      "cards": 419,
+      "documents": 12,
+      "full": 953,
+      "markets": 326,
+      "platform": 953
+    },
+    "code_sha256": "96d074fe0710b66ac8b2267b0b5a97cb44b5dfc6044fa9df6f33f93ed5721146",
+    "gate": "CORE-WORK-01",
+    "production_base": "64c063b571ad196f7cefbe9f62a79bc61bee1849",
+    "sources_verified": 7,
+    "trusted_keys": {
+      "live-runner": false,
+      "owner": false,
+      "reviewer": false
+    }
+  },
+  "file_sha256": {
+    "code/catalog.py": "2c0ecb6206b9652fbf74be5c89ecfaaaa34b9980ef3e8e3461799cbd8f2fb0e9",
+    "code/gate.py": "7e9e8889a01bff05687c4cfd3312526a3410a42479e1648b3d34942325afc553",
+    "code/test_gate.py": "f944c093ad47928d96a3ba9ebdc05c360b4935210a1f974e832eb57e7119e10d",
+    "workgate": "292eb819378eec7779b7ac91627317fdba797c1dea49b4a678ea67ec5780d869",
+    "README_RU.md": "fd7cd689bd018323c84b3a3f851f42394152e6d6de7662aae47049a5f4cc5488",
+    "verification/selftest-final.log": "359dd4683f7d1607c3320f450fb9ba3a04cd24cd51dc92828f91bda11920f00d"
+  },
+  "production_modified": false,
+  "paid_provider_calls": 0,
+  "limitations": [
+    "Independent trusted public keys have not been registered. Live and review stages remain BLOCKED until real trust configuration.",
+    "Existing direct root/deploy access not restricted; every future authorized deployment must invoke deploy-check.",
+    "No full product acceptance, no automatic inference of semantic completeness, no independent external audit of Workgate itself.",
+    "Old candidate directories absent at inspection."
+  ]
+}
