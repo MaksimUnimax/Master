@@ -1,0 +1,5 @@
+Starting podmasterye-workgate-probe.service - Workshop release admission probe (no application execution)...
+{"admission":"legacy","decision":"START_AUTHORIZED","head":"64c063b571ad196f7cefbe9f62a79bc61bee1849","tree":{"files":1110,"objects":1192,"sha256":"2d03ef382875ede32b5cc3e36c4edd106b33fb7aab67748f32d879c54109ba4e"}}
+podmasterye-workgate-probe.service: Deactivated successfully.
+Finished podmasterye-workgate-probe.service - Workshop release admission probe (no application execution).
+podmasterye-workgate-probe.service: Consumed 6.265s CPU time.
