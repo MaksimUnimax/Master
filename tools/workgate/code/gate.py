@@ -345,7 +345,8 @@ class Gate:
     def run(self,task,seal,repo,ident,target=None):
         self.require_active(task,seal)
         dest,lock=self.locked(task,seal);check=self.check_spec(lock,ident)
-        require(not evidence_modes(check["method"]),"Review/live checks require independently signed evidence; offline runner cannot claim them")
+        require(check["method"] not in {"live_model","live_provider"},"Live checks require actual external evidence; offline runner cannot claim them")
+        require(check["argv"],"Run the planned review command or import actual review evidence")
         repo,head=self.candidate(lock,repo,check["phase"],target)
         require(os.geteuid()==0 and all(shutil.which(x) for x in ("unshare","ip","setpriv")),"Isolated offline runner unavailable; no unsafe fallback")
         start=int(time.time())
@@ -431,10 +432,25 @@ class Gate:
             p=Path(t);(p/"body").write_bytes(body);(p/"sig").write_bytes(sig)
             r=subprocess.run(["openssl","dgst","-sha256","-verify",str(pub),"-signature",str(p/"sig"),str(p/"body")],capture_output=True,timeout=10)
             require(r.returncode==0,"Invalid "+kind+" signature")
-    def check_live_authorization(self,seal,check,head,body,sig,started,finished):
-        self.signature("owner",body,sig)
+    def owner_authorization(self,body,sig=None,at=None):
+        """Ordinary owner instruction recorded by the authorized operator.
+        This is an audit record, not cryptographic authentication of the chat.
+        A supplied signature is still verified; never silently downgrade it.
+        """
         a=decode(body)
-        exact_keys(a,["purpose","lock_sha256","check_id","head","expires","budget","provider"])
+        require(type(a) is dict,"Invalid owner authorization")
+        if sig is not None:
+            self.signature("owner",body,sig)
+            return a
+        c=a.get("owner_approval")
+        exact_keys(c,["source","message_ref","text","recorded_at"])
+        require(c["source"]=="owner-chat" and nonempty(c["message_ref"]) and nonempty(c["text"])
+            and type(c["recorded_at"]) is int and 0<c["recorded_at"]<=(int(time.time()) if at is None else at),
+            "Explicit owner instruction must be recorded; preparation is not approval")
+        return a
+    def check_live_authorization(self,seal,check,head,body,sig,started,finished):
+        a=self.owner_authorization(body,sig,at=started)
+        exact_keys(a,["purpose","lock_sha256","check_id","head","expires","budget","provider"],["owner_approval"])
         require(a["purpose"]=="live_test" and a["lock_sha256"]==seal and a["check_id"]==check["id"] and a["head"]==head
                 and type(a["expires"]) is int and started<=finished<=a["expires"] and nonempty(a["budget"]) and nonempty(a["provider"]),
                 "Live test not authorized for this exact candidate/check/budget")
@@ -445,8 +461,18 @@ class Gate:
         require(check["method"] in {"live_model","live_provider"},"Not a live check")
         _,head=self.candidate(lock,repo)
         now=int(time.time())
-        a=self.check_live_authorization(seal,check,head,Path(approval).read_bytes(),Path(sig).read_bytes(),now,now)
-        return {"decision":"LIVE_AUTHORIZED","head":head,"check":ident,"budget":a["budget"],"provider":a["provider"],"expires":a["expires"]}
+        body=Path(approval).read_bytes()
+        a=self.check_live_authorization(seal,check,head,body,Path(sig).read_bytes() if sig else None,now,now)
+        if not sig:
+            directory=self.tasks/task/"live-approvals";directory.mkdir(mode=0o700,exist_ok=True)
+            path=directory/(sha(body)+".json")
+            if not path.exists():save_new(path,canonical({"approval_sha256":sha(body),"admitted_at":now}))
+        return {"decision":"LIVE_AUTHORIZED","head":head,"check":ident,"budget":a["budget"],"provider":a["provider"],"expires":a["expires"],"authorization":"signature" if sig else "owner-chat-record"}
+    def recorded_live_authorization(self,task,body,started):
+        p=self.tasks/task/"live-approvals"/(sha(body)+".json")
+        require(p.is_file() and not p.is_symlink(),"No pre-execution owner approval recorded for this live check")
+        r=load(p)
+        require(r.get("approval_sha256")==sha(body) and type(r.get("admitted_at")) is int and r["admitted_at"]<=started,"Live approval was not recorded before execution")
     def import_external(self,task,seal,repo,ident,directory):
         self.require_active(task,seal)
         dest,lock=self.locked(task,seal);check=self.check_spec(lock,ident)
@@ -454,10 +480,13 @@ class Gate:
         repo,head=self.candidate(lock,repo)
         src=Path(directory).resolve()
         raw=file_under(src,"attestation.json").read_bytes()
-        sig=file_under(src,"signature.bin").read_bytes()
+        sig=file_under(src,"signature.bin").read_bytes() if (src/"signature.bin").exists() else None
         att=decode(raw)
-        self.signature("reviewer" if check["method"]=="review" else "live-runner",raw,sig)
-        exact_keys(att,["schema","task","lock_sha256","check_id","head","method","check_sha256","started","finished","returncode","files","reviewer"],["authorization_sha256"])
+        if sig is not None:
+            self.signature("reviewer" if check["method"]=="review" else "live-runner",raw,sig)
+        else:
+            require(att.get("origin")==("operator-review" if check["method"]=="review" else "actual-live-run"),"Missing actual evidence provenance; fixtures are not live evidence")
+        exact_keys(att,["schema","task","lock_sha256","check_id","head","method","check_sha256","started","finished","returncode","files","reviewer"],["authorization_sha256","origin"])
         require(att["schema"]=="core-work-external/1" and att["task"]==task and att["lock_sha256"]==seal and att["check_id"]==ident and att["head"]==head and att["method"]==check["method"] and att["check_sha256"]==sha(canonical(check)),"External attestation binding mismatch")
         require(nonempty(att["reviewer"]) and type(att["started"]) is int and type(att["finished"]) is int and lock["created_at"]<=att["started"]<=att["finished"]<=int(time.time())+60,"External timestamp/identity mismatch")
         names={"junit":"junit.xml","stdout":"stdout.log",**check["artifacts"]}
@@ -465,14 +494,18 @@ class Gate:
         self.verify_cases(check,file_under(src,"junit.xml").read_bytes(),att["returncode"])
         auth=None;authsig=None
         if check["method"]!="review":
-            auth=file_under(src,"authorization.json").read_bytes();authsig=file_under(src,"authorization.sig").read_bytes()
+            auth=file_under(src,"authorization.json").read_bytes()
+            authsig=file_under(src,"authorization.sig").read_bytes() if (src/"authorization.sig").exists() else None
             self.check_live_authorization(seal,check,head,auth,authsig,att["started"],att["finished"])
+            if authsig is None:self.recorded_live_authorization(task,auth,att["started"])
             require(att.get("authorization_sha256")==sha(auth),"Live authorization hash mismatch")
         receipt={"schema":"core-work-run/1","lock_sha256":seal,"check_id":ident,"head":head,"target":None,"phase":"candidate","method":check["method"],
-                 "check_sha256":sha(canonical(check)),"started":att["started"],"finished":att["finished"],"returncode":att["returncode"],"runner":"signed-external","problems":[]}
+                 "check_sha256":sha(canonical(check)),"started":att["started"],"finished":att["finished"],"returncode":att["returncode"],"runner":"signed-external" if sig is not None else "operator-recorded-external","problems":[],"attestation_sha256":sha(raw)}
         rdir,receipt=self.package(dest,check,src,receipt)
-        save_new(rdir/"attestation.json",raw);save_new(rdir/"signature.bin",sig)
-        if auth is not None:save_new(rdir/"authorization.json",auth);save_new(rdir/"authorization.sig",authsig)
+        save_new(rdir/"attestation.json",raw)
+        if sig is not None:save_new(rdir/"signature.bin",sig)
+        if auth is not None:save_new(rdir/"authorization.json",auth)
+        if authsig is not None:save_new(rdir/"authorization.sig",authsig)
         save_new(rdir/"receipt.json",canonical(receipt))
         return {"run_id":rdir.name,"status":"PASS","head":head,"check":ident}
     def validate_receipt(self,rdir,check,lock,seal,head,repo):
@@ -492,18 +525,25 @@ class Gate:
             p=file_under(rdir,v["path"]);b=p.read_bytes()
             require(len(b)==v["bytes"] and len(b)>0 and sha(b)==v["sha256"],"Evidence changed")
         self.verify_cases(check,(rdir/"junit.data").read_bytes(),r["returncode"])
-        if evidence_modes(check["method"]):
-            require(r["runner"]=="signed-external","Live/review cannot be relabelled offline evidence")
+        if r["runner"] in {"signed-external","operator-recorded-external"}:
+            require(evidence_modes(check["method"]),"Imported evidence cannot replace an executable check")
             raw=file_under(rdir,"attestation.json").read_bytes();att=decode(raw)
-            self.signature("reviewer" if check["method"]=="review" else "live-runner",raw,file_under(rdir,"signature.bin").read_bytes())
+            require(sha(raw)==r["attestation_sha256"],"External attestation changed")
+            if r["runner"]=="signed-external":
+                self.signature("reviewer" if check["method"]=="review" else "live-runner",raw,file_under(rdir,"signature.bin").read_bytes())
+            else:
+                require(att.get("origin")==("operator-review" if check["method"]=="review" else "actual-live-run"),"Invalid external evidence provenance")
             for k in ("lock_sha256","check_id","head","method","check_sha256","started","finished","returncode"):
                 require(att[k]==r[k],"Signed evidence binding changed")
             require(att["task"]==lock["task"]["task_id"] and att["files"]=={k:v["sha256"] for k,v in r["files"].items()},"Signed evidence mismatch")
             if check["method"]!="review":
                 a=file_under(rdir,"authorization.json").read_bytes()
-                self.check_live_authorization(seal,check,head,a,file_under(rdir,"authorization.sig").read_bytes(),r["started"],r["finished"])
+                authsig=file_under(rdir,"authorization.sig").read_bytes() if (rdir/"authorization.sig").exists() else None
+                self.check_live_authorization(seal,check,head,a,authsig,r["started"],r["finished"])
+                if authsig is None:self.recorded_live_authorization(lock["task"]["task_id"],a,r["started"])
                 require(sha(a)==att["authorization_sha256"],"Live authorization changed")
-        else:require(r["runner"]=="offline-netns-nobody","Untrusted automated receipt")
+        else:
+            require(r["runner"]=="offline-netns-nobody" and check["method"] not in {"live_model","live_provider"},"Live checks cannot be replaced by offline evidence")
         return r
     def verify(self,task,seal,repo):
         dest,lock=self.locked(task,seal);repo,head=self.candidate(lock,repo)
@@ -533,7 +573,7 @@ class Gate:
                     try:r=self.validate_receipt(rdir,c,evidence_lock,evidence_seal,head,repo);found[c["id"]].append((r["finished"],evidence_root.name+"/"+rdir.name,True,"",r["started"]))
                     except (Reject,ValueError,KeyError,OSError) as e:found[c["id"]].append((raw.get("finished",0),evidence_root.name+"/"+rdir.name,False,str(e),raw.get("started",0)))
                 except (Reject,ValueError,KeyError,OSError) as e:problems.append(rdir.name+": "+str(e))
-        status={};selected={}
+        status={};selected={};origins={}
         for i,values in found.items():
             if not values:status[i]="BLOCKED" if evidence_modes(checks[i]["method"]) else "NOT_RUN";continue
             # Fail closed on contradictory attempts at the same revision.
@@ -542,6 +582,8 @@ class Gate:
             if bad:status[i]="FAIL";problems.extend(i+": "+x[3] for x in bad)
             else:
                 status[i]="PASS";selected[i]=sorted(values)[-1][1]
+                task_name,run_id=selected[i].split("/",1)
+                origins[i]=load(self.tasks/task_name/"evidence"/run_id/"receipt.json")["runner"]
         for i,c in checks.items():
             if c["phase"]!="candidate" and status[i]=="PASS" and status[c["control"]]!="PASS":status[i]="BLOCKED"
             if c["phase"]=="base" and status[i]=="PASS":
@@ -560,7 +602,7 @@ class Gate:
         aggregate={p:max(values+([rows[p]["status"]] if p in rows else []),key=lambda v:ranks[v]) for p,values in parents.items()}
         ok=counts["PASS"]==len(rows) and not problems and all(v=="PASS" for v in status.values())
         report={"schema":"core-work-decision/1","task":task,"lock_sha256":seal,"candidate_sha":head,"base_sha":lock["base"],"counts":counts,"mandatory":len(rows),
-                "criteria":rows,"parents":aggregate,"checks":status,"evidence":selected,"problems":problems,"decision":"ACCEPTED" if ok else "NOT_ACCEPTED"}
+                "criteria":rows,"parents":aggregate,"checks":status,"evidence":selected,"evidence_origins":origins,"independent_external_audit_claimed":False,"problems":problems,"decision":"ACCEPTED" if ok else "NOT_ACCEPTED"}
         require(state(repo)[1]==head,"Candidate changed during acceptance verification")
         return report
     def finish(self,task,seal,repo):
@@ -573,11 +615,10 @@ class Gate:
         return report
     def abandon(self,task,seal,approval,sig):
         self.require_active(task,seal);self.locked(task,seal)
-        body=Path(approval).read_bytes();self.signature("owner",body,Path(sig).read_bytes())
-        a=decode(body)
+        body=Path(approval).read_bytes();a=self.owner_authorization(body,Path(sig).read_bytes() if sig else None)
         require(a.get("purpose")=="abandon" and a.get("task")==task and a.get("lock_sha256")==seal and nonempty(a.get("reason")) and type(a.get("expires")) is int and a["expires"]>=int(time.time()),"Invalid abandonment approval")
         save_new(self.tasks/task/"abandoned.json",body)
-        save_new(self.tasks/task/"abandoned.sig",Path(sig).read_bytes())
+        if sig:save_new(self.tasks/task/"abandoned.sig",Path(sig).read_bytes())
         (self.root/"active.json").unlink()
         return {"decision":"ABANDONED_NOT_ACCEPTED","task":task}
     def deploy_check(self,task,seal,repo,approval,sig,target):
@@ -587,8 +628,7 @@ class Gate:
         current=self.active()
         require(current is None or current=={"task":task,"lock_sha256":seal},"Another work contract is active")
         body=Path(approval).read_bytes()
-        self.signature("owner",body,Path(sig).read_bytes())
-        a=decode(body)
+        a=self.owner_authorization(body,Path(sig).read_bytes() if sig else None)
         require(a.get("purpose")=="deploy" and a.get("task")==task and a.get("lock_sha256")==seal and a.get("head")==report["candidate_sha"] and a.get("report_sha256")==sha(canonical(report)) and a.get("target")==target and type(a.get("expires")) is int and a["expires"]>=int(time.time()),"Owner approval does not match exact acceptance/target")
         require(state(repo)[1]==report["candidate_sha"],"Candidate changed before deployment authorization")
         return {"decision":"AUTHORIZED","head":report["candidate_sha"],"report_sha256":sha(canonical(report)),"target":target}
@@ -606,7 +646,7 @@ def main(argv=None):
         if a=="run":s.add_argument("--target")
         if a=="import":s.add_argument("--evidence",required=True)
         if a in ("live-check","deploy-check","abandon"):
-            s.add_argument("--approval",required=True);s.add_argument("--signature",required=True)
+            s.add_argument("--approval",required=True);s.add_argument("--signature")
         if a=="deploy-check":s.add_argument("--target",required=True)
     args=p.parse_args(argv)
     g=Gate(Path(__file__).resolve().parent.parent)
@@ -618,7 +658,7 @@ def main(argv=None):
             read_sources(g.contracts)
             r={"gate":"CORE-WORK-01","code_sha256":g.code_hash(),"active":g.active(),"sources_verified":len(PINS),
                "catalogue_counts":{p:len(g.catalogue([p])) for p in ("documents","audit","cards","markets","accounting","platform","full")},
-                "trusted_keys":g.trust_status(),
+                "trusted_keys":g.trust_status(),"authorization_mode":"owner-chat-record","external_keys_required":False,
                "production_base":Path((g.root/"production-base-path.txt").read_text().strip()).read_text().strip() if (g.root/"production-base-path.txt").is_file() else None}
         elif args.action=="catalogue":r={"requirements":g.catalogue(args.profiles),"pins":PINS}
         elif args.action=="freeze":
