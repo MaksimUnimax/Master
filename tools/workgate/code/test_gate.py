@@ -151,7 +151,7 @@ class GateTests(unittest.TestCase):
     def test_live_not_substituted_by_offline_runner(self):
         r=self.freeze();d=self.g.locked("fixture",r["lock_sha256"])[1]
         c=next(c for c in d["task"]["checks"] if c["method"]=="live_model")
-        with self.assertRaisesRegex(Reject,"independently signed"):self.g.run("fixture",r["lock_sha256"],self.repo,c["id"])
+        with self.assertRaisesRegex(Reject,"actual external evidence"):self.g.run("fixture",r["lock_sha256"],self.repo,c["id"])
     def test_missing_owner_key_rejects(self):
         with self.assertRaisesRegex(Reject,"No trusted owner"):self.g.signature("owner",b"x",b"x")
     def test_invalid_signed_external_rejected(self):
@@ -349,6 +349,47 @@ class GateTests(unittest.TestCase):
         self.assertEqual(self.g.import_external("fixture",seal,self.repo,check["id"],src)["status"],"PASS")
         self.assertEqual(self.g.verify("fixture",seal,self.repo)["checks"][check["id"]],"PASS")
         self.assertEqual(self.g.verify("fixture",seal,self.repo)["decision"],"NOT_ACCEPTED")
+    def test_ordinary_live_approval_requires_pre_execution_record_and_actual_origin(self):
+        r=self.freeze();seal=r["lock_sha256"];head=state(self.repo)[1]
+        plan=self.g.locked("fixture",seal)[1]["task"]
+        check=next(c for c in plan["checks"] if c["method"]=="live_model")
+        src=self.root/"unsigned-live-fixture";src.mkdir()
+        import xml.etree.ElementTree as ET
+        xml=ET.Element("testsuite")
+        for case in check["cases"]:
+            cls,name=case["name"].split("::",1);ET.SubElement(xml,"testcase",classname=cls,name=name)
+        ET.ElementTree(xml).write(src/"junit.xml",encoding="utf-8")
+        (src/"stdout.log").write_text("Controlled approval contract fixture; not a real provider call.")
+        for role,path in check["artifacts"].items():(src/path).write_text("Controlled fixture "+role)
+        now=int(time.time())
+        auth={"purpose":"live_test","lock_sha256":seal,"check_id":check["id"],"head":head,"expires":now+60,"budget":"0 test units","provider":"synthetic",
+              "owner_approval":{"source":"owner-chat","message_ref":"fixture:owner:1","text":"TEST fixture approval only","recorded_at":now}}
+        (src/"authorization.json").write_bytes(canonical(auth))
+        att={"schema":"core-work-external/1","task":"fixture","lock_sha256":seal,"check_id":check["id"],"head":head,"method":check["method"],
+             "check_sha256":sha(canonical(check)),"started":now,"finished":now,"returncode":0,"reviewer":"TEST ONLY","origin":"synthetic",
+             "authorization_sha256":digest(src/"authorization.json"),"files":{role:digest(src/path) for role,path in {"junit":"junit.xml","stdout":"stdout.log",**check["artifacts"]}.items()}}
+        (src/"attestation.json").write_bytes(canonical(att))
+        with self.assertRaisesRegex(Reject,"provenance"):self.g.import_external("fixture",seal,self.repo,check["id"],src)
+        # Exercise the live-import protocol with synthetic evidence in a disposable
+        # gate only; never a live provider PASS in the actual project.
+        att["origin"]="actual-live-run";(src/"attestation.json").write_bytes(canonical(att))
+        with self.assertRaisesRegex(Reject,"pre-execution owner approval"):self.g.import_external("fixture",seal,self.repo,check["id"],src)
+        self.assertEqual(self.g.live_check("fixture",seal,self.repo,check["id"],src/"authorization.json",None)["authorization"],"owner-chat-record")
+        att["started"]=att["finished"]=int(time.time());(src/"attestation.json").write_bytes(canonical(att))
+        self.assertEqual(self.g.import_external("fixture",seal,self.repo,check["id"],src)["status"],"PASS")
+        report=self.g.verify("fixture",seal,self.repo)
+        self.assertEqual(report["evidence_origins"][check["id"]],"operator-recorded-external")
+        self.assertFalse(report["independent_external_audit_claimed"])
+        self.assertEqual(report["decision"],"NOT_ACCEPTED")
+    def test_ordinary_approval_record_must_exist_and_not_be_future_dated(self):
+        now=int(time.time())
+        with self.assertRaises(Reject):self.g.owner_authorization(canonical({"purpose":"deploy"}))
+        a={"purpose":"deploy","owner_approval":{"source":"owner-chat","message_ref":"fixture:2","text":"TEST only","recorded_at":now+60}}
+        with self.assertRaisesRegex(Reject,"Explicit owner instruction"):self.g.owner_authorization(canonical(a))
+        a["owner_approval"]["recorded_at"]=now
+        self.assertEqual(self.g.owner_authorization(canonical(a)),a)
+        with self.assertRaisesRegex(Reject,"No trusted owner"):self.g.owner_authorization(canonical(a),b"bad")
+
     def test_abandon_needs_owner_signature_and_keeps_not_accepted_history(self):
         r=self.freeze();seal=r["lock_sha256"];keys=self.keys()
         p=self.root/"abandon.json";s=self.root/"abandon.sig"
