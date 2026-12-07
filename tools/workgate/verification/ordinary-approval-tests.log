@@ -1,0 +1,55 @@
+test_abandon_needs_owner_signature_and_keeps_not_accepted_history (test_gate.GateTests.test_abandon_needs_owner_signature_and_keeps_not_accepted_history) ... ok
+test_active_work_cannot_be_closed_with_open_rows (test_gate.GateTests.test_active_work_cannot_be_closed_with_open_rows) ... ok
+test_all_375_cannot_be_replaced_by_partial_checks (test_gate.GateTests.test_all_375_cannot_be_replaced_by_partial_checks) ... ok
+test_bad_mutation_must_be_real_assertion_failure (test_gate.GateTests.test_bad_mutation_must_be_real_assertion_failure) ... ok
+test_dirty_candidate (test_gate.GateTests.test_dirty_candidate) ... ok
+test_document_scope_cannot_hide_product_diff (test_gate.GateTests.test_document_scope_cannot_hide_product_diff) ... ok
+test_duplicate_assertion_across_requirements (test_gate.GateTests.test_duplicate_assertion_across_requirements) ... ok
+test_duplicate_check (test_gate.GateTests.test_duplicate_check) ... ok
+test_duplicate_json_key (test_gate.GateTests.test_duplicate_json_key) ... ok
+test_empty_plan (test_gate.GateTests.test_empty_plan) ... ok
+test_empty_xml_and_skipped_and_errors (test_gate.GateTests.test_empty_xml_and_skipped_and_errors) ... ok
+test_extension_cannot_drop_prior_requirement_or_check (test_gate.GateTests.test_extension_cannot_drop_prior_requirement_or_check) ... ok
+test_extension_reuses_only_same_revision_evidence (test_gate.GateTests.test_extension_reuses_only_same_revision_evidence) ... ok
+test_extra_source_must_be_mapped_and_preserved (test_gate.GateTests.test_extra_source_must_be_mapped_and_preserved) ... ok
+test_fix_cannot_skip_original_negative_reproduction (test_gate.GateTests.test_fix_cannot_skip_original_negative_reproduction) ... ok
+test_frozen_task_cannot_be_replaced (test_gate.GateTests.test_frozen_task_cannot_be_replaced) ... ok
+test_invalid_signed_external_rejected (test_gate.GateTests.test_invalid_signed_external_rejected) ... ok
+test_live_evidence_requires_current_signed_owner_budget (test_gate.GateTests.test_live_evidence_requires_current_signed_owner_budget) ... ok
+test_live_not_substituted_by_offline_runner (test_gate.GateTests.test_live_not_substituted_by_offline_runner) ... ok
+test_missing_evidence_blocks_release (test_gate.GateTests.test_missing_evidence_blocks_release) ... ok
+test_missing_owner_key_rejects (test_gate.GateTests.test_missing_owner_key_rejects) ... ok
+test_mutated_source_fails (test_gate.GateTests.test_mutated_source_fails) ... ok
+test_one_missing_requirement_rejects_before_development (test_gate.GateTests.test_one_missing_requirement_rejects_before_development) ... ok
+test_ordinary_approval_record_must_exist_and_not_be_future_dated (test_gate.GateTests.test_ordinary_approval_record_must_exist_and_not_be_future_dated) ... ok
+test_ordinary_live_approval_requires_pre_execution_record_and_actual_origin (test_gate.GateTests.test_ordinary_live_approval_requires_pre_execution_record_and_actual_origin) ... ok
+test_original_brief_tamper (test_gate.GateTests.test_original_brief_tamper) ... ok
+test_positive_complete_gate_review_finish_and_exact_deploy_authorization (test_gate.GateTests.test_positive_complete_gate_review_finish_and_exact_deploy_authorization) ... ok
+test_profile_impact_floor (test_gate.GateTests.test_profile_impact_floor) ... ok
+test_real_runner_detects_bug_and_accepts_fix_and_rejects_mutation_and_stale_evidence (test_gate.GateTests.test_real_runner_detects_bug_and_accepts_fix_and_rejects_mutation_and_stale_evidence) ... ok
+test_release_before_acceptance_rejected (test_gate.GateTests.test_release_before_acceptance_rejected) ... ok
+test_single_active_work_contract (test_gate.GateTests.test_single_active_work_contract) ... ok
+test_source_catalogue_and_exact_original_count (test_gate.GateTests.test_source_catalogue_and_exact_original_count) ... ok
+test_unmapped_task_line (test_gate.GateTests.test_unmapped_task_line) ... ok
+test_wrong_initial_product_base (test_gate.GateTests.test_wrong_initial_product_base) ... ok
+test_wrong_lock (test_gate.GateTests.test_wrong_lock) ... ok
+test_dependency_and_unit_drift_rejected (test_trust_release.ReleaseTests.test_dependency_and_unit_drift_rejected) ... ok
+test_failure_after_exchange_restores_previous_source (test_trust_release.ReleaseTests.test_failure_after_exchange_restores_previous_source) ... ok
+test_forged_legacy_admission_rejected (test_trust_release.ReleaseTests.test_forged_legacy_admission_rejected) ... ok
+test_legacy_restart_only_for_exact_immutable_bytes (test_trust_release.ReleaseTests.test_legacy_restart_only_for_exact_immutable_bytes) ... ok
+test_ordinary_chat_approval_complete_activation_without_keys (test_trust_release.ReleaseTests.test_ordinary_chat_approval_complete_activation_without_keys) ... ok
+test_running_service_or_active_work_cannot_activate (test_trust_release.ReleaseTests.test_running_service_or_active_work_cannot_activate) ... ok
+test_signed_full_gate_and_source_exchange_preserve_state (test_trust_release.ReleaseTests.test_signed_full_gate_and_source_exchange_preserve_state) ... ok
+test_unknown_revision_and_extra_path_rejected (test_trust_release.ReleaseTests.test_unknown_revision_and_extra_path_rejected) ... ok
+test_bootstrap_needs_exact_fingerprint_and_possession (test_trust_release.TrustTests.test_bootstrap_needs_exact_fingerprint_and_possession) ... ok
+test_expired_or_wrong_challenge (test_trust_release.TrustTests.test_expired_or_wrong_challenge) ... ok
+test_managed_infrastructure_key_rejected (test_trust_release.TrustTests.test_managed_infrastructure_key_rejected) ... ok
+test_no_key_no_signature (test_trust_release.TrustTests.test_no_key_no_signature) ... ok
+test_reviewer_requires_owner_and_distinct_key (test_trust_release.TrustTests.test_reviewer_requires_owner_and_distinct_key) ... ok
+test_scope_namespace_and_tampered_message (test_trust_release.TrustTests.test_scope_namespace_and_tampered_message) ... ok
+test_tampered_registered_evidence_and_no_pem_fallback (test_trust_release.TrustTests.test_tampered_registered_evidence_and_no_pem_fallback) ... ok
+
+----------------------------------------------------------------------
+Ran 50 tests in 21.123s
+
+OK
