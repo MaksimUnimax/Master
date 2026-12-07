@@ -1,0 +1,38 @@
+test_abandon_needs_owner_signature_and_keeps_not_accepted_history (test_gate.GateTests.test_abandon_needs_owner_signature_and_keeps_not_accepted_history) ... ok
+test_active_work_cannot_be_closed_with_open_rows (test_gate.GateTests.test_active_work_cannot_be_closed_with_open_rows) ... ok
+test_all_375_cannot_be_replaced_by_partial_checks (test_gate.GateTests.test_all_375_cannot_be_replaced_by_partial_checks) ... ok
+test_bad_mutation_must_be_real_assertion_failure (test_gate.GateTests.test_bad_mutation_must_be_real_assertion_failure) ... ok
+test_dirty_candidate (test_gate.GateTests.test_dirty_candidate) ... ok
+test_document_scope_cannot_hide_product_diff (test_gate.GateTests.test_document_scope_cannot_hide_product_diff) ... ok
+test_duplicate_assertion_across_requirements (test_gate.GateTests.test_duplicate_assertion_across_requirements) ... ok
+test_duplicate_check (test_gate.GateTests.test_duplicate_check) ... ok
+test_duplicate_json_key (test_gate.GateTests.test_duplicate_json_key) ... ok
+test_empty_plan (test_gate.GateTests.test_empty_plan) ... ok
+test_empty_xml_and_skipped_and_errors (test_gate.GateTests.test_empty_xml_and_skipped_and_errors) ... ok
+test_extension_cannot_drop_prior_requirement_or_check (test_gate.GateTests.test_extension_cannot_drop_prior_requirement_or_check) ... ok
+test_extension_reuses_only_same_revision_evidence (test_gate.GateTests.test_extension_reuses_only_same_revision_evidence) ... ok
+test_extra_source_must_be_mapped_and_preserved (test_gate.GateTests.test_extra_source_must_be_mapped_and_preserved) ... ok
+test_fix_cannot_skip_original_negative_reproduction (test_gate.GateTests.test_fix_cannot_skip_original_negative_reproduction) ... ok
+test_frozen_task_cannot_be_replaced (test_gate.GateTests.test_frozen_task_cannot_be_replaced) ... ok
+test_invalid_signed_external_rejected (test_gate.GateTests.test_invalid_signed_external_rejected) ... ok
+test_live_evidence_requires_current_signed_owner_budget (test_gate.GateTests.test_live_evidence_requires_current_signed_owner_budget) ... ok
+test_live_not_substituted_by_offline_runner (test_gate.GateTests.test_live_not_substituted_by_offline_runner) ... ok
+test_missing_evidence_blocks_release (test_gate.GateTests.test_missing_evidence_blocks_release) ... ok
+test_missing_owner_key_rejects (test_gate.GateTests.test_missing_owner_key_rejects) ... ok
+test_mutated_source_fails (test_gate.GateTests.test_mutated_source_fails) ... ok
+test_one_missing_requirement_rejects_before_development (test_gate.GateTests.test_one_missing_requirement_rejects_before_development) ... ok
+test_original_brief_tamper (test_gate.GateTests.test_original_brief_tamper) ... ok
+test_positive_complete_gate_review_finish_and_exact_deploy_authorization (test_gate.GateTests.test_positive_complete_gate_review_finish_and_exact_deploy_authorization) ... ok
+test_profile_impact_floor (test_gate.GateTests.test_profile_impact_floor) ... ok
+test_real_runner_detects_bug_and_accepts_fix_and_rejects_mutation_and_stale_evidence (test_gate.GateTests.test_real_runner_detects_bug_and_accepts_fix_and_rejects_mutation_and_stale_evidence) ... ok
+test_release_before_acceptance_rejected (test_gate.GateTests.test_release_before_acceptance_rejected) ... ok
+test_single_active_work_contract (test_gate.GateTests.test_single_active_work_contract) ... ok
+test_source_catalogue_and_exact_original_count (test_gate.GateTests.test_source_catalogue_and_exact_original_count) ... ok
+test_unmapped_task_line (test_gate.GateTests.test_unmapped_task_line) ... ok
+test_wrong_initial_product_base (test_gate.GateTests.test_wrong_initial_product_base) ... ok
+test_wrong_lock (test_gate.GateTests.test_wrong_lock) ... ok
+
+----------------------------------------------------------------------
+Ran 33 tests in 13.334s
+
+OK
