@@ -223,6 +223,60 @@ class ReleaseTests(unittest.TestCase):
         # Restart admission checks the original authorization timestamp rather
         # than requiring a fresh signature for every ordinary restart.
         self.assertEqual(self.c.admission(head)["kind"],"accepted")
+    def accepted_without_keys(self):
+        # Actual review command in the frozen plan; no imported PASS XML.
+        p=fixtures.GateTests.docs_plan(self)
+        review=next(c for c in p["checks"] if c["id"]=="review")
+        script=r"""import os, pathlib, xml.etree.ElementTree as E
+out=pathlib.Path(os.environ['WORKGATE_ARTIFACTS'])
+root=E.Element('testsuite')
+source=pathlib.Path('implementation.py').read_text()
+document=pathlib.Path('README.md').read_text()
+checks={'CW-01':'def route' in source,'CW-02':'parser' in source and 'fetch' in source,
+'CW-03':'if x==' in source,'CW-11':bool(document.strip()),'CW-12':document=='synthetic ordinary approval\n'}
+for name,ok in checks.items():
+ t=E.SubElement(root,'testcase',classname='fixture',name=name)
+ if not ok:E.SubElement(t,'failure',message='review assertion failed')
+E.ElementTree(root).write(out/'junit.xml',encoding='utf-8')
+(out/'review.txt').write_text(repr(checks))
+print(checks)
+raise SystemExit(0 if all(checks.values()) else 1)
+"""
+        review["argv"]=["python3","-c",script]
+        seal=self.g.freeze(p,self.brief,self.repo)["lock_sha256"]
+        (self.repo/"README.md").write_text("synthetic ordinary approval\n")
+        head=fixtures.commit(self.repo,"ordinary approval fixture")
+        self.assertEqual(self.g.run("fixture",seal,self.repo,"controlled")["status"],"PASS")
+        with self.assertRaisesRegex(Reject,"Full acceptance"):self.c.prepare("fixture",seal,self.repo,600)
+        run=self.g.run("fixture",seal,self.repo,"review")
+        self.assertEqual(run["status"],"PASS",run)
+        self.assertEqual(self.g.finish("fixture",seal,self.repo)["decision"],"ACCEPTED")
+        approval=self.c.prepare("fixture",seal,self.repo,600)
+        return seal,head,approval
+    def test_ordinary_chat_approval_complete_activation_without_keys(self):
+        # Real Git/tree/sealing/SQLite/exchange, disposable fixture only.
+        seal,head,approval=self.accepted_without_keys()
+        before=tree_digest(self.dbroot,strict=False)
+        self.assertFalse(any(self.g.trust_status().values()))
+        a=self.root/"ordinary-approval.json";a.write_bytes(canonical(approval))
+        with self.assertRaises(Reject):self.c.activate("fixture",seal,self.repo,a,None)
+        self.assertEqual(self.c.marker(self.live),self.base)
+        approval["owner_approval"]={"source":"owner-chat","message_ref":"fixture:3","text":"TEST fixture deploy approval","recorded_at":int(time.time())}
+        bad=copy.deepcopy(approval);bad["head"]="a"*40;a.write_bytes(canonical(bad))
+        with self.assertRaisesRegex(Reject,"does not match"):self.c.activate("fixture",seal,self.repo,a,None)
+        bad=copy.deepcopy(approval);bad["release_tree_sha256"]="0"*64;a.write_bytes(canonical(bad))
+        with self.assertRaisesRegex(Reject,"exact release tree"):self.c.activate("fixture",seal,self.repo,a,None)
+        a.write_bytes(canonical(approval))
+        out=self.c.activate("fixture",seal,self.repo,a,None)
+        self.assertEqual(out["decision"],"SOURCE_ACTIVATED_SERVICE_STOPPED")
+        self.assertEqual(self.c.verify_live()["head"],head)
+        self.assertEqual(tree_digest(self.dbroot,strict=False),before)
+        self.assertFalse((self.c.admissions/head/"approval.sig").exists())
+        self.assertEqual(self.c.admission(head)["kind"],"accepted")
+        p=self.c.admissions/head/"approval.json"
+        set_flag(p,False);p.chmod(0o600);p.write_bytes(p.read_bytes()+b"\n");p.chmod(0o400);set_flag(p,True)
+        with self.assertRaisesRegex(Reject,"approval changed"):self.c.verify_live()
+
     def test_failure_after_exchange_restores_previous_source(self):
         lock,head,keys,approval=self.accepted();before=tree_digest(self.dbroot,strict=False)
         a,s=self.approval_files(approval,keys["owner"])
