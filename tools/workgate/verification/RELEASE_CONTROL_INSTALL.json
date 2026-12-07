@@ -1,0 +1,70 @@
+{
+  "schema": "masterskaya-release-control-install/1",
+  "live_sha": "64c063b571ad196f7cefbe9f62a79bc61bee1849",
+  "live_kind": "legacy_not_accepted",
+  "tree": {
+    "sha256": "2d03ef382875ede32b5cc3e36c4edd106b33fb7aab67748f32d879c54109ba4e",
+    "objects": 1192,
+    "files": 1110
+  },
+  "existing_manifest_entries": 924,
+  "source_objects_immutable": 1192,
+  "new_immutable_flags": 1192,
+  "shared_dependency_files_pinned": 32382,
+  "startup_check_seconds": 6.148,
+  "systemd_probe": "PASS",
+  "production_execstartpre": "CONNECTED",
+  "existing_service_pids_unchanged": true,
+  "production_source_content_changed": false,
+  "production_data_changed_by_installer": false,
+  "production_restarted": false,
+  "owner_keys_enrolled": 0,
+  "reviewer_keys_enrolled": 0,
+  "live_runner_keys_enrolled": 0,
+  "limitations": [
+    "Root can explicitly remove immutable flags or replace systemd configuration; no absolute separation from root.",
+    "Shared dependencies are verified at startup, not modified or sealed during other products runtime.",
+    "Live source activation not performed; activation tested only on disposable fixtures."
+  ],
+  "final_selftests": {
+    "pass": 47,
+    "fail": 0,
+    "skip": 0,
+    "scope": "controlled Workgate and release-control tests, not product acceptance"
+  },
+  "workgate_status": {
+    "active": null,
+    "catalogue_counts": {
+      "accounting": 519,
+      "audit": 12,
+      "cards": 419,
+      "documents": 12,
+      "full": 953,
+      "markets": 326,
+      "platform": 953
+    },
+    "code_sha256": "605ae42f33e95915890fa1c64ad52a7c50497341122f6314e987a44a36b48b74",
+    "gate": "CORE-WORK-01",
+    "production_base": "64c063b571ad196f7cefbe9f62a79bc61bee1849",
+    "sources_verified": 7,
+    "trusted_keys": {
+      "live-runner": false,
+      "owner": false,
+      "reviewer": false
+    }
+  },
+  "actual_unregistered_prepare_denied": true,
+  "files_sha256": {
+    "code/release_guard.py": "f8e02d4e4624ab84bdcde6740fedcf6fd7e5d3ef49da59da6f3b700ad969138e",
+    "code/trust.py": "6dee6bef52fea4a7e620eb0ed56d33ea57da51bb68dd1429c6bb5eedb35af64d",
+    "code/test_gate.py": "f944c093ad47928d96a3ba9ebdc05c360b4935210a1f974e832eb57e7119e10d",
+    "code/catalog.py": "2c0ecb6206b9652fbf74be5c89ecfaaaa34b9980ef3e8e3461799cbd8f2fb0e9",
+    "code/test_trust_release.py": "3d9bab4446d225978eb0c397e41b68e9e0a6f9e31d555ea32284ff75dbc119b6",
+    "code/gate.py": "50615f357542643e37bbb8dd8ccbead89406792de6b99228df7feddd46d3979b",
+    "workgate": "292eb819378eec7779b7ac91627317fdba797c1dea49b4a678ea67ec5780d869",
+    "trustctl": "7806195816684c8c58bbdf36390025f09394974073c7f531bc3430a7eafd507e",
+    "releasectl": "7e920097abb3bb41a3479af7e7a23c4037103257753bd8d7623326f75591bcc1",
+    "verification/trust-release-final.log": "8ea515e3fa1eae4691d99a212215f2d2f22f8593594d36707230f0bc1a34a42a",
+    "verification/systemd-probe.log": "7fb2132f4b5244b2eda415758b39a169c7ed253a20a2416ebbd6b812cd420735"
+  }
+}
